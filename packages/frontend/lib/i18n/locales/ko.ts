@@ -688,6 +688,10 @@ const ko: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: '이 폴더의 메시지 {{count}}개를 모두 선택했습니다.',
+    loadedSelected: '이 페이지의 메시지를 선택했습니다.',
+    selectFolder: '이 폴더의 {{count}}개 모두 선택',
+    clearFolder: '선택 해제',
     deleteForever: '영구 삭제',
     count: '선택됨: {{count}}',
     select: '메시지 선택',
@@ -1177,6 +1181,7 @@ const ko: LocaleDict = {
       archiveFailed: '대화를 보관처리하지 못했습니다.',
       deleteFailed: '대화를 삭제하지 못했습니다.',
       allRead: '모든 메시지를 읽음으로 표시했습니다.',
+      folderMoved: '메시지를 이동했습니다.',
       emptied: '폴더를 비웠습니다.',
       emptyFailed: '폴더를 비우지 못했습니다.',
       deletedForever: '대화를 영구 삭제했습니다.',

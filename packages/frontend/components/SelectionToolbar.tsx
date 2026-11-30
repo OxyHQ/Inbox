@@ -8,6 +8,11 @@ import { RiStarLine } from '@oxy.so/bloom/icons/RiStarLine';
 import { ListSelectionBar } from '@oxy.so/bloom/list';
 interface SelectionToolbarProps {
   count: number;
+  /** Rows the checkbox answers for; defaults to `count`. */
+  total?: number;
+  onSelectAll?: (checked: boolean) => void;
+  /** Starring has no whole-folder form: hidden when the whole folder is selected. */
+  hideStar?: boolean;
   onClose: () => void;
   onArchive: () => void;
   /** Everything selected is archived: the action moves it back to the Inbox. */
@@ -20,6 +25,9 @@ interface SelectionToolbarProps {
 }
 export function SelectionToolbar({
   count,
+  total,
+  onSelectAll,
+  hideStar = false,
   onClose,
   onArchive,
   archived = false,
@@ -33,7 +41,8 @@ export function SelectionToolbar({
     <ListSelectionBar
       selecting
       count={count}
-      total={count}
+      total={total ?? count}
+      onSelectAll={onSelectAll}
       onClear={onClose}
       actions={[
         {
@@ -51,12 +60,16 @@ export function SelectionToolbar({
           tone: 'negative',
           onPress: onDelete,
         },
-        {
-          key: 'star',
-          label: t('selection.star'),
-          icon: RiStarLine,
-          onPress: onStar,
-        },
+        ...(hideStar
+          ? []
+          : [
+              {
+                key: 'star',
+                label: t('selection.star'),
+                icon: RiStarLine,
+                onPress: onStar,
+              },
+            ]),
         {
           key: 'read',
           label: t('selection.markRead'),

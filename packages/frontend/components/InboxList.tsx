@@ -35,6 +35,7 @@ import { DailyBrief } from '@/components/DailyBrief';
 import { MessageRow } from '@/components/MessageRow';
 import { UndeliveredBanner } from '@/components/UndeliveredBanner';
 import { ReminderRow } from '@/components/ReminderRow';
+import { SelectAllBanner } from '@/components/SelectAllBanner';
 import { SelectionToolbar } from '@/components/SelectionToolbar';
 import { SnoozeSheet } from '@/components/SnoozeSheet';
 import { messageSwipeActions } from '@/utils/messageSwipeActions';
@@ -400,6 +401,9 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   useEffect(() => {
     clearSelection();
   }, [viewKey, clearSelection]);
+  useEffect(() => {
+    if (!isSelectionMode) setWholeFolder(false);
+  }, [isSelectionMode]);
 
   // The selection follows its conversations when their rows change: a reply
   // renames a conversation row, an archive elsewhere removes one.
@@ -617,11 +621,44 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   const restoreKind = (
     { [SPECIAL_USE.TRASH]: 'trash', [SPECIAL_USE.SPAM]: 'spam' } as Record<string, 'trash' | 'spam'>
   )[currentMailbox?.specialUse ?? ''];
+  // Every message of the folder is selected, not just the loaded rows: the
+  // actions then run server-side (move, empty, mark read) and the client never
+  // has to hold the folder.
+  const [wholeFolder, setWholeFolder] = useState(false);
+  const folderActionable = !!currentMailbox && !viewMode;
+  const allLoadedSelected =
+    displayMessages.length > 0 && displayMessages.every((m) => selectedMessageIds.has(m._id));
+  const offerWholeFolder =
+    isSelectionMode &&
+    folderActionable &&
+    hasNextPage &&
+    (allLoadedSelected || wholeFolder) &&
+    (currentMailbox?.totalMessages ?? 0) > selectedMessageIds.size;
   const emptyDialog = useDialogControl();
   const deleteForeverDialog = useDialogControl();
   const emptyCount = currentMailbox?.totalMessages ?? 0;
 
+  const folderMove = useCallback(
+    (special: string) => {
+      const target = mailboxes.find((m) => m.specialUse === special);
+      if (!target || !currentMailbox) return false;
+      messageActions.moveMailbox({ fromMailboxId: currentMailbox._id, toMailboxId: target._id });
+      return true;
+    },
+    [mailboxes, currentMailbox, messageActions],
+  );
+
   const handleBulkArchive = useCallback(() => {
+    if (wholeFolder) {
+      const ok = restoreKind
+        ? folderMove(SPECIAL_USE.INBOX)
+        : currentMailbox?.specialUse === SPECIAL_USE.ARCHIVE
+          ? folderMove(SPECIAL_USE.INBOX)
+          : folderMove(SPECIAL_USE.ARCHIVE);
+      if (!ok) toast.error(t('inbox.toast.archiveUnavailable'));
+      clearSelection();
+      return;
+    }
     if (restoreKind) {
       const inbox = mailboxes.find((m) => m.specialUse === SPECIAL_USE.INBOX);
       if (!inbox) return;
@@ -631,7 +668,18 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
     }
     messageActions.archive(removing(selectedConversations()));
     clearSelection();
-  }, [messageActions, selectedConversations, clearSelection, removing, restoreKind, mailboxes]);
+  }, [
+    messageActions,
+    selectedConversations,
+    clearSelection,
+    removing,
+    restoreKind,
+    mailboxes,
+    wholeFolder,
+    folderMove,
+    currentMailbox,
+    t,
+  ]);
 
   const deleteSelection = useCallback(() => {
     if (!mailboxes.some((m) => m.specialUse === SPECIAL_USE.TRASH)) {
@@ -643,9 +691,27 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   }, [messageActions, selectedConversations, clearSelection, mailboxes, t, removing]);
   // In Trash and Spam Delete is for good: ask first.
   const handleBulkDelete = useCallback(() => {
+    if (wholeFolder) {
+      if (restoreKind) {
+        emptyDialog.open();
+        return;
+      }
+      if (!folderMove(SPECIAL_USE.TRASH)) toast.error(t('inbox.toast.trashUnavailable'));
+      clearSelection();
+      return;
+    }
     if (restoreKind) deleteForeverDialog.open();
     else deleteSelection();
-  }, [restoreKind, deleteForeverDialog, deleteSelection]);
+  }, [
+    wholeFolder,
+    restoreKind,
+    deleteForeverDialog,
+    deleteSelection,
+    emptyDialog,
+    folderMove,
+    clearSelection,
+    t,
+  ]);
 
   const handleBulkStar = useCallback(() => {
     const shouldStar = selectedRows().some((m) => !m.flags.starred);
@@ -657,13 +723,25 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   }, [selectedRows, selectedConversations, bulkFlags, clearSelection]);
 
   const handleBulkMarkRead = useCallback(() => {
+    if (wholeFolder && currentMailbox) {
+      messageActions.markMailboxRead({ mailboxId: currentMailbox._id });
+      clearSelection();
+      return;
+    }
     // Decided from the rows as displayed. It used to read the raw messages, in
     // which a conversation row's own message is often already read, and so
     // "Mark read" on an unread conversation marked it UNREAD.
     const shouldMarkRead = selectedRows().some((m) => !m.flags.seen);
     messageActions.setRead(selectedConversations(), shouldMarkRead);
     clearSelection();
-  }, [selectedRows, selectedConversations, messageActions, clearSelection]);
+  }, [
+    selectedRows,
+    selectedConversations,
+    messageActions,
+    clearSelection,
+    wholeFolder,
+    currentMailbox,
+  ]);
 
   // Derive title from view mode
   const mailboxTitle = useMemo(() => {
@@ -893,16 +971,32 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
         testID="inbox-screen"
         header={
           accountReady && isSelectionMode ? (
-            <SelectionToolbar
-              count={selectedMessageIds.size}
-              onClose={clearSelection}
-              onArchive={handleBulkArchive}
-              archived={messageActions.isArchived(selectedConversations())}
-              restore={restoreKind}
-              onDelete={handleBulkDelete}
-              onStar={handleBulkStar}
-              onMarkRead={handleBulkMarkRead}
-            />
+            <>
+              <SelectionToolbar
+                count={wholeFolder ? (currentMailbox?.totalMessages ?? 0) : selectedMessageIds.size}
+                total={displayMessages.length}
+                onSelectAll={(checked) => {
+                  if (checked) selectAll(displayMessages.map((m) => m._id));
+                  else clearSelection();
+                }}
+                hideStar={wholeFolder}
+                onClose={clearSelection}
+                onArchive={handleBulkArchive}
+                archived={messageActions.isArchived(selectedConversations())}
+                restore={restoreKind}
+                onDelete={handleBulkDelete}
+                onStar={handleBulkStar}
+                onMarkRead={handleBulkMarkRead}
+              />
+              {offerWholeFolder ? (
+                <SelectAllBanner
+                  total={currentMailbox?.totalMessages ?? 0}
+                  wholeFolder={wholeFolder}
+                  onSelectFolder={() => setWholeFolder(true)}
+                  onClear={() => setWholeFolder(false)}
+                />
+              ) : null}
+            </>
           ) : (
             <PageHeader
               title={accountReady ? mailboxTitle : t('drawer.mailboxes.Inbox')}
@@ -1078,6 +1172,7 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
             color: 'destructive',
             onPress: () => {
               if (currentMailbox) messageActions.emptyMailbox({ mailboxId: currentMailbox._id });
+              clearSelection();
             },
           },
           { label: t('common.cancel'), color: 'cancel' },

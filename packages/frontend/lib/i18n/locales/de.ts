@@ -711,6 +711,10 @@ const de: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'Alle {{count}} Nachrichten in diesem Ordner sind ausgewählt.',
+    loadedSelected: 'Die Nachrichten dieser Seite sind ausgewählt.',
+    selectFolder: 'Alle {{count}} in diesem Ordner auswählen',
+    clearFolder: 'Auswahl aufheben',
     deleteForever: 'Endgültig löschen',
     count: 'Ausgewählt: {{count}}',
     select: 'Nachricht auswählen',
@@ -1216,6 +1220,7 @@ const de: LocaleDict = {
       archiveFailed: 'Unterhaltung konnte nicht archiviert werden.',
       deleteFailed: 'Unterhaltung konnte nicht gelöscht werden.',
       allRead: 'Alle Nachrichten als gelesen markiert.',
+      folderMoved: 'Nachrichten verschoben.',
       emptied: 'Ordner geleert.',
       emptyFailed: 'Ordner konnte nicht geleert werden.',
       deletedForever: 'Unterhaltung endgültig gelöscht.',

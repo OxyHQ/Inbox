@@ -676,6 +676,10 @@ const zh: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: '已选择此文件夹中的全部 {{count}} 封邮件。',
+    loadedSelected: '已选择此页的邮件。',
+    selectFolder: '选择此文件夹中的全部 {{count}} 封',
+    clearFolder: '取消选择',
     deleteForever: '永久删除',
     count: '已选择：{{count}}',
     select: '选择邮件',
@@ -1152,6 +1156,7 @@ const zh: LocaleDict = {
       archiveFailed: '无法归档会话。',
       deleteFailed: '无法删除会话。',
       allRead: '所有邮件已标记为已读。',
+      folderMoved: '邮件已移动。',
       emptied: '文件夹已清空。',
       emptyFailed: '无法清空文件夹。',
       deletedForever: '已永久删除会话。',

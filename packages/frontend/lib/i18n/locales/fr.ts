@@ -709,6 +709,10 @@ const fr: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'Les {{count}} messages de ce dossier sont sélectionnés.',
+    loadedSelected: 'Les messages de cette page sont sélectionnés.',
+    selectFolder: 'Sélectionner les {{count}} de ce dossier',
+    clearFolder: 'Effacer la sélection',
     deleteForever: 'Supprimer définitivement',
     count: 'Sélection : {{count}}',
     select: 'Sélectionner le message',
@@ -1211,6 +1215,7 @@ const fr: LocaleDict = {
       archiveFailed: "Impossible d'archiver la conversation.",
       deleteFailed: 'Impossible de supprimer la conversation.',
       allRead: 'Tous les messages sont marqués comme lus.',
+      folderMoved: 'Messages déplacés.',
       emptied: 'Dossier vidé.',
       emptyFailed: 'Impossible de vider le dossier.',
       deletedForever: 'Conversation supprimée définitivement.',

@@ -703,6 +703,10 @@ const ca: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: "S'han seleccionat els {{count}} missatges d'aquesta carpeta.",
+    loadedSelected: "S'han seleccionat els missatges d'aquesta pàgina.",
+    selectFolder: "Selecciona els {{count}} d'aquesta carpeta",
+    clearFolder: 'Treu la selecció',
     deleteForever: 'Elimina per sempre',
     count: 'Seleccionats: {{count}}',
     select: 'Selecciona el missatge',
@@ -1202,6 +1206,7 @@ const ca: LocaleDict = {
       archiveFailed: "No s'ha pogut arxivar la conversa.",
       deleteFailed: "No s'ha pogut suprimir la conversa.",
       allRead: 'Tots els missatges marcats com a llegits.',
+      folderMoved: 'Missatges moguts.',
       emptied: 'Carpeta buidada.',
       emptyFailed: "No s'ha pogut buidar la carpeta.",
       deletedForever: 'Conversa suprimida definitivament.',

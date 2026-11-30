@@ -704,6 +704,10 @@ const pt: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'Todas as {{count}} mensagens desta pasta estão selecionadas.',
+    loadedSelected: 'As mensagens desta página estão selecionadas.',
+    selectFolder: 'Selecionar as {{count}} desta pasta',
+    clearFolder: 'Limpar seleção',
     deleteForever: 'Excluir para sempre',
     count: 'Selecionados: {{count}}',
     select: 'Selecionar mensagem',
@@ -1203,6 +1207,7 @@ const pt: LocaleDict = {
       archiveFailed: 'Não foi possível arquivar a conversa.',
       deleteFailed: 'Não foi possível excluir a conversa.',
       allRead: 'Todas as mensagens marcadas como lidas.',
+      folderMoved: 'Mensagens movidas.',
       emptied: 'Pasta esvaziada.',
       emptyFailed: 'Não foi possível esvaziar a pasta.',
       deletedForever: 'Conversa excluída definitivamente.',

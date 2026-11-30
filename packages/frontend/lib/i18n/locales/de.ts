@@ -210,6 +210,13 @@ const de: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Papierkorb leeren',
+    emptySpam: 'Spam leeren',
+    emptyDialog: {
+      description:
+        'Löscht alle Nachrichten in diesem Ordner endgültig. Das kann nicht rückgängig gemacht werden.',
+      confirm: 'Endgültig löschen',
+    },
     summary: '{{total}} Nachrichten, {{unread}} ungelesen',
     refresh: 'Aktualisieren',
     resizePanes: 'Bereichsgröße ändern',
@@ -287,6 +294,8 @@ const de: LocaleDict = {
       date: 'Datum:',
     },
     actions: {
+      restore: 'Wiederherstellen',
+      notSpam: 'Kein Spam',
       moveToInbox: 'In den Posteingang verschieben',
       editDraft: 'Entwurf bearbeiten',
       archive: 'Archivieren',
@@ -698,6 +707,7 @@ const de: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Endgültig löschen',
     count: 'Ausgewählt: {{count}}',
     select: 'Nachricht auswählen',
     archive: 'Archivieren',
@@ -1201,6 +1211,8 @@ const de: LocaleDict = {
       archived: 'Unterhaltung archiviert.',
       archiveFailed: 'Unterhaltung konnte nicht archiviert werden.',
       deleteFailed: 'Unterhaltung konnte nicht gelöscht werden.',
+      emptied: 'Ordner geleert.',
+      emptyFailed: 'Ordner konnte nicht geleert werden.',
       deletedForever: 'Unterhaltung endgültig gelöscht.',
       trashed: 'Unterhaltung in den Papierkorb verschoben.',
       sending: 'Nachricht wird gesendet…',

@@ -208,6 +208,12 @@ const ja: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'ゴミ箱を空にする',
+    emptySpam: '迷惑メールを空にする',
+    emptyDialog: {
+      description: 'このフォルダ内のすべてのメッセージを完全に削除します。元に戻せません。',
+      confirm: '完全に削除',
+    },
     summary: '{{total}}件のメッセージ、未読{{unread}}件',
     refresh: '更新',
     resizePanes: 'パネルのサイズを変更',
@@ -285,6 +291,8 @@ const ja: LocaleDict = {
       date: '日付:',
     },
     actions: {
+      restore: '元に戻す',
+      notSpam: '迷惑メールではない',
       moveToInbox: '受信トレイに移動',
       editDraft: '下書きを編集',
       archive: 'アーカイブ',
@@ -686,6 +694,7 @@ const ja: LocaleDict = {
   },
 
   selection: {
+    deleteForever: '完全に削除',
     count: '選択中: {{count}}',
     select: 'メッセージを選択',
     archive: 'アーカイブ',
@@ -1175,6 +1184,8 @@ const ja: LocaleDict = {
       archived: 'スレッドをアーカイブしました。',
       archiveFailed: 'スレッドをアーカイブできませんでした。',
       deleteFailed: 'スレッドを削除できませんでした。',
+      emptied: 'フォルダを空にしました。',
+      emptyFailed: 'フォルダを空にできませんでした。',
       deletedForever: 'スレッドを完全に削除しました。',
       trashed: 'スレッドをゴミ箱に移動しました。',
       sending: 'メッセージを送信中…',

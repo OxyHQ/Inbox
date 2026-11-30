@@ -232,6 +232,12 @@ const ar: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'إفراغ سلة المهملات',
+    emptySpam: 'إفراغ الرسائل غير المرغوبة',
+    emptyDialog: {
+      description: 'سيتم حذف جميع الرسائل في هذا المجلد نهائيًا. لا يمكن التراجع عن ذلك.',
+      confirm: 'حذف نهائي',
+    },
     summary: '{{total}} رسالة، {{unread}} غير مقروءة',
     refresh: 'تحديث',
     resizePanes: 'تغيير حجم الأجزاء',
@@ -313,6 +319,8 @@ const ar: LocaleDict = {
       date: 'التاريخ:',
     },
     actions: {
+      restore: 'استعادة',
+      notSpam: 'ليست رسالة غير مرغوبة',
       moveToInbox: 'نقل إلى البريد الوارد',
       editDraft: 'تعديل المسودة',
       archive: 'أرشفة',
@@ -708,6 +716,7 @@ const ar: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'حذف نهائي',
     count: 'المحدد: {{count}}',
     select: 'تحديد الرسالة',
     archive: 'أرشفة',
@@ -1204,6 +1213,8 @@ const ar: LocaleDict = {
       archived: 'تمت أرشفة المحادثة.',
       archiveFailed: 'تعذّرت أرشفة المحادثة.',
       deleteFailed: 'تعذّر حذف المحادثة.',
+      emptied: 'تم إفراغ المجلد.',
+      emptyFailed: 'تعذّر إفراغ المجلد.',
       deletedForever: 'حُذفت المحادثة نهائيًا.',
       trashed: 'نُقلت المحادثة إلى المهملات.',
       sending: 'جارٍ إرسال الرسالة…',

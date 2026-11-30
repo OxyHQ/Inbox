@@ -1,4 +1,5 @@
 import { useTranslation } from '@/lib/i18n';
+import { RiArrowGoBackLine } from '@oxy.so/bloom/icons/RiArrowGoBackLine';
 import { RiArchiveLine } from '@oxy.so/bloom/icons/RiArchiveLine';
 import { RiDeleteBinLine } from '@oxy.so/bloom/icons/RiDeleteBinLine';
 import { RiInbox2Line } from '@oxy.so/bloom/icons/RiInbox2Line';
@@ -11,6 +12,8 @@ interface SelectionToolbarProps {
   onArchive: () => void;
   /** Everything selected is archived: the action moves it back to the Inbox. */
   archived?: boolean;
+  /** In Trash or Spam the first action puts the mail back in the Inbox. */
+  restore?: 'trash' | 'spam';
   onDelete: () => void;
   onStar: () => void;
   onMarkRead: () => void;
@@ -20,6 +23,7 @@ export function SelectionToolbar({
   onClose,
   onArchive,
   archived = false,
+  restore,
   onDelete,
   onStar,
   onMarkRead,
@@ -34,13 +38,15 @@ export function SelectionToolbar({
       actions={[
         {
           key: 'archive',
-          label: t(archived ? 'message.actions.moveToInbox' : 'selection.archive'),
-          icon: archived ? RiInbox2Line : RiArchiveLine,
+          label: restore
+            ? t(restore === 'trash' ? 'message.actions.restore' : 'message.actions.notSpam')
+            : t(archived ? 'message.actions.moveToInbox' : 'selection.archive'),
+          icon: restore ? RiArrowGoBackLine : archived ? RiInbox2Line : RiArchiveLine,
           onPress: onArchive,
         },
         {
           key: 'delete',
-          label: t('selection.delete'),
+          label: t(restore ? 'selection.deleteForever' : 'selection.delete'),
           icon: RiDeleteBinLine,
           tone: 'negative',
           onPress: onDelete,

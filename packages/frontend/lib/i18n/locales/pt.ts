@@ -209,6 +209,13 @@ const pt: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Esvaziar lixeira',
+    emptySpam: 'Esvaziar spam',
+    emptyDialog: {
+      description:
+        'Exclui permanentemente todas as mensagens desta pasta. Não é possível desfazer.',
+      confirm: 'Excluir para sempre',
+    },
     summary: '{{total}} mensagens, {{unread}} não lidas',
     refresh: 'Atualizar',
     resizePanes: 'Redimensionar painéis',
@@ -286,6 +293,8 @@ const pt: LocaleDict = {
       date: 'Data:',
     },
     actions: {
+      restore: 'Restaurar',
+      notSpam: 'Não é spam',
       moveToInbox: 'Mover para a Caixa de entrada',
       editDraft: 'Editar rascunho',
       archive: 'Arquivar',
@@ -692,6 +701,7 @@ const pt: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Excluir para sempre',
     count: 'Selecionados: {{count}}',
     select: 'Selecionar mensagem',
     archive: 'Arquivar',
@@ -1189,6 +1199,8 @@ const pt: LocaleDict = {
       archived: 'Conversa arquivada.',
       archiveFailed: 'Não foi possível arquivar a conversa.',
       deleteFailed: 'Não foi possível excluir a conversa.',
+      emptied: 'Pasta esvaziada.',
+      emptyFailed: 'Não foi possível esvaziar a pasta.',
       deletedForever: 'Conversa excluída definitivamente.',
       trashed: 'Conversa movida para a lixeira.',
       sending: 'Enviando mensagem…',

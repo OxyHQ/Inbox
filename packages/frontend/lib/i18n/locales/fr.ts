@@ -210,6 +210,13 @@ const fr: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Vider la corbeille',
+    emptySpam: 'Vider les spams',
+    emptyDialog: {
+      description:
+        'Supprime définitivement tous les messages de ce dossier. Cette action est irréversible.',
+      confirm: 'Supprimer définitivement',
+    },
     summary: '{{total}} messages, {{unread}} non lus',
     refresh: 'Actualiser',
     resizePanes: 'Redimensionner les panneaux',
@@ -287,6 +294,8 @@ const fr: LocaleDict = {
       date: 'Date :',
     },
     actions: {
+      restore: 'Restaurer',
+      notSpam: 'Pas du spam',
       moveToInbox: 'Déplacer vers la boîte de réception',
       editDraft: 'Modifier le brouillon',
       archive: 'Archiver',
@@ -696,6 +705,7 @@ const fr: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Supprimer définitivement',
     count: 'Sélection : {{count}}',
     select: 'Sélectionner le message',
     archive: 'Archiver',
@@ -1196,6 +1206,8 @@ const fr: LocaleDict = {
       archived: 'Conversation archivée.',
       archiveFailed: "Impossible d'archiver la conversation.",
       deleteFailed: 'Impossible de supprimer la conversation.',
+      emptied: 'Dossier vidé.',
+      emptyFailed: 'Impossible de vider le dossier.',
       deletedForever: 'Conversation supprimée définitivement.',
       trashed: 'Conversation placée dans la corbeille.',
       sending: 'Envoi du message…',

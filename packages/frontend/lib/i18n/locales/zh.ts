@@ -205,6 +205,12 @@ const zh: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: '清空垃圾箱',
+    emptySpam: '清空垃圾邮件',
+    emptyDialog: {
+      description: '将永久删除此文件夹中的所有邮件，无法撤销。',
+      confirm: '永久删除',
+    },
     summary: '{{total}} 封邮件，{{unread}} 封未读',
     refresh: '刷新',
     resizePanes: '调整面板大小',
@@ -282,6 +288,8 @@ const zh: LocaleDict = {
       date: '日期：',
     },
     actions: {
+      restore: '恢复',
+      notSpam: '不是垃圾邮件',
       moveToInbox: '移至收件箱',
       editDraft: '编辑草稿',
       archive: '存档',
@@ -665,6 +673,7 @@ const zh: LocaleDict = {
   },
 
   selection: {
+    deleteForever: '永久删除',
     count: '已选择：{{count}}',
     select: '选择邮件',
     archive: '存档',
@@ -1139,6 +1148,8 @@ const zh: LocaleDict = {
       archived: '已归档会话。',
       archiveFailed: '无法归档会话。',
       deleteFailed: '无法删除会话。',
+      emptied: '文件夹已清空。',
+      emptyFailed: '无法清空文件夹。',
       deletedForever: '已永久删除会话。',
       trashed: '已将会话移至回收站。',
       sending: '正在发送邮件…',

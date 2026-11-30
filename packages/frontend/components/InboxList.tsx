@@ -1,4 +1,6 @@
 import { Button } from '@oxy.so/bloom/button';
+import { Dialog, useDialogControl } from '@oxy.so/bloom/dialog';
+import { RiDeleteBinLine } from '@oxy.so/bloom/icons/RiDeleteBinLine';
 import { Screen } from '@oxy.so/bloom/screen';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
 import { Text } from '@oxy.so/bloom/typography';
@@ -610,10 +612,28 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
     [displayMessages, selectedMessageIds],
   );
 
+  // Trash and Spam: the first action puts the selection back in the Inbox,
+  // and Delete there is for good.
+  const restoreKind =
+    currentMailbox?.specialUse === SPECIAL_USE.TRASH
+      ? 'trash'
+      : currentMailbox?.specialUse === SPECIAL_USE.SPAM
+        ? 'spam'
+        : undefined;
+  const emptyDialog = useDialogControl();
+  const emptyCount = currentMailbox?.totalMessages ?? 0;
+
   const handleBulkArchive = useCallback(() => {
+    if (restoreKind) {
+      const inbox = mailboxes.find((m) => m.specialUse === SPECIAL_USE.INBOX);
+      if (!inbox) return;
+      messageActions.moveTo(removing(selectedConversations()), inbox._id, 'inbox');
+      clearSelection();
+      return;
+    }
     messageActions.archive(removing(selectedConversations()));
     clearSelection();
-  }, [messageActions, selectedConversations, clearSelection, removing]);
+  }, [messageActions, selectedConversations, clearSelection, removing, restoreKind, mailboxes]);
 
   const handleBulkDelete = useCallback(() => {
     if (!mailboxes.some((m) => m.specialUse === SPECIAL_USE.TRASH)) {
@@ -862,169 +882,202 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   ]);
 
   return (
-    <Screen
-      kind="collection"
-      active={focused}
-      scroll="auto"
-      testID="inbox-screen"
-      header={
-        accountReady && isSelectionMode ? (
-          <SelectionToolbar
-            count={selectedMessageIds.size}
-            onClose={clearSelection}
-            onArchive={handleBulkArchive}
-            archived={messageActions.isArchived(selectedConversations())}
-            onDelete={handleBulkDelete}
-            onStar={handleBulkStar}
-            onMarkRead={handleBulkMarkRead}
-          />
-        ) : (
-          <PageHeader
-            title={accountReady ? mailboxTitle : t('drawer.mailboxes.Inbox')}
-            sticky={false}
-            scrim="auto"
-            safeArea={false}
-            leading={
-              drawerAvailable ? (
-                <Button.Group accessibilityLabel={t('search.openMenu')}>
-                  <Button
-                    iconOnly
-                    leadingIcon={RiMenuLine}
-                    accessibilityLabel={t('search.openMenu')}
-                    onPress={handleOpenDrawer}
+    <>
+      <Screen
+        kind="collection"
+        active={focused}
+        scroll="auto"
+        testID="inbox-screen"
+        header={
+          accountReady && isSelectionMode ? (
+            <SelectionToolbar
+              count={selectedMessageIds.size}
+              onClose={clearSelection}
+              onArchive={handleBulkArchive}
+              archived={messageActions.isArchived(selectedConversations())}
+              restore={restoreKind}
+              onDelete={handleBulkDelete}
+              onStar={handleBulkStar}
+              onMarkRead={handleBulkMarkRead}
+            />
+          ) : (
+            <PageHeader
+              title={accountReady ? mailboxTitle : t('drawer.mailboxes.Inbox')}
+              sticky={false}
+              scrim="auto"
+              safeArea={false}
+              leading={
+                drawerAvailable ? (
+                  <Button.Group accessibilityLabel={t('search.openMenu')}>
+                    <Button
+                      iconOnly
+                      leadingIcon={RiMenuLine}
+                      accessibilityLabel={t('search.openMenu')}
+                      onPress={handleOpenDrawer}
+                    />
+                  </Button.Group>
+                ) : undefined
+              }
+              subtitle={
+                accountReady && currentMailbox
+                  ? t('inbox.summary', {
+                      total: currentMailbox.totalMessages,
+                      unread: currentMailbox.unseenMessages,
+                    })
+                  : undefined
+              }
+              actions={
+                accountReady ? (
+                  <HeaderActions
+                    actions={[
+                      {
+                        id: 'ask',
+                        label: t('inbox.askAlia'),
+                        icon: GemieAvatarIcon,
+                        onPress: handleAskAlia,
+                        group: 'discovery',
+                        priority: 80,
+                      },
+                      {
+                        id: 'search',
+                        label: t('inbox.searchInMailbox', { mailbox: mailboxTitle.toLowerCase() }),
+                        icon: RiSearchLine,
+                        onPress: handleSearch,
+                        group: 'discovery',
+                        priority: 100,
+                        labelVisibility: 'hidden',
+                      },
+                      {
+                        id: 'refresh',
+                        label: t('inbox.refresh'),
+                        icon: RiRefreshLine,
+                        onPress: handleRefresh,
+                        busy: pulling,
+                        group: 'mail',
+                        labelVisibility: 'hidden',
+                      },
+                      {
+                        id: 'read',
+                        label: t('message.actions.markRead'),
+                        icon: RiMailCheckLine,
+                        onPress: () => messageActions.setRead(messages, true),
+                        group: 'mail',
+                        labelVisibility: 'hidden',
+                      },
+                      ...(restoreKind && emptyCount > 0
+                        ? [
+                            {
+                              id: 'empty',
+                              label: t(
+                                restoreKind === 'trash' ? 'inbox.emptyTrash' : 'inbox.emptySpam',
+                              ),
+                              icon: RiDeleteBinLine,
+                              onPress: () => emptyDialog.open(),
+                              group: 'mail' as const,
+                              priority: 70,
+                            },
+                          ]
+                        : []),
+                      {
+                        id: 'compose',
+                        priority: 90,
+                        label: t('inbox.composeFabLabel'),
+                        icon: RiEditLine,
+                        onPress: () => router.push('/compose'),
+                        group: 'mail',
+                        labelVisibility: 'hidden',
+                      },
+                    ]}
                   />
-                </Button.Group>
-              ) : undefined
+                ) : undefined
+              }
+            />
+          )
+        }
+      >
+        <PrivateInboxContent>
+          <VirtualList
+            ref={listRef}
+            data={listItems}
+            renderItem={renderItem}
+            keyExtractor={keyExtractor}
+            getItemType={getItemType}
+            screen={{ active: focused, restoration }}
+            ListHeaderComponent={
+              <>
+                <UndeliveredBanner />
+                {briefVisible && (
+                  <DailyBrief
+                    onOpenMessage={openMessageById}
+                    onAction={handleBriefAction}
+                    messages={messages}
+                    renderMessage={renderMessageRow}
+                  />
+                )}
+              </>
             }
-            subtitle={
-              accountReady && currentMailbox
-                ? t('inbox.summary', {
-                    total: currentMailbox.totalMessages,
-                    unread: currentMailbox.unseenMessages,
-                  })
+            ListEmptyComponent={shownAboveIds.size > 0 ? null : renderEmpty}
+            onEndReached={handleLoadMore}
+            onEndReachedThreshold={0.3}
+            refreshing={pulling}
+            onRefresh={handleRefresh}
+            contentContainerStyle={{
+              ...(listItems.length === 0 ? styles.emptyListContent : null),
+              ...styles.listContent,
+              paddingTop: 0,
+              paddingBottom: 0,
+            }}
+          />
+
+          {/* Alia remains available from the inline header action. */}
+          {isAuthenticated && aliaRequest && (
+            <Suspense fallback={null}>
+              <InboxAlia request={aliaRequest} />
+            </Suspense>
+          )}
+
+          {/* Snooze sheet */}
+          <SnoozeSheet
+            visible={snoozeTargetId !== null}
+            onClose={() => setSnoozeTargetId(null)}
+            onSnooze={handleSnooze}
+          />
+
+          {/* Edit reminder sheet (opened by tapping a standalone reminder) */}
+          <CreateReminderSheet
+            key={editReminderTarget?.key ?? 'closed-reminder'}
+            visible={editReminderTarget !== null}
+            editReminder={editReminderTarget?.reminder}
+            onClose={() =>
+              setEditReminderTarget((current) => (current === editReminderTarget ? null : current))
+            }
+            unavailableMessage={
+              editReminderTarget && !isCurrentEmailOwner(editReminderTarget.owner)
+                ? t('ui.mutations.reminderEditorUnavailable')
                 : undefined
             }
-            actions={
-              accountReady ? (
-                <HeaderActions
-                  actions={[
-                    {
-                      id: 'ask',
-                      label: t('inbox.askAlia'),
-                      icon: GemieAvatarIcon,
-                      onPress: handleAskAlia,
-                      group: 'discovery',
-                      priority: 80,
-                    },
-                    {
-                      id: 'search',
-                      label: t('inbox.searchInMailbox', { mailbox: mailboxTitle.toLowerCase() }),
-                      icon: RiSearchLine,
-                      onPress: handleSearch,
-                      group: 'discovery',
-                      priority: 100,
-                      labelVisibility: 'hidden',
-                    },
-                    {
-                      id: 'refresh',
-                      label: t('inbox.refresh'),
-                      icon: RiRefreshLine,
-                      onPress: handleRefresh,
-                      busy: pulling,
-                      group: 'mail',
-                      labelVisibility: 'hidden',
-                    },
-                    {
-                      id: 'read',
-                      label: t('message.actions.markRead'),
-                      icon: RiMailCheckLine,
-                      onPress: () => messageActions.setRead(messages, true),
-                      group: 'mail',
-                      labelVisibility: 'hidden',
-                    },
-                    {
-                      id: 'compose',
-                      priority: 90,
-                      label: t('inbox.composeFabLabel'),
-                      icon: RiEditLine,
-                      onPress: () => router.push('/compose'),
-                      group: 'mail',
-                      labelVisibility: 'hidden',
-                    },
-                  ]}
-                />
-              ) : undefined
-            }
+            onCreate={handleUpdateReminder}
+            onUpdate={handleUpdateReminder}
           />
-        )
-      }
-    >
-      <PrivateInboxContent>
-        <VirtualList
-          ref={listRef}
-          data={listItems}
-          renderItem={renderItem}
-          keyExtractor={keyExtractor}
-          getItemType={getItemType}
-          screen={{ active: focused, restoration }}
-          ListHeaderComponent={
-            <>
-              <UndeliveredBanner />
-              {briefVisible && (
-                <DailyBrief
-                  onOpenMessage={openMessageById}
-                  onAction={handleBriefAction}
-                  messages={messages}
-                  renderMessage={renderMessageRow}
-                />
-              )}
-            </>
-          }
-          ListEmptyComponent={shownAboveIds.size > 0 ? null : renderEmpty}
-          onEndReached={handleLoadMore}
-          onEndReachedThreshold={0.3}
-          refreshing={pulling}
-          onRefresh={handleRefresh}
-          contentContainerStyle={{
-            ...(listItems.length === 0 ? styles.emptyListContent : null),
-            ...styles.listContent,
-            paddingTop: 0,
-            paddingBottom: 0,
-          }}
-        />
-
-        {/* Alia remains available from the inline header action. */}
-        {isAuthenticated && aliaRequest && (
-          <Suspense fallback={null}>
-            <InboxAlia request={aliaRequest} />
-          </Suspense>
-        )}
-
-        {/* Snooze sheet */}
-        <SnoozeSheet
-          visible={snoozeTargetId !== null}
-          onClose={() => setSnoozeTargetId(null)}
-          onSnooze={handleSnooze}
-        />
-
-        {/* Edit reminder sheet (opened by tapping a standalone reminder) */}
-        <CreateReminderSheet
-          key={editReminderTarget?.key ?? 'closed-reminder'}
-          visible={editReminderTarget !== null}
-          editReminder={editReminderTarget?.reminder}
-          onClose={() =>
-            setEditReminderTarget((current) => (current === editReminderTarget ? null : current))
-          }
-          unavailableMessage={
-            editReminderTarget && !isCurrentEmailOwner(editReminderTarget.owner)
-              ? t('ui.mutations.reminderEditorUnavailable')
-              : undefined
-          }
-          onCreate={handleUpdateReminder}
-          onUpdate={handleUpdateReminder}
-        />
-      </PrivateInboxContent>
-    </Screen>
+        </PrivateInboxContent>
+      </Screen>
+      <Dialog
+        control={emptyDialog}
+        onClose={() => emptyDialog.close()}
+        title={t(restoreKind === 'spam' ? 'inbox.emptySpam' : 'inbox.emptyTrash')}
+        description={t('inbox.emptyDialog.description')}
+        actions={[
+          {
+            label: t('inbox.emptyDialog.confirm'),
+            color: 'destructive',
+            onPress: () => {
+              if (currentMailbox) messageActions.emptyMailbox({ mailboxId: currentMailbox._id });
+            },
+          },
+          { label: t('common.cancel'), color: 'cancel' },
+        ]}
+      />
+    </>
   );
 }
 

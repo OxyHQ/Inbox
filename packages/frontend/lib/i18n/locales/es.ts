@@ -201,6 +201,13 @@ const es: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Vaciar papelera',
+    emptySpam: 'Vaciar spam',
+    emptyDialog: {
+      description:
+        'Elimina definitivamente todos los mensajes de esta carpeta. No se puede deshacer.',
+      confirm: 'Eliminar para siempre',
+    },
     summary: '{{total}} mensajes, {{unread}} sin leer',
     refresh: 'Actualizar',
     loadErrorTitle: 'No se pudo cargar tu correo',
@@ -278,6 +285,8 @@ const es: LocaleDict = {
       date: 'Fecha:',
     },
     actions: {
+      restore: 'Restaurar',
+      notSpam: 'No es spam',
       moveToInbox: 'Mover a Recibidos',
       editDraft: 'Editar borrador',
       archive: 'Archivar',
@@ -682,6 +691,7 @@ const es: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Eliminar para siempre',
     count: 'Seleccionados: {{count}}',
     select: 'Seleccionar mensaje',
     archive: 'Archivar',
@@ -1178,6 +1188,8 @@ const es: LocaleDict = {
       archived: 'Conversación archivada.',
       archiveFailed: 'No se pudo archivar la conversación.',
       deleteFailed: 'No se pudo eliminar la conversación.',
+      emptied: 'Carpeta vaciada.',
+      emptyFailed: 'No se pudo vaciar la carpeta.',
       deletedForever: 'Conversación eliminada definitivamente.',
       trashed: 'Conversación movida a la papelera.',
       sending: 'Enviando mensaje…',

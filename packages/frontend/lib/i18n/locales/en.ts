@@ -207,6 +207,12 @@ const en: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Empty Trash',
+    emptySpam: 'Empty Spam',
+    emptyDialog: {
+      description: "Permanently deletes every message in this folder. This can't be undone.",
+      confirm: 'Delete forever',
+    },
     summary: '{{total}} messages, {{unread}} unread',
     refresh: 'Refresh',
     loadErrorTitle: "Couldn't load your mail",
@@ -284,6 +290,8 @@ const en: LocaleDict = {
       date: 'Date:',
     },
     actions: {
+      restore: 'Restore',
+      notSpam: 'Not spam',
       moveToInbox: 'Move to Inbox',
       editDraft: 'Edit draft',
       archive: 'Archive',
@@ -681,6 +689,7 @@ const en: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Delete forever',
     count: 'Selected: {{count}}',
     select: 'Select message',
     archive: 'Archive',
@@ -1184,6 +1193,8 @@ const en: LocaleDict = {
       archived: 'Conversation archived.',
       archiveFailed: 'Failed to archive conversation.',
       deleteFailed: 'Failed to delete conversation.',
+      emptied: 'Folder emptied.',
+      emptyFailed: 'Failed to empty the folder.',
       deletedForever: 'Conversation permanently deleted.',
       trashed: 'Conversation moved to Trash.',
       sending: 'Sending message…',

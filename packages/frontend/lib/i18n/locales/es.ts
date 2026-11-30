@@ -201,6 +201,22 @@ const es: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} está vacío',
+      inbox: 'Los mensajes nuevos aparecerán aquí cuando lleguen.',
+      sent: 'Aquí encontrarás los mensajes que envíes.',
+      drafts: 'Empieza un mensaje y guárdalo como borrador para terminarlo más tarde.',
+      archive: 'Los mensajes archivados se quedan aquí hasta que los muevas o elimines.',
+      snoozed: 'Los mensajes pospuestos se quedan aquí hasta la hora del recordatorio.',
+      spam: 'Aquí aparecerán los mensajes marcados como spam.',
+      trash: 'Aquí aparecerán los mensajes eliminados.',
+      starred: 'Destaca un mensaje para encontrarlo rápidamente aquí.',
+      label: 'Aplica esta etiqueta a los mensajes que quieras reunir aquí.',
+      folder: 'Mueve mensajes a esta carpeta para organizar tu correo.',
+      noInbox: 'Bandeja de entrada no disponible',
+      noInboxBody: 'Actualiza para comprobar si tu bandeja de entrada está lista.',
+      subscriptionsFailed: 'No se pudieron cargar las suscripciones',
+    },
     emptyTrash: 'Vaciar papelera',
     emptySpam: 'Vaciar spam',
     deleteForeverDialog: {

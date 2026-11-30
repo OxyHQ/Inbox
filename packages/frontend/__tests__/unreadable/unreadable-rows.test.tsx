@@ -1,4 +1,4 @@
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 /**
  * A message the client cannot read must never vanish from any view: the
  * conversation, search and bundled reads carry their unreadable rows, and the

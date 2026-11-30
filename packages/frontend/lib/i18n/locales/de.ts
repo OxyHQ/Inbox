@@ -210,6 +210,23 @@ const de: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} ist leer',
+      inbox: 'Neue Nachrichten erscheinen hier, sobald sie eintreffen.',
+      sent: 'Deine gesendeten Nachrichten erscheinen hier.',
+      drafts:
+        'Schreibe eine Nachricht und speichere sie als Entwurf, um sie später fertigzustellen.',
+      archive: 'Archivierte Nachrichten bleiben hier, bis du sie verschiebst oder löschst.',
+      snoozed: 'Zurückgestellte Nachrichten bleiben hier bis zum Erinnerungszeitpunkt.',
+      spam: 'Als Spam markierte Nachrichten erscheinen hier.',
+      trash: 'Gelöschte Nachrichten erscheinen hier.',
+      starred: 'Markiere eine Nachricht mit einem Stern, um sie hier schnell wiederzufinden.',
+      label: 'Weise Nachrichten dieses Label zu, um sie hier zu sammeln.',
+      folder: 'Verschiebe Nachrichten in diesen Ordner, um deine E-Mails zu organisieren.',
+      noInbox: 'Posteingang nicht verfügbar',
+      noInboxBody: 'Aktualisiere die Ansicht, um zu prüfen, ob dein Posteingang bereit ist.',
+      subscriptionsFailed: 'Abonnements konnten nicht geladen werden',
+    },
     emptyTrash: 'Papierkorb leeren',
     emptySpam: 'Spam leeren',
     deleteForeverDialog: {

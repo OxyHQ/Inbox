@@ -1,5 +1,5 @@
 import { TextFieldInput } from '@oxy.so/bloom/text-field';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import {
   useCreateContact,
   useDeleteContact,
@@ -205,7 +205,7 @@ export function ContactsSection() {
             key: 'contacts',
             emptyState: {
               variant: 'compact',
-              illustration: <EmptyStateSticker name="conversation" size={80} />,
+              illustration: <EmptyStateIllustration name="folders" size={80} />,
               title: t(search.trim() ? 'ui.settings.contacts.noMatch' : 'empty.contactsTitle'),
               description: t(
                 search.trim() ? 'empty.contactsNoMatchDescription' : 'empty.contactsDescription',

@@ -28,7 +28,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { StyleSheet, type TextInputInstance, View } from 'react-native';
 
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { MessageRow } from '@/components/MessageRow';
 import { SavedSearchBar } from '@/components/SavedSearchBar';
 import { SearchHeader } from '@/components/SearchHeader';
@@ -620,7 +620,7 @@ export function SearchList({ replaceNavigation }: SearchListProps) {
     if (!hasSearched) {
       return (
         <EmptyState
-          illustration={<EmptyStateSticker name="searchIdle" />}
+          illustration={<EmptyStateIllustration name="searchIdle" />}
           title={t('search.empty.idle')}
           description={t('empty.searchDescription')}
           footer={
@@ -660,7 +660,7 @@ export function SearchList({ replaceNavigation }: SearchListProps) {
     if (searchFailed) {
       return (
         <EmptyState
-          illustration={<EmptyStateSticker name="loadError" />}
+          illustration={<EmptyStateIllustration name="loadError" />}
           title={t('common.error')}
           description={t('empty.searchErrorDescription')}
           action={{ label: t('common.retry'), onPress: handleRetry }}
@@ -669,7 +669,7 @@ export function SearchList({ replaceNavigation }: SearchListProps) {
     }
     return (
       <EmptyState
-        illustration={<EmptyStateSticker name="searchNoResults" />}
+        illustration={<EmptyStateIllustration name="searchNoResults" />}
         title={t('search.empty.noResults')}
         description={t('empty.noResultsDescription')}
         action={{ label: t('search.clear'), onPress: handleClear }}
@@ -702,7 +702,7 @@ export function SearchList({ replaceNavigation }: SearchListProps) {
       return (
         <EmptyState
           variant="compact"
-          illustration={<EmptyStateSticker name="loadError" size={64} />}
+          illustration={<EmptyStateIllustration name="loadError" size={64} />}
           title={t('common.error')}
           description={t('empty.searchErrorDescription')}
           action={{ label: t('common.retry'), onPress: handleRetry }}

@@ -207,6 +207,22 @@ const ko: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}}에 메일이 없습니다',
+      inbox: '새 메일이 도착하면 여기에 표시됩니다.',
+      sent: '보낸 메일이 여기에 표시됩니다.',
+      drafts: '메일을 쓰다가 임시저장하면 나중에 이어서 작성할 수 있습니다.',
+      archive: '보관한 메일은 이동하거나 삭제할 때까지 여기에 남습니다.',
+      snoozed: '다시 알림을 설정한 메일은 알림 시간까지 여기에 남습니다.',
+      spam: '스팸으로 표시한 메일이 여기에 표시됩니다.',
+      trash: '삭제한 메일이 여기에 표시됩니다.',
+      starred: '메일에 별표를 붙이면 여기서 빠르게 찾을 수 있습니다.',
+      label: '모아 보고 싶은 메일에 이 라벨을 붙이세요.',
+      folder: '메일을 이 폴더로 옮겨 정리할 수 있습니다.',
+      noInbox: '받은편지함을 사용할 수 없음',
+      noInboxBody: '새로고침하여 받은편지함을 사용할 수 있는지 확인하세요.',
+      subscriptionsFailed: '구독 정보를 불러올 수 없습니다',
+    },
     emptyTrash: '휴지통 비우기',
     emptySpam: '스팸 비우기',
     deleteForeverDialog: {

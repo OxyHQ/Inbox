@@ -209,6 +209,22 @@ const pt: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} não tem mensagens',
+      inbox: 'As novas mensagens aparecem aqui quando chegam.',
+      sent: 'As mensagens que enviares aparecem aqui.',
+      drafts: 'Começa a escrever e guarda a mensagem como rascunho para a terminares mais tarde.',
+      archive: 'As mensagens arquivadas ficam aqui até as moveres ou eliminares.',
+      snoozed: 'As mensagens adiadas ficam aqui até à hora do lembrete.',
+      spam: 'As mensagens marcadas como spam aparecem aqui.',
+      trash: 'As mensagens eliminadas aparecem aqui.',
+      starred: 'Marca uma mensagem com uma estrela para a encontrares rapidamente aqui.',
+      label: 'Aplica esta etiqueta às mensagens que queres reunir aqui.',
+      folder: 'Move mensagens para esta pasta para organizares o correio.',
+      noInbox: 'Caixa de entrada indisponível',
+      noInboxBody: 'Atualiza para verificar se a caixa de entrada está pronta.',
+      subscriptionsFailed: 'Não foi possível carregar as subscrições',
+    },
     emptyTrash: 'Esvaziar lixeira',
     emptySpam: 'Esvaziar spam',
     deleteForeverDialog: {

@@ -11,7 +11,7 @@
 
 import { EmptyState } from '@oxy.so/bloom/empty-state';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 
 import { useTranslation } from '@/lib/i18n';
 import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
@@ -22,7 +22,7 @@ export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     VStack(
       Embed(
         <EmptyState
-          illustration={<EmptyStateSticker name="loadError" />}
+          illustration={<EmptyStateIllustration name="loadError" />}
           title={t('ui.error.title')}
           description={__DEV__ ? error.message : t('ui.error.description')}
           action={{ label: t('common.retry'), onPress: () => void retry() }}

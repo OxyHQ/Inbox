@@ -225,7 +225,7 @@ jest.mock('@/components/DailyBrief', () => ({
     ) : null,
 }));
 jest.mock('@/components/BundleRow', () => ({ BundleRow: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@/components/UndeliveredBanner', () => ({ UndeliveredBanner: () => null }));
 jest.mock('@oxy.so/bloom/checkbox', () => ({
   Checkbox: ({ onCheckedChange }: { onCheckedChange: (value: boolean) => void }) => (

@@ -205,6 +205,22 @@ const zh: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}}没有邮件',
+      inbox: '收到新邮件后，它们会显示在这里。',
+      sent: '你发送的邮件会显示在这里。',
+      drafts: '开始写邮件并保存为草稿，稍后可以继续编辑。',
+      archive: '归档邮件会保留在这里，直到你移动或删除它们。',
+      snoozed: '暂缓处理的邮件会保留在这里，直到提醒时间。',
+      spam: '标记为垃圾邮件的邮件会显示在这里。',
+      trash: '已删除的邮件会显示在这里。',
+      starred: '给邮件加星标，便可在这里快速找到。',
+      label: '为要归类的邮件添加此标签，即可在这里查看。',
+      folder: '将邮件移到此文件夹可以整理收件。',
+      noInbox: '收件箱不可用',
+      noInboxBody: '刷新以查看收件箱是否已就绪。',
+      subscriptionsFailed: '无法加载订阅',
+    },
     emptyTrash: '清空垃圾箱',
     emptySpam: '清空垃圾邮件',
     deleteForeverDialog: {

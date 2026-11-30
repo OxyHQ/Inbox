@@ -51,7 +51,7 @@ jest.mock('@oxy.so/bloom/textarea', () => ({
   ),
 }));
 jest.mock('@oxy.so/bloom/switch', () => ({ Switch: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@oxy.so/bloom/button', () => require('../fixtures/bloomButton'));
 jest.mock('@oxy.so/bloom/settings-modal', () => ({
   SettingsValueField: ({ children }: { children: ReactNode }) => <span>{children}</span>,

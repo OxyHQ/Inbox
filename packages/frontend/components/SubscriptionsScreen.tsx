@@ -24,7 +24,7 @@ import { useAppShell } from '@oxy.so/bloom/app-shell';
 
 import { Divider } from '@oxy.so/bloom/divider';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { RiMenuLine } from '@oxy.so/bloom/icons/RiMenuLine';
 import { Loading } from '@oxy.so/bloom/loading';
 import { useTranslation } from '@/lib/i18n';
@@ -37,8 +37,16 @@ export function SubscriptionsScreen() {
   const { t } = useTranslation();
   const { user, oxyServices } = useOxy();
 
-  const { data, isLoading, isRefetching, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useSubscriptions();
+  const {
+    data,
+    isLoading,
+    isError,
+    isRefetching,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useSubscriptions();
 
   // `onRefresh` resolves to nothing, and `refetch` resolves to the query result.
   const handleRefresh = useCallback(() => {
@@ -143,12 +151,15 @@ export function SubscriptionsScreen() {
   const renderEmpty = useCallback(
     () => (
       <EmptyState
-        illustration={<EmptyStateSticker name="subscriptions" />}
-        title={t('subscriptions.empty.title')}
-        description={t('subscriptions.empty.subtitle')}
+        illustration={<EmptyStateIllustration name={isError ? 'loadError' : 'subscriptions'} />}
+        title={t(isError ? 'inbox.emptyByView.subscriptionsFailed' : 'subscriptions.empty.title')}
+        description={t(
+          isError ? 'ui.message.loadErrorDescription' : 'subscriptions.empty.subtitle',
+        )}
+        action={isError ? { label: t('common.retry'), onPress: handleRefresh } : undefined}
       />
     ),
-    [t],
+    [handleRefresh, isError, t],
   );
   const renderFooter = useCallback(
     () => (isFetchingNextPage ? <Loading /> : null),

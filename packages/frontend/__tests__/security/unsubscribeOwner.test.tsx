@@ -84,7 +84,7 @@ jest.mock('@/constants/theme', () => ({
 }));
 jest.mock('@/components/Avatar', () => ({ SenderAvatar: () => null }));
 jest.mock('@/components/SubscriptionStacks', () => ({ SubscriptionStacks: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@/hooks/useGoBack', () => ({ useGoBack: () => () => {} }));
 import { SubscriptionsScreen } from '@/components/SubscriptionsScreen';
 

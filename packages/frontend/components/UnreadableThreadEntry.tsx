@@ -1,5 +1,5 @@
 import { EmptyState } from '@oxy.so/bloom/empty-state';
-import { EmptyStateSticker } from './EmptyStateSticker';
+import { EmptyStateIllustration } from './EmptyStateIllustration';
 import { useTranslation } from '@/lib/i18n';
 import type { UnreadableMessage } from '@/services/emailApi';
 import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
@@ -19,7 +19,7 @@ export function UnreadableThreadEntry({ row, onRetry, onOpenRaw }: UnreadableThr
       Embed(
         <EmptyState
           variant="compact"
-          illustration={<EmptyStateSticker name="loadError" size={64} />}
+          illustration={<EmptyStateIllustration name="loadError" size={64} />}
           title={t('inbox.unreadable.title')}
           description={[
             t('empty.unreadableDescription'),

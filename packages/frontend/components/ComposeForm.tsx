@@ -12,7 +12,7 @@ import { EmptyState } from '@oxy.so/bloom/empty-state';
 import { useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, type ViewStyle } from 'react-native';
 
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { MailComposer } from '@/components/MailComposer';
 import { ReplyParentNotice } from '@/components/ReplyParentNotice';
 import { useMessage } from '@/hooks/queries/useMessage';
@@ -91,7 +91,7 @@ function ComposeLoadError({
     VStack(
       Embed(
         <EmptyState
-          illustration={<EmptyStateSticker name={onRetry ? 'loadError' : 'notFound'} />}
+          illustration={<EmptyStateIllustration name={onRetry ? 'loadError' : 'notFound'} />}
           title={title}
           action={
             onRetry

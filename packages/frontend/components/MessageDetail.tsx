@@ -3,7 +3,7 @@ import { Screen, ScreenScrollView } from '@oxy.so/bloom/screen';
 import { PageFooter } from '@oxy.so/bloom/page-footer';
 import { Card, CardBody } from '@oxy.so/bloom/card';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { Text } from '@oxy.so/bloom/typography';
 import { useAppShell } from '@oxy.so/bloom/app-shell';
 import { Button } from '@oxy.so/bloom/button';
@@ -586,7 +586,7 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
     return (
       <Screen active={focused} scroll="none" header={standaloneToolbar}>
         <EmptyState
-          illustration={<EmptyStateSticker name={isError ? 'loadError' : 'notFound'} />}
+          illustration={<EmptyStateIllustration name={isError ? 'loadError' : 'notFound'} />}
           title={t(isError ? 'ui.message.loadError' : 'ui.message.notFound')}
           description={t(
             isError ? 'ui.message.loadErrorDescription' : 'ui.message.notFoundDescription',
@@ -704,7 +704,7 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
           {parts.body.trim() ? (
             renderBody(parts.body)
           ) : parts.quoted ? null : (
-            <Text>{t('message.detail.emptyMessage')}</Text>
+            <EmptyState variant="compact" title={t('message.detail.emptyMessage')} />
           )}
           {msg.flags.draft &&
             toElement(

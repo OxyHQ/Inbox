@@ -614,13 +614,11 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
 
   // Trash and Spam: the first action puts the selection back in the Inbox,
   // and Delete there is for good.
-  const restoreKind =
-    currentMailbox?.specialUse === SPECIAL_USE.TRASH
-      ? 'trash'
-      : currentMailbox?.specialUse === SPECIAL_USE.SPAM
-        ? 'spam'
-        : undefined;
+  const restoreKind = (
+    { [SPECIAL_USE.TRASH]: 'trash', [SPECIAL_USE.SPAM]: 'spam' } as Record<string, 'trash' | 'spam'>
+  )[currentMailbox?.specialUse ?? ''];
   const emptyDialog = useDialogControl();
+  const deleteForeverDialog = useDialogControl();
   const emptyCount = currentMailbox?.totalMessages ?? 0;
 
   const handleBulkArchive = useCallback(() => {
@@ -635,7 +633,7 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
     clearSelection();
   }, [messageActions, selectedConversations, clearSelection, removing, restoreKind, mailboxes]);
 
-  const handleBulkDelete = useCallback(() => {
+  const deleteSelection = useCallback(() => {
     if (!mailboxes.some((m) => m.specialUse === SPECIAL_USE.TRASH)) {
       toast.error(t('inbox.toast.trashUnavailable'));
       return;
@@ -643,6 +641,11 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
     messageActions.deleteConversation(removing(selectedConversations()));
     clearSelection();
   }, [messageActions, selectedConversations, clearSelection, mailboxes, t, removing]);
+  // In Trash and Spam Delete is for good: ask first.
+  const handleBulkDelete = useCallback(() => {
+    if (restoreKind) deleteForeverDialog.open();
+    else deleteSelection();
+  }, [restoreKind, deleteForeverDialog, deleteSelection]);
 
   const handleBulkStar = useCallback(() => {
     const shouldStar = selectedRows().some((m) => !m.flags.starred);
@@ -960,7 +963,10 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
                         id: 'read',
                         label: t('message.actions.markRead'),
                         icon: RiMailCheckLine,
-                        onPress: () => messageActions.setRead(messages, true),
+                        onPress: () =>
+                          currentMailbox && !viewMode
+                            ? messageActions.markMailboxRead({ mailboxId: currentMailbox._id })
+                            : messageActions.setRead(messages, true),
                         group: 'mail',
                         labelVisibility: 'hidden',
                       },

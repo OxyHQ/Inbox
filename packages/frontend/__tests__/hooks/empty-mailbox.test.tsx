@@ -15,7 +15,7 @@ jest.mock('@oxy.so/services/ui/client', () => ({
 }));
 jest.mock('@oxy.so/bloom/toast', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 jest.mock('@/lib/i18n', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-import { useEmptyMailbox } from '@/hooks/mutations/useMessageMutations';
+import { useEmptyMailbox, useMarkMailboxRead } from '@/hooks/mutations/useMessageMutations';
 
 function token(subject: string, session: string) {
   return `e30.${Buffer.from(JSON.stringify({ userId: subject, sessionId: session, exp: 2000000000 })).toString('base64url')}.fixture`;
@@ -62,13 +62,6 @@ afterEach(() => {
   globalThis.fetch = previousFetch;
 });
 
-function page(ids: string[], next?: string) {
-  return {
-    data: ids.map((_id) => ({ _id })),
-    unreadable: [],
-    pagination: { hasMore: !!next, nextCursor: next ?? null, limit: 2, total: 0, offset: 0 },
-  };
-}
 function setup(api: object) {
   const client = createInboxQueryClient();
   client.mount();
@@ -79,45 +72,48 @@ function setup(api: object) {
   return { client, wrapper };
 }
 
-it('deletes for good every message of the mailbox across all pages', async () => {
-  const listMessages = jest
-    .fn()
-    .mockResolvedValueOnce(page(['a', 'b'], 'c1'))
-    .mockResolvedValueOnce(page(['c', 'd'], 'c2'))
-    .mockResolvedValueOnce(page(['e']));
-  const deleteMessage = jest.fn().mockResolvedValue(undefined);
-  const { client, wrapper } = setup({ listMessages, deleteMessage });
+it('empties the mailbox with one request, not one per message', async () => {
+  const emptyMailbox = jest.fn().mockResolvedValue({ deleted: 1100 });
+  const deleteMessage = jest.fn();
+  const { client, wrapper } = setup({ emptyMailbox, deleteMessage });
   const { result, unmount } = renderHook(() => useEmptyMailbox(), { wrapper });
   act(() => result.current.mutate({ mailboxId: 'trash' }));
   await waitFor(() => expect(client.getMutationCache().getAll()[0]?.state.status).toBe('success'));
-  expect(listMessages).toHaveBeenCalledTimes(3);
-  expect(listMessages.mock.calls[1][0]).toMatchObject({ mailboxId: 'trash', cursor: 'c1' });
-  expect(deleteMessage.mock.calls.map((c) => c[0]).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
-  expect(deleteMessage.mock.calls.every((c) => c[1] === true)).toBe(true);
+  expect(emptyMailbox).toHaveBeenCalledTimes(1);
+  expect(emptyMailbox).toHaveBeenCalledWith('trash');
+  expect(deleteMessage).not.toHaveBeenCalled();
   unmount();
   client.unmount();
   client.clear();
 });
 
-it('deletes nothing when the account changes while the mailbox is being listed', async () => {
-  let release: (v: ReturnType<typeof page>) => void = () => {};
-  const listMessages = jest.fn(
-    () => new Promise<ReturnType<typeof page>>((resolve) => (release = resolve)),
-  );
-  const deleteMessage = jest.fn().mockResolvedValue(undefined);
-  const { client, wrapper } = setup({ listMessages, deleteMessage });
+it('marks the whole mailbox read with one request', async () => {
+  const markMailboxRead = jest.fn().mockResolvedValue({ modified: 250 });
+  const { client, wrapper } = setup({ markMailboxRead });
+  const { result, unmount } = renderHook(() => useMarkMailboxRead(), { wrapper });
+  act(() => result.current.mutate({ mailboxId: 'inbox' }));
+  await waitFor(() => expect(client.getMutationCache().getAll()[0]?.state.status).toBe('success'));
+  expect(markMailboxRead).toHaveBeenCalledWith('inbox');
+  unmount();
+  client.unmount();
+  client.clear();
+});
+
+it('sends nothing when the account changed before the request', async () => {
+  const emptyMailbox = jest.fn().mockResolvedValue({ deleted: 1 });
+  const { client, wrapper } = setup({ emptyMailbox });
   const { result, unmount } = renderHook(() => useEmptyMailbox(), { wrapper });
-  act(() => result.current.mutate({ mailboxId: 'trash' }));
-  await waitFor(() => expect(listMessages).toHaveBeenCalled());
   mockUser = 'bob';
   mockOxy.session.setAccessToken(token('bob', 'b-session'));
   mockRuntime.batch(() => {
     mockRuntime.setAccount({ id: 'bob' });
     mockRuntime.setActiveSessionId('b-session');
   });
-  release(page(['a', 'b']));
-  await waitFor(() => expect(client.getMutationCache().getAll()[0]?.state.status).toBe('error'));
-  expect(deleteMessage).not.toHaveBeenCalled();
+  act(() => result.current.mutate({ mailboxId: 'trash' }));
+  await waitFor(() =>
+    expect(client.getMutationCache().getAll()[0]?.state.status).not.toBe('pending'),
+  );
+  expect(emptyMailbox).not.toHaveBeenCalled();
   unmount();
   client.unmount();
   client.clear();

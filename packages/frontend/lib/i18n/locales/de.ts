@@ -212,6 +212,10 @@ const de: LocaleDict = {
   inbox: {
     emptyTrash: 'Papierkorb leeren',
     emptySpam: 'Spam leeren',
+    deleteForeverDialog: {
+      description:
+        'Löscht die ausgewählten Nachrichten endgültig. Das kann nicht rückgängig gemacht werden.',
+    },
     emptyDialog: {
       description:
         'Löscht alle Nachrichten in diesem Ordner endgültig. Das kann nicht rückgängig gemacht werden.',
@@ -1211,6 +1215,7 @@ const de: LocaleDict = {
       archived: 'Unterhaltung archiviert.',
       archiveFailed: 'Unterhaltung konnte nicht archiviert werden.',
       deleteFailed: 'Unterhaltung konnte nicht gelöscht werden.',
+      allRead: 'Alle Nachrichten als gelesen markiert.',
       emptied: 'Ordner geleert.',
       emptyFailed: 'Ordner konnte nicht geleert werden.',
       deletedForever: 'Unterhaltung endgültig gelöscht.',

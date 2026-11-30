@@ -211,6 +211,9 @@ const pt: LocaleDict = {
   inbox: {
     emptyTrash: 'Esvaziar lixeira',
     emptySpam: 'Esvaziar spam',
+    deleteForeverDialog: {
+      description: 'Exclui permanentemente as mensagens selecionadas. Não é possível desfazer.',
+    },
     emptyDialog: {
       description:
         'Exclui permanentemente todas as mensagens desta pasta. Não é possível desfazer.',
@@ -1199,6 +1202,7 @@ const pt: LocaleDict = {
       archived: 'Conversa arquivada.',
       archiveFailed: 'Não foi possível arquivar a conversa.',
       deleteFailed: 'Não foi possível excluir a conversa.',
+      allRead: 'Todas as mensagens marcadas como lidas.',
       emptied: 'Pasta esvaziada.',
       emptyFailed: 'Não foi possível esvaziar a pasta.',
       deletedForever: 'Conversa excluída definitivamente.',

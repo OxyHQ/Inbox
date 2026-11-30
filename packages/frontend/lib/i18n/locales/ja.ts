@@ -210,6 +210,9 @@ const ja: LocaleDict = {
   inbox: {
     emptyTrash: 'ゴミ箱を空にする',
     emptySpam: '迷惑メールを空にする',
+    deleteForeverDialog: {
+      description: '選択したメッセージを完全に削除します。元に戻せません。',
+    },
     emptyDialog: {
       description: 'このフォルダ内のすべてのメッセージを完全に削除します。元に戻せません。',
       confirm: '完全に削除',
@@ -1184,6 +1187,7 @@ const ja: LocaleDict = {
       archived: 'スレッドをアーカイブしました。',
       archiveFailed: 'スレッドをアーカイブできませんでした。',
       deleteFailed: 'スレッドを削除できませんでした。',
+      allRead: 'すべてのメッセージを既読にしました。',
       emptied: 'フォルダを空にしました。',
       emptyFailed: 'フォルダを空にできませんでした。',
       deletedForever: 'スレッドを完全に削除しました。',

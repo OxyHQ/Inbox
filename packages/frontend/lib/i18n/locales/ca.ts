@@ -211,6 +211,9 @@ const ca: LocaleDict = {
   inbox: {
     emptyTrash: 'Buida la paperera',
     emptySpam: 'Buida el correu brossa',
+    deleteForeverDialog: {
+      description: 'Elimina definitivament els missatges seleccionats. No es pot desfer.',
+    },
     emptyDialog: {
       description: "Elimina definitivament tots els missatges d'aquesta carpeta. No es pot desfer.",
       confirm: 'Elimina per sempre',
@@ -1198,6 +1201,7 @@ const ca: LocaleDict = {
       archived: 'Conversa arxivada.',
       archiveFailed: "No s'ha pogut arxivar la conversa.",
       deleteFailed: "No s'ha pogut suprimir la conversa.",
+      allRead: 'Tots els missatges marcats com a llegits.',
       emptied: 'Carpeta buidada.',
       emptyFailed: "No s'ha pogut buidar la carpeta.",
       deletedForever: 'Conversa suprimida definitivament.',

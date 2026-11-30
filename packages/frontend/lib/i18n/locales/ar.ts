@@ -234,6 +234,9 @@ const ar: LocaleDict = {
   inbox: {
     emptyTrash: 'إفراغ سلة المهملات',
     emptySpam: 'إفراغ الرسائل غير المرغوبة',
+    deleteForeverDialog: {
+      description: 'سيتم حذف الرسائل المحددة نهائيًا. لا يمكن التراجع عن ذلك.',
+    },
     emptyDialog: {
       description: 'سيتم حذف جميع الرسائل في هذا المجلد نهائيًا. لا يمكن التراجع عن ذلك.',
       confirm: 'حذف نهائي',
@@ -1213,6 +1216,7 @@ const ar: LocaleDict = {
       archived: 'تمت أرشفة المحادثة.',
       archiveFailed: 'تعذّرت أرشفة المحادثة.',
       deleteFailed: 'تعذّر حذف المحادثة.',
+      allRead: 'تم تعليم جميع الرسائل كمقروءة.',
       emptied: 'تم إفراغ المجلد.',
       emptyFailed: 'تعذّر إفراغ المجلد.',
       deletedForever: 'حُذفت المحادثة نهائيًا.',

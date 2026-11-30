@@ -209,6 +209,9 @@ const en: LocaleDict = {
   inbox: {
     emptyTrash: 'Empty Trash',
     emptySpam: 'Empty Spam',
+    deleteForeverDialog: {
+      description: "Permanently deletes the selected messages. This can't be undone.",
+    },
     emptyDialog: {
       description: "Permanently deletes every message in this folder. This can't be undone.",
       confirm: 'Delete forever',
@@ -1193,6 +1196,7 @@ const en: LocaleDict = {
       archived: 'Conversation archived.',
       archiveFailed: 'Failed to archive conversation.',
       deleteFailed: 'Failed to delete conversation.',
+      allRead: 'All messages marked as read.',
       emptied: 'Folder emptied.',
       emptyFailed: 'Failed to empty the folder.',
       deletedForever: 'Conversation permanently deleted.',

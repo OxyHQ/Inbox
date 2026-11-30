@@ -16,6 +16,7 @@ jest.mock('@/hooks/mutations/useMessageMutations', () => ({
   useDeleteMessage: () => deleteMutation,
   useBulkDeleteMessages: () => bulkDelete,
   useEmptyMailbox: () => stub,
+  useMarkMailboxRead: () => stub,
   useArchiveMessage: () => archiveMutation,
   useBulkMoveMessages: () => bulkMove,
   useToggleStar: () => stub,

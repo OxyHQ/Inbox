@@ -1174,7 +1174,7 @@ export function useDiscardDraft() {
 
 /**
  * Empty Trash or Spam: delete for good EVERY message of the mailbox, not just
- * the loaded pages. Pages through the list, then deletes each message. Unkeyed
+ * the loaded pages, in ONE request (the server sweeps). Unkeyed
  * on purpose, like `useBulkDeleteMessages`: a destructive sweep is never
  * replayed from the persisted queue.
  */
@@ -1192,27 +1192,10 @@ export function useEmptyMailbox() {
       mutationFn: async (variables: { mailboxId: string }) => {
         if (!api) throw new Error('Email API not initialized');
         assertMessageOwner(variables);
-        const ids: string[] = [];
-        let cursor: string | undefined;
-        // Bounded so a misbehaving cursor can never loop forever.
-        for (let page = 0; page < 1000; page++) {
-          const res = await api.listMessages({
-            mailboxId: variables.mailboxId,
-            limit: 100,
-            ...(cursor ? { cursor } : { offset: ids.length }),
-          });
-          assertMessageOwner(variables);
-          ids.push(...res.data.map((m) => m._id));
-          if (!res.pagination.hasMore || res.data.length === 0) break;
-          const next = res.pagination.nextCursor ?? undefined;
-          if (next === cursor && next) break;
-          cursor = next;
-        }
-        await eachWithConcurrency(ids, PER_MESSAGE_CONCURRENCY, async (id) => {
-          assertMessageOwner(variables);
-          await api.deleteMessage(id, true);
-        });
-        return ids.length;
+        assertMessageOwner(variables);
+        const result = await api.emptyMailbox(variables.mailboxId);
+        assertMessageOwner(variables);
+        return result.deleted;
       },
       onMutate: async () => {
         await queryClient.cancelQueries({ queryKey: emailKeys.messages.root });
@@ -1222,6 +1205,45 @@ export function useEmptyMailbox() {
       },
       onError: () => {
         toast.error(t('ui.mutations.emptyFailed'));
+      },
+      onSettled: () => {
+        invalidateMailViews(queryClient, { views: 'stale' });
+      },
+    },
+    onUnavailable,
+  );
+}
+
+/**
+ * Mark EVERY unread message of a mailbox read, not just the loaded pages.
+ * Unkeyed like `useEmptyMailbox`: a sweep is never replayed from the queue.
+ */
+export function useMarkMailboxRead() {
+  const { t } = useTranslation();
+  const api = useEmailStore((s) => s._api);
+  const queryClient = useQueryClient();
+  const onUnavailable = useCallback(
+    () => toast.error(t('ui.mutations.messageSessionUnavailable')),
+    [t],
+  );
+
+  return useGuardedMessageMutation(
+    {
+      mutationFn: async (variables: { mailboxId: string }) => {
+        if (!api) throw new Error('Email API not initialized');
+        assertMessageOwner(variables);
+        const result = await api.markMailboxRead(variables.mailboxId);
+        assertMessageOwner(variables);
+        return result.modified;
+      },
+      onMutate: async () => {
+        await queryClient.cancelQueries({ queryKey: emailKeys.messages.root });
+      },
+      onSuccess: () => {
+        toast.success(t('ui.mutations.allRead'));
+      },
+      onError: () => {
+        toast.error(t('ui.mutations.readFailed'));
       },
       onSettled: () => {
         invalidateMailViews(queryClient, { views: 'stale' });

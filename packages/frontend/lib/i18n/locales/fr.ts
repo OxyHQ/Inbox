@@ -212,6 +212,10 @@ const fr: LocaleDict = {
   inbox: {
     emptyTrash: 'Vider la corbeille',
     emptySpam: 'Vider les spams',
+    deleteForeverDialog: {
+      description:
+        'Supprime définitivement les messages sélectionnés. Cette action est irréversible.',
+    },
     emptyDialog: {
       description:
         'Supprime définitivement tous les messages de ce dossier. Cette action est irréversible.',
@@ -1206,6 +1210,7 @@ const fr: LocaleDict = {
       archived: 'Conversation archivée.',
       archiveFailed: "Impossible d'archiver la conversation.",
       deleteFailed: 'Impossible de supprimer la conversation.',
+      allRead: 'Tous les messages sont marqués comme lus.',
       emptied: 'Dossier vidé.',
       emptyFailed: 'Impossible de vider le dossier.',
       deletedForever: 'Conversation supprimée définitivement.',

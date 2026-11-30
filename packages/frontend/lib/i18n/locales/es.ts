@@ -203,6 +203,9 @@ const es: LocaleDict = {
   inbox: {
     emptyTrash: 'Vaciar papelera',
     emptySpam: 'Vaciar spam',
+    deleteForeverDialog: {
+      description: 'Elimina definitivamente los mensajes seleccionados. No se puede deshacer.',
+    },
     emptyDialog: {
       description:
         'Elimina definitivamente todos los mensajes de esta carpeta. No se puede deshacer.',
@@ -1188,6 +1191,7 @@ const es: LocaleDict = {
       archived: 'Conversación archivada.',
       archiveFailed: 'No se pudo archivar la conversación.',
       deleteFailed: 'No se pudo eliminar la conversación.',
+      allRead: 'Todos los mensajes marcados como leídos.',
       emptied: 'Carpeta vaciada.',
       emptyFailed: 'No se pudo vaciar la carpeta.',
       deletedForever: 'Conversación eliminada definitivamente.',

@@ -212,6 +212,9 @@ const it: LocaleDict = {
   inbox: {
     emptyTrash: 'Svuota cestino',
     emptySpam: 'Svuota spam',
+    deleteForeverDialog: {
+      description: 'Elimina definitivamente i messaggi selezionati. Non si può annullare.',
+    },
     emptyDialog: {
       description:
         'Elimina definitivamente tutti i messaggi in questa cartella. Non si può annullare.',
@@ -1201,6 +1204,7 @@ const it: LocaleDict = {
       archived: 'Conversazione archiviata.',
       archiveFailed: 'Impossibile archiviare la conversazione.',
       deleteFailed: 'Impossibile eliminare la conversazione.',
+      allRead: 'Tutti i messaggi segnati come letti.',
       emptied: 'Cartella svuotata.',
       emptyFailed: 'Impossibile svuotare la cartella.',
       deletedForever: 'Conversazione eliminata definitivamente.',

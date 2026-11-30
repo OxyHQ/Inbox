@@ -27,6 +27,7 @@ import {
   useBulkUpdateFlags,
   useDeleteMessage,
   useEmptyMailbox,
+  useMarkMailboxRead,
   useSnoozeMessage,
   useTogglePin,
   useToggleRead,
@@ -54,6 +55,7 @@ export function useMessageActions() {
   const { mutate: bulkMove } = useBulkMoveMessages();
   const { mutate: bulkDelete } = useBulkDeleteMessages();
   const { mutate: emptyMailbox } = useEmptyMailbox();
+  const { mutate: markMailboxRead } = useMarkMailboxRead();
 
   /**
    * Mark a conversation read or unread. Only the messages whose state changes
@@ -184,6 +186,7 @@ export function useMessageActions() {
       isArchived,
       deleteConversation,
       emptyMailbox,
+      markMailboxRead,
       snooze,
       unsnooze,
     }),
@@ -197,6 +200,7 @@ export function useMessageActions() {
       isArchived,
       deleteConversation,
       emptyMailbox,
+      markMailboxRead,
       snooze,
       unsnooze,
     ],

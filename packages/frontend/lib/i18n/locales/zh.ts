@@ -207,6 +207,9 @@ const zh: LocaleDict = {
   inbox: {
     emptyTrash: '清空垃圾箱',
     emptySpam: '清空垃圾邮件',
+    deleteForeverDialog: {
+      description: '将永久删除所选邮件，无法撤销。',
+    },
     emptyDialog: {
       description: '将永久删除此文件夹中的所有邮件，无法撤销。',
       confirm: '永久删除',
@@ -1148,6 +1151,7 @@ const zh: LocaleDict = {
       archived: '已归档会话。',
       archiveFailed: '无法归档会话。',
       deleteFailed: '无法删除会话。',
+      allRead: '所有邮件已标记为已读。',
       emptied: '文件夹已清空。',
       emptyFailed: '无法清空文件夹。',
       deletedForever: '已永久删除会话。',

@@ -209,6 +209,9 @@ const ko: LocaleDict = {
   inbox: {
     emptyTrash: '휴지통 비우기',
     emptySpam: '스팸 비우기',
+    deleteForeverDialog: {
+      description: '선택한 메시지를 영구적으로 삭제합니다. 되돌릴 수 없습니다.',
+    },
     emptyDialog: {
       description: '이 폴더의 모든 메시지를 영구적으로 삭제합니다. 되돌릴 수 없습니다.',
       confirm: '영구 삭제',
@@ -1173,6 +1176,7 @@ const ko: LocaleDict = {
       archived: '대화를 보관처리했습니다.',
       archiveFailed: '대화를 보관처리하지 못했습니다.',
       deleteFailed: '대화를 삭제하지 못했습니다.',
+      allRead: '모든 메시지를 읽음으로 표시했습니다.',
       emptied: '폴더를 비웠습니다.',
       emptyFailed: '폴더를 비우지 못했습니다.',
       deletedForever: '대화를 영구 삭제했습니다.',

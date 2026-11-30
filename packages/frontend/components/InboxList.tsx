@@ -614,12 +614,9 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
 
   // Trash and Spam: the first action puts the selection back in the Inbox,
   // and Delete there is for good.
-  const restoreKind =
-    currentMailbox?.specialUse === SPECIAL_USE.TRASH
-      ? 'trash'
-      : currentMailbox?.specialUse === SPECIAL_USE.SPAM
-        ? 'spam'
-        : undefined;
+  const restoreKind = (
+    { [SPECIAL_USE.TRASH]: 'trash', [SPECIAL_USE.SPAM]: 'spam' } as Record<string, 'trash' | 'spam'>
+  )[currentMailbox?.specialUse ?? ''];
   const emptyDialog = useDialogControl();
   const emptyCount = currentMailbox?.totalMessages ?? 0;
 

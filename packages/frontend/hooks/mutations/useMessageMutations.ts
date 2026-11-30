@@ -1199,13 +1199,12 @@ export function useEmptyMailbox() {
           const res = await api.listMessages({
             mailboxId: variables.mailboxId,
             limit: 100,
-            ...(cursor ? { cursor } : { offset: ids.length }),
+            cursor,
           });
           assertMessageOwner(variables);
           ids.push(...res.data.map((m) => m._id));
-          if (!res.pagination.hasMore || res.data.length === 0) break;
           const next = res.pagination.nextCursor ?? undefined;
-          if (next === cursor && next) break;
+          if (!res.pagination.hasMore || res.data.length === 0 || next === cursor) break;
           cursor = next;
         }
         await eachWithConcurrency(ids, PER_MESSAGE_CONCURRENCY, async (id) => {

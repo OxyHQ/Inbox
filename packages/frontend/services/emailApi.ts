@@ -290,6 +290,18 @@ export function createEmailApi(http: HttpService) {
       await http.delete(`/email/mailboxes/${mailboxId}`);
     },
 
+    /** Delete for good every message of Trash or Spam: one request, done server-side. */
+    async emptyMailbox(mailboxId: string): Promise<{ deleted: number }> {
+      const res = await http.post(`/email/mailboxes/${mailboxId}/empty`);
+      return z.object({ deleted: z.number() }).parse(res);
+    },
+
+    /** Mark every unread message of a mailbox read: one request, done server-side. */
+    async markMailboxRead(mailboxId: string): Promise<{ modified: number }> {
+      const res = await http.post(`/email/mailboxes/${mailboxId}/read`);
+      return z.object({ modified: z.number() }).parse(res);
+    },
+
     // ─── Messages ───────────────────────────────────────────────────
 
     async listMessages(

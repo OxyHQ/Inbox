@@ -1172,31 +1172,9 @@ export function useDiscardDraft() {
   return { ...useStableOwnedEmailMutation(owner, mutation), discardErrorNotice };
 }
 
-/** Every message id of a mailbox, paged through the whole list (not just the loaded pages). */
-async function listAllMessageIds(
-  api: EmailApiInstance,
-  mailboxId: string,
-  assertCurrent: () => void,
-  options: { unseenOnly?: boolean } = {},
-): Promise<string[]> {
-  assertCurrent();
-  const ids: string[] = [];
-  let cursor: string | undefined;
-  // Bounded so a misbehaving cursor can never loop forever.
-  for (let page = 0; page < 1000; page++) {
-    const res = await api.listMessages({ mailboxId, limit: 100, cursor, ...options });
-    assertCurrent();
-    ids.push(...res.data.map((m) => m._id));
-    const next = res.pagination.nextCursor ?? undefined;
-    if (!res.pagination.hasMore || res.data.length === 0 || next === cursor) break;
-    cursor = next;
-  }
-  return ids;
-}
-
 /**
  * Empty Trash or Spam: delete for good EVERY message of the mailbox, not just
- * the loaded pages. Pages through the list, then deletes each message. Unkeyed
+ * the loaded pages, in ONE request (the server sweeps). Unkeyed
  * on purpose, like `useBulkDeleteMessages`: a destructive sweep is never
  * replayed from the persisted queue.
  */
@@ -1214,14 +1192,10 @@ export function useEmptyMailbox() {
       mutationFn: async (variables: { mailboxId: string }) => {
         if (!api) throw new Error('Email API not initialized');
         assertMessageOwner(variables);
-        const ids = await listAllMessageIds(api, variables.mailboxId, () =>
-          assertMessageOwner(variables),
-        );
-        await eachWithConcurrency(ids, PER_MESSAGE_CONCURRENCY, async (id) => {
-          assertMessageOwner(variables);
-          await api.deleteMessage(id, true);
-        });
-        return ids.length;
+        assertMessageOwner(variables);
+        const result = await api.emptyMailbox(variables.mailboxId);
+        assertMessageOwner(variables);
+        return result.deleted;
       },
       onMutate: async () => {
         await queryClient.cancelQueries({ queryKey: emailKeys.messages.root });
@@ -1257,16 +1231,10 @@ export function useMarkMailboxRead() {
     {
       mutationFn: async (variables: { mailboxId: string }) => {
         if (!api) throw new Error('Email API not initialized');
-        const ids = await listAllMessageIds(
-          api,
-          variables.mailboxId,
-          () => assertMessageOwner(variables),
-          { unseenOnly: true },
-        );
-        if (ids.length > 0) {
-          await api.bulkUpdateFlags(ids, { seen: true }, () => assertMessageOwner(variables));
-        }
-        return ids.length;
+        assertMessageOwner(variables);
+        const result = await api.markMailboxRead(variables.mailboxId);
+        assertMessageOwner(variables);
+        return result.modified;
       },
       onMutate: async () => {
         await queryClient.cancelQueries({ queryKey: emailKeys.messages.root });

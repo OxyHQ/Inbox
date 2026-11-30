@@ -1030,11 +1030,10 @@ export function useBulkDeleteMessages() {
           await api.bulkMoveMessages(toTrash, trashMailboxId, () => assertMessageOwner(variables));
           assertMessageOwner(variables);
         }
-        await eachWithConcurrency(permanent, PER_MESSAGE_CONCURRENCY, async (id) => {
+        if (permanent.length > 0) {
+          await api.bulkDeleteForever(permanent, () => assertMessageOwner(variables));
           assertMessageOwner(variables);
-          await api.deleteMessage(id, true);
-          assertMessageOwner(variables);
-        });
+        }
       },
       onMutate: async (variables) => {
         const { toTrash, permanent } = variables;
@@ -1244,6 +1243,45 @@ export function useMarkMailboxRead() {
       },
       onError: () => {
         toast.error(t('ui.mutations.readFailed'));
+      },
+      onSettled: () => {
+        invalidateMailViews(queryClient, { views: 'stale' });
+      },
+    },
+    onUnavailable,
+  );
+}
+
+/**
+ * Move EVERY message of one mailbox into another, in one request ("select all"
+ * for archive and restore). Unkeyed like `useEmptyMailbox`.
+ */
+export function useMoveMailbox() {
+  const { t } = useTranslation();
+  const api = useEmailStore((s) => s._api);
+  const queryClient = useQueryClient();
+  const onUnavailable = useCallback(
+    () => toast.error(t('ui.mutations.messageSessionUnavailable')),
+    [t],
+  );
+
+  return useGuardedMessageMutation(
+    {
+      mutationFn: async (variables: { fromMailboxId: string; toMailboxId: string }) => {
+        if (!api) throw new Error('Email API not initialized');
+        assertMessageOwner(variables);
+        const result = await api.moveMailbox(variables.fromMailboxId, variables.toMailboxId);
+        assertMessageOwner(variables);
+        return result.moved;
+      },
+      onMutate: async () => {
+        await queryClient.cancelQueries({ queryKey: emailKeys.messages.root });
+      },
+      onSuccess: () => {
+        toast.success(t('ui.mutations.folderMoved'));
+      },
+      onError: () => {
+        toast.error(t('ui.mutations.moveFailed'));
       },
       onSettled: () => {
         invalidateMailViews(queryClient, { views: 'stale' });

@@ -719,6 +719,10 @@ const ar: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'تم تحديد جميع الرسائل البالغ عددها {{count}} في هذا المجلد.',
+    loadedSelected: 'تم تحديد رسائل هذه الصفحة.',
+    selectFolder: 'تحديد كل الرسائل ({{count}}) في هذا المجلد',
+    clearFolder: 'إلغاء التحديد',
     deleteForever: 'حذف نهائي',
     count: 'المحدد: {{count}}',
     select: 'تحديد الرسالة',
@@ -1217,6 +1221,7 @@ const ar: LocaleDict = {
       archiveFailed: 'تعذّرت أرشفة المحادثة.',
       deleteFailed: 'تعذّر حذف المحادثة.',
       allRead: 'تم تعليم جميع الرسائل كمقروءة.',
+      folderMoved: 'تم نقل الرسائل.',
       emptied: 'تم إفراغ المجلد.',
       emptyFailed: 'تعذّر إفراغ المجلد.',
       deletedForever: 'حُذفت المحادثة نهائيًا.',

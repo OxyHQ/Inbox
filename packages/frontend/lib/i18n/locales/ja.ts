@@ -697,6 +697,10 @@ const ja: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'このフォルダ内の {{count}} 件すべてを選択しました。',
+    loadedSelected: 'このページのメッセージを選択しました。',
+    selectFolder: 'このフォルダの {{count}} 件すべてを選択',
+    clearFolder: '選択を解除',
     deleteForever: '完全に削除',
     count: '選択中: {{count}}',
     select: 'メッセージを選択',
@@ -1188,6 +1192,7 @@ const ja: LocaleDict = {
       archiveFailed: 'スレッドをアーカイブできませんでした。',
       deleteFailed: 'スレッドを削除できませんでした。',
       allRead: 'すべてのメッセージを既読にしました。',
+      folderMoved: 'メッセージを移動しました。',
       emptied: 'フォルダを空にしました。',
       emptyFailed: 'フォルダを空にできませんでした。',
       deletedForever: 'スレッドを完全に削除しました。',

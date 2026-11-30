@@ -207,6 +207,12 @@ const ko: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: '휴지통 비우기',
+    emptySpam: '스팸 비우기',
+    emptyDialog: {
+      description: '이 폴더의 모든 메시지를 영구적으로 삭제합니다. 되돌릴 수 없습니다.',
+      confirm: '영구 삭제',
+    },
     summary: '메시지 {{total}}개, 읽지 않음 {{unread}}개',
     refresh: '새로고침',
     resizePanes: '패널 크기 조정',
@@ -284,6 +290,8 @@ const ko: LocaleDict = {
       date: '날짜:',
     },
     actions: {
+      restore: '복원',
+      notSpam: '스팸 아님',
       moveToInbox: '받은편지함으로 이동',
       editDraft: '임시보관 메일 편집',
       archive: '보관',
@@ -677,6 +685,7 @@ const ko: LocaleDict = {
   },
 
   selection: {
+    deleteForever: '영구 삭제',
     count: '선택됨: {{count}}',
     select: '메시지 선택',
     archive: '보관',
@@ -1164,6 +1173,8 @@ const ko: LocaleDict = {
       archived: '대화를 보관처리했습니다.',
       archiveFailed: '대화를 보관처리하지 못했습니다.',
       deleteFailed: '대화를 삭제하지 못했습니다.',
+      emptied: '폴더를 비웠습니다.',
+      emptyFailed: '폴더를 비우지 못했습니다.',
       deletedForever: '대화를 영구 삭제했습니다.',
       trashed: '대화를 휴지통으로 이동했습니다.',
       sending: '메시지를 보내는 중…',

@@ -210,6 +210,13 @@ const it: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Svuota cestino',
+    emptySpam: 'Svuota spam',
+    emptyDialog: {
+      description:
+        'Elimina definitivamente tutti i messaggi in questa cartella. Non si può annullare.',
+      confirm: 'Elimina definitivamente',
+    },
     summary: '{{total}} messaggi, {{unread}} da leggere',
     refresh: 'Aggiorna',
     resizePanes: 'Ridimensiona i pannelli',
@@ -287,6 +294,8 @@ const it: LocaleDict = {
       date: 'Data:',
     },
     actions: {
+      restore: 'Ripristina',
+      notSpam: 'Non è spam',
       moveToInbox: 'Sposta in Posta in arrivo',
       editDraft: 'Modifica bozza',
       archive: 'Archivia',
@@ -693,6 +702,7 @@ const it: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Elimina definitivamente',
     count: 'Selezionati: {{count}}',
     select: 'Seleziona messaggio',
     archive: 'Archivia',
@@ -1191,6 +1201,8 @@ const it: LocaleDict = {
       archived: 'Conversazione archiviata.',
       archiveFailed: 'Impossibile archiviare la conversazione.',
       deleteFailed: 'Impossibile eliminare la conversazione.',
+      emptied: 'Cartella svuotata.',
+      emptyFailed: 'Impossibile svuotare la cartella.',
       deletedForever: 'Conversazione eliminata definitivamente.',
       trashed: 'Conversazione spostata nel cestino.',
       sending: 'Invio del messaggio…',

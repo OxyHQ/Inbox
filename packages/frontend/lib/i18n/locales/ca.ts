@@ -209,6 +209,12 @@ const ca: LocaleDict = {
   },
 
   inbox: {
+    emptyTrash: 'Buida la paperera',
+    emptySpam: 'Buida el correu brossa',
+    emptyDialog: {
+      description: "Elimina definitivament tots els missatges d'aquesta carpeta. No es pot desfer.",
+      confirm: 'Elimina per sempre',
+    },
     summary: '{{total}} missatges, {{unread}} sense llegir',
     refresh: 'Actualitza',
     resizePanes: 'Canvia la mida dels plafons',
@@ -286,6 +292,8 @@ const ca: LocaleDict = {
       date: 'Data:',
     },
     actions: {
+      restore: 'Restaura',
+      notSpam: 'No és brossa',
       moveToInbox: 'Mou a Rebuts',
       editDraft: "Edita l'esborrany",
       archive: 'Arxiva',
@@ -692,6 +700,7 @@ const ca: LocaleDict = {
   },
 
   selection: {
+    deleteForever: 'Elimina per sempre',
     count: 'Seleccionats: {{count}}',
     select: 'Selecciona el missatge',
     archive: 'Arxiva',
@@ -1189,6 +1198,8 @@ const ca: LocaleDict = {
       archived: 'Conversa arxivada.',
       archiveFailed: "No s'ha pogut arxivar la conversa.",
       deleteFailed: "No s'ha pogut suprimir la conversa.",
+      emptied: 'Carpeta buidada.',
+      emptyFailed: "No s'ha pogut buidar la carpeta.",
       deletedForever: 'Conversa suprimida definitivament.',
       trashed: 'Conversa moguda a la paperera.',
       sending: "S'està enviant el missatge…",

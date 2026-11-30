@@ -92,6 +92,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockPush }),
 }));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => mockQueryClient }));
+jest.mock('@oxy.so/bloom/dialog', () => ({
+  Dialog: () => null,
+  useDialogControl: () => ({ open: jest.fn(), close: jest.fn() }),
+}));
 jest.mock('@oxy.so/bloom/app-shell', () => ({
   useAppShell: () => ({ drawerAvailable: true, openDrawer: mockNoop }),
 }));

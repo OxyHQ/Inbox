@@ -1,7 +1,7 @@
 import { useTranslation } from '@/lib/i18n';
 import { AppShell } from '@oxy.so/bloom/app-shell';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { Stack, useRouter } from 'expo-router';
 
 export default function NotFoundScreen() {
@@ -12,7 +12,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <AppShell header={null} contentMaxWidth="none" safeArea>
         <EmptyState
-          illustration={<EmptyStateSticker name="notFound" />}
+          illustration={<EmptyStateIllustration name="notFound" />}
           title={t('ui.message.notFound')}
           description={t('notFound.title')}
           action={{

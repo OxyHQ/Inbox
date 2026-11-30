@@ -85,7 +85,7 @@ jest.mock('@/components/StaleThreadBanner', () => ({ StaleThreadBanner: () => nu
 jest.mock('@/components/ThreadOverview', () => ({ ThreadOverview: () => null }));
 jest.mock('@/components/UnreadableThreadEntry', () => ({ UnreadableThreadEntry: () => null }));
 jest.mock('@/components/cards/CardRenderer', () => ({ CardRenderer: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 
 jest.mock('@/utils/saveEml', () => ({ emlFilename: () => 'test.eml', saveEmlFile: jest.fn() }));
 import { MessageDetail } from '@/components/MessageDetail';

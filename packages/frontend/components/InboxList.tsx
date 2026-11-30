@@ -30,7 +30,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { BundleRow } from '@/components/BundleRow';
 import { CreateReminderSheet } from '@/components/CreateReminderSheet';
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { DailyBrief } from '@/components/DailyBrief';
 import { MessageRow } from '@/components/MessageRow';
 import { UndeliveredBanner } from '@/components/UndeliveredBanner';
@@ -180,6 +180,7 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   const {
     data: mailboxes = [],
     isError: mailboxesFailed,
+    isSuccess: mailboxesLoaded,
     refetch: refetchMailboxes,
   } = useMailboxes();
 
@@ -932,15 +933,17 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
     // The list waits for the mailboxes to know which folder to read. If those
     // failed, it would wait forever on a blank screen: say so, and retry both.
     const mailboxesUnavailable = isAuthenticated && !listReady && mailboxesFailed;
+    const noInbox = accountReady && !listReady && mailboxesLoaded;
     // Not "loading" to React Query while the list is still waiting for a
     // mailbox id — but not empty either.
-    if (isLoading || (isAuthenticated && !listReady && !mailboxesUnavailable)) return null;
+    if (isLoading || (isAuthenticated && !listReady && !mailboxesUnavailable && !noInbox))
+      return null;
     // A failed load is not "all caught up": with no cache, offline or on a
     // server error, that is what the user used to be told.
     if (isError || mailboxesUnavailable) {
       return (
         <EmptyState
-          illustration={<EmptyStateSticker name="loadError" />}
+          illustration={<EmptyStateIllustration name="loadError" />}
           title={t('inbox.loadErrorTitle')}
           description={t('ui.message.loadErrorDescription')}
           action={{
@@ -953,23 +956,77 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
         />
       );
     }
+    if (noInbox) {
+      return (
+        <EmptyState
+          illustration={<EmptyStateIllustration name="loadError" />}
+          title={t('inbox.emptyByView.noInbox')}
+          description={t('inbox.emptyByView.noInboxBody')}
+          action={{ label: t('common.retry'), onPress: () => void refetchMailboxes() }}
+        />
+      );
+    }
+    if (!isAuthenticated) {
+      return (
+        <EmptyState
+          illustration={<EmptyStateIllustration name="inbox" />}
+          title={t('auth.gate.title')}
+          description={t('inbox.emptySignIn')}
+          footer={<OxySignInButton variant="contained" />}
+        />
+      );
+    }
+    const descriptionsByFolder: Record<string, string> = {
+      [SPECIAL_USE.SENT]: 'inbox.emptyByView.sent',
+      [SPECIAL_USE.DRAFTS]: 'inbox.emptyByView.drafts',
+      [SPECIAL_USE.ARCHIVE]: 'inbox.emptyByView.archive',
+      [SPECIAL_USE.SNOOZED]: 'inbox.emptyByView.snoozed',
+      [SPECIAL_USE.SPAM]: 'inbox.emptyByView.spam',
+      [SPECIAL_USE.TRASH]: 'inbox.emptyByView.trash',
+    };
+    const folder = currentMailbox?.specialUse;
+    const inbox =
+      !viewMode || viewMode.type === 'mailbox'
+        ? !currentMailbox || folder === SPECIAL_USE.INBOX
+        : false;
+    const canCompose =
+      (!viewMode || viewMode.type === 'mailbox') &&
+      (folder === SPECIAL_USE.DRAFTS || folder === SPECIAL_USE.SENT);
+    const descriptionKey =
+      viewMode?.type === 'starred'
+        ? 'inbox.emptyByView.starred'
+        : viewMode?.type === 'label'
+          ? 'inbox.emptyByView.label'
+          : inbox
+            ? 'inbox.emptyByView.inbox'
+            : (descriptionsByFolder[folder ?? ''] ?? 'inbox.emptyByView.folder');
     return (
       <EmptyState
-        illustration={<EmptyStateSticker name="inbox" />}
-        title={t('inbox.emptyTitle')}
-        description={isAuthenticated ? t('inbox.emptyAllCaught') : t('inbox.emptySignIn')}
-        footer={!isAuthenticated ? <OxySignInButton variant="contained" /> : undefined}
+        illustration={<EmptyStateIllustration name={inbox ? 'inbox' : 'folders'} />}
+        title={t('inbox.emptyByView.title', { mailbox: mailboxTitle })}
+        description={t(descriptionKey)}
+        action={
+          canCompose
+            ? { label: t('inbox.composeFabLabel'), onPress: () => router.push('/compose') }
+            : undefined
+        }
       />
     );
   }, [
+    accountReady,
+    currentMailbox,
     isAuthenticated,
     isLoading,
     isError,
     listReady,
     mailboxesFailed,
+    mailboxesLoaded,
+    mailboxTitle,
     refetch,
     refetchMailboxes,
+    router,
     t,
+    viewMode,
   ]);
 
   return (

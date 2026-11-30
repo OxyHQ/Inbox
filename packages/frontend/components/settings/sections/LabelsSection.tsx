@@ -1,4 +1,4 @@
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import {
   isLabelNameTaken,
   useCreateLabel,
@@ -133,7 +133,7 @@ export function LabelsSection() {
             key: 'labels',
             emptyState: {
               variant: 'compact',
-              illustration: <EmptyStateSticker name="conversation" size={80} />,
+              illustration: <EmptyStateIllustration name="folders" size={80} />,
               title: t('empty.labelsTitle'),
               description: t('empty.labelsDescription'),
             },

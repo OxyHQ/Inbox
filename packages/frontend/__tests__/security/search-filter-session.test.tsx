@@ -208,7 +208,7 @@ jest.mock('@/components/SavedSearchBar', () => ({
     return null;
   },
 }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@/components/MessageRow', () => ({ MessageRow: () => null }));
 jest.mock('@/components/UnreadableMessageRow', () => ({ UnreadableMessageRow: () => null }));
 jest.mock('@/contexts/search-focus-context', () => ({

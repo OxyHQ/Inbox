@@ -216,7 +216,7 @@ jest.mock('@/components/DailyBrief', () => ({
     ) : null,
 }));
 jest.mock('@/components/BundleRow', () => ({ BundleRow: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@/components/UndeliveredBanner', () => ({ UndeliveredBanner: () => null }));
 jest.mock('@/components/ReminderRow', () => ({ ReminderRow: () => null }));
 jest.mock('@/components/UnreadableMessageRow', () => ({ UnreadableMessageRow: () => null }));

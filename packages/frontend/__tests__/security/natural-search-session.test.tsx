@@ -83,7 +83,7 @@ jest.mock('@/components/SearchHeader', () => ({
 }));
 jest.mock('@/components/SearchFiltersBar', () => ({ SearchFiltersBar: () => null }));
 jest.mock('@/components/SavedSearchBar', () => ({ SavedSearchBar: () => null }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@/components/MessageRow', () => ({ MessageRow: () => null }));
 jest.mock('@/components/UnreadableMessageRow', () => ({ UnreadableMessageRow: () => null }));
 jest.mock('@/contexts/search-focus-context', () => ({

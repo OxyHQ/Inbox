@@ -210,6 +210,22 @@ const it: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} è vuota',
+      inbox: 'I nuovi messaggi appariranno qui quando arrivano.',
+      sent: 'I messaggi che invii appariranno qui.',
+      drafts: 'Inizia un messaggio e salvalo come bozza per finirlo più tardi.',
+      archive: 'I messaggi archiviati restano qui finché non li sposti o li elimini.',
+      snoozed: 'I messaggi posticipati restano qui fino all’ora del promemoria.',
+      spam: 'I messaggi contrassegnati come spam appariranno qui.',
+      trash: 'I messaggi eliminati appariranno qui.',
+      starred: 'Aggiungi una stella a un messaggio per ritrovarlo subito qui.',
+      label: 'Applica questa etichetta ai messaggi che vuoi raccogliere qui.',
+      folder: 'Sposta i messaggi in questa cartella per organizzare la posta.',
+      noInbox: 'Posta in arrivo non disponibile',
+      noInboxBody: 'Aggiorna per verificare se la posta in arrivo è pronta.',
+      subscriptionsFailed: 'Impossibile caricare le iscrizioni',
+    },
     emptyTrash: 'Svuota cestino',
     emptySpam: 'Svuota spam',
     deleteForeverDialog: {

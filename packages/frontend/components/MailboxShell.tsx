@@ -1,4 +1,4 @@
-import { EmptyStateSticker } from '@/components/EmptyStateSticker';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { PrivateInboxContent } from '@/components/PrivateInboxContent';
 import { InboxList } from '@/components/InboxList';
 import { SearchList } from '@/components/SearchList';
@@ -464,7 +464,7 @@ export function MailboxShell({ children }: { children: ReactNode }) {
                 resetKey: pathname,
                 emptyState: {
                   variant: 'comfortable',
-                  illustration: <EmptyStateSticker name="loadError" />,
+                  illustration: <EmptyStateIllustration name="loadError" />,
                   title: t('empty.errorTitle'),
                   description: t('empty.errorDescription'),
                   action: { label: t('common.retry') },
@@ -485,7 +485,7 @@ export function MailboxShell({ children }: { children: ReactNode }) {
                 resetKey: pathname,
                 emptyState: {
                   variant: 'comfortable',
-                  illustration: <EmptyStateSticker name="loadError" />,
+                  illustration: <EmptyStateIllustration name="loadError" />,
                   title: t('empty.errorTitle'),
                   description: t('empty.errorDescription'),
                   action: { label: t('common.retry') },

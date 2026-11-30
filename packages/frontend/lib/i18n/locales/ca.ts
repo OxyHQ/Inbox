@@ -209,6 +209,22 @@ const ca: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} és buida',
+      inbox: 'Els missatges nous apareixeran aquí quan arribin.',
+      sent: 'Aquí trobaràs els missatges que enviïs.',
+      drafts: 'Comença un missatge i desa’l com a esborrany per acabar-lo més tard.',
+      archive: 'Els missatges arxivats es queden aquí fins que els moguis o suprimeixis.',
+      snoozed: 'Els missatges ajornats es queden aquí fins a l’hora del recordatori.',
+      spam: 'Aquí apareixeran els missatges marcats com a correu brossa.',
+      trash: 'Aquí apareixeran els missatges suprimits.',
+      starred: 'Destaca un missatge per trobar-lo ràpidament aquí.',
+      label: 'Aplica aquesta etiqueta als missatges que vulguis reunir aquí.',
+      folder: 'Mou missatges a aquesta carpeta per organitzar el correu.',
+      noInbox: 'Safata d’entrada no disponible',
+      noInboxBody: 'Actualitza per comprovar si la safata d’entrada està a punt.',
+      subscriptionsFailed: 'No s’han pogut carregar les subscripcions',
+    },
     emptyTrash: 'Buida la paperera',
     emptySpam: 'Buida el correu brossa',
     deleteForeverDialog: {

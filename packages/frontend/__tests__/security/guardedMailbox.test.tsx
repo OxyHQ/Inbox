@@ -4,7 +4,7 @@ jest.mock('@/hooks/useAccountCacheReady', () => ({
   useAccountCacheReady: () =>
     Boolean(require('@oxy.so/services/ui/client').useOxy().isAccountCacheReady),
 }));
-jest.mock('@/components/EmptyStateSticker', () => ({ EmptyStateSticker: () => null }));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@oxy.so/bloom/empty-state', () => ({
   EmptyState: ({
     title,

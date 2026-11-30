@@ -207,6 +207,22 @@ const en: LocaleDict = {
   },
 
   inbox: {
+    emptyByView: {
+      title: '{{mailbox}} is empty',
+      inbox: 'New mail will appear here when it arrives.',
+      sent: 'Messages you send will appear here.',
+      drafts: 'Start a message and save it as a draft to finish it later.',
+      archive: 'Archived messages stay here until you move or delete them.',
+      snoozed: 'Messages you snooze stay here until their reminder time.',
+      spam: 'Messages marked as spam will appear here.',
+      trash: 'Deleted messages will appear here.',
+      starred: 'Star a message to find it quickly here.',
+      label: 'Add this label to messages to collect them here.',
+      folder: 'Move messages to this folder to organize your mail.',
+      noInbox: 'Inbox unavailable',
+      noInboxBody: 'Refresh to check whether your Inbox is ready.',
+      subscriptionsFailed: 'Couldn’t load subscriptions',
+    },
     emptyTrash: 'Empty Trash',
     emptySpam: 'Empty Spam',
     deleteForeverDialog: {

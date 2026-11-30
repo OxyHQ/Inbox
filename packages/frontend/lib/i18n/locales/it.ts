@@ -705,6 +705,10 @@ const it: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'Tutti i {{count}} messaggi di questa cartella sono selezionati.',
+    loadedSelected: 'I messaggi di questa pagina sono selezionati.',
+    selectFolder: 'Seleziona tutti i {{count}} di questa cartella',
+    clearFolder: 'Cancella selezione',
     deleteForever: 'Elimina definitivamente',
     count: 'Selezionati: {{count}}',
     select: 'Seleziona messaggio',
@@ -1205,6 +1209,7 @@ const it: LocaleDict = {
       archiveFailed: 'Impossibile archiviare la conversazione.',
       deleteFailed: 'Impossibile eliminare la conversazione.',
       allRead: 'Tutti i messaggi segnati come letti.',
+      folderMoved: 'Messaggi spostati.',
       emptied: 'Cartella svuotata.',
       emptyFailed: 'Impossibile svuotare la cartella.',
       deletedForever: 'Conversazione eliminata definitivamente.',

@@ -692,6 +692,10 @@ const en: LocaleDict = {
   },
 
   selection: {
+    allInFolderSelected: 'All {{count}} messages in this folder are selected.',
+    loadedSelected: 'The messages on this page are selected.',
+    selectFolder: 'Select all {{count}} in this folder',
+    clearFolder: 'Clear selection',
     deleteForever: 'Delete forever',
     count: 'Selected: {{count}}',
     select: 'Select message',
@@ -1197,6 +1201,7 @@ const en: LocaleDict = {
       archiveFailed: 'Failed to archive conversation.',
       deleteFailed: 'Failed to delete conversation.',
       allRead: 'All messages marked as read.',
+      folderMoved: 'Messages moved.',
       emptied: 'Folder emptied.',
       emptyFailed: 'Failed to empty the folder.',
       deletedForever: 'Conversation permanently deleted.',

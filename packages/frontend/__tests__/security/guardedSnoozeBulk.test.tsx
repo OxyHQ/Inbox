@@ -114,11 +114,6 @@ const cases = [
     useAction: useSnoozeMessage,
     input: { messageIds: ids, until: '2030-01-01T00:00:00.000Z' },
   },
-  {
-    name: 'permanent delete',
-    useAction: useBulkDeleteMessages,
-    input: { toTrash: [], permanent: ids },
-  },
 ] as const;
 
 describe.each(cases)('$name', ({ useAction, input }) => {
@@ -833,3 +828,55 @@ it.each(cancelCases)(
     client.clear();
   },
 );
+
+it('does not send the next permanent-delete batch under bearer B after the account switch', async () => {
+  let release!: (v: ReturnType<typeof response>) => void, begun!: () => void;
+  const pending = new Promise<ReturnType<typeof response>>((resolve) => {
+    release = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    begun = resolve;
+  });
+  const sent: string[] = [];
+  globalThis.fetch = jest.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    sent.push(new Headers(init?.headers).get('authorization') ?? '');
+    begun();
+    return pending;
+  }) as never;
+  const client = createInboxQueryClient();
+  client.setDefaultOptions({
+    ...client.getDefaultOptions(),
+    mutations: { ...client.getDefaultOptions().mutations, retry: 0 },
+  });
+  client.mount();
+  const persistence = makePersistence(client);
+  persistence.activate('alice');
+  await persistence.whenReady();
+  useEmailStore.getState()._initApi(mockOxy.http);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result, rerender, unmount } = renderHook(() => useBulkDeleteMessages(), { wrapper });
+  // 250 ids are three requests of up to a hundred.
+  const many = Array.from({ length: 250 }, (_, i) => `m${i}`);
+  let op!: Promise<unknown>;
+  act(() => {
+    op = result.current.mutateAsync({ toTrash: [], permanent: many }).catch((e: unknown) => e);
+  });
+  await started;
+  act(() => {
+    switchToBob();
+    persistence.activate('bob');
+    rerender();
+  });
+  await persistence.whenReady();
+  await act(async () => {
+    release(response({ data: { matched: 100, modified: 100 } }));
+    await op;
+  });
+  expect(sent).toEqual([`Bearer ${token('alice', 'a-session')}`]);
+  persistence.detach();
+  unmount();
+  client.unmount();
+  client.clear();
+});

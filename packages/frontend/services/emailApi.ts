@@ -296,6 +296,14 @@ export function createEmailApi(http: HttpService) {
       return z.object({ deleted: z.number() }).parse(res);
     },
 
+    /** Move every message of one mailbox into another: one request, done server-side. */
+    async moveMailbox(fromMailboxId: string, toMailboxId: string): Promise<{ moved: number }> {
+      const res = await http.post(`/email/mailboxes/${fromMailboxId}/move`, {
+        mailboxId: toMailboxId,
+      });
+      return z.object({ moved: z.number() }).parse(res);
+    },
+
     /** Mark every unread message of a mailbox read: one request, done server-side. */
     async markMailboxRead(mailboxId: string): Promise<{ modified: number }> {
       const res = await http.post(`/email/mailboxes/${mailboxId}/read`);
@@ -402,6 +410,23 @@ export function createEmailApi(http: HttpService) {
         messageIds,
         async (batch) => {
           const res = await http.post('/email/messages/bulk/flags', { messageIds: batch, flags });
+          return BulkResultSchema.parse(res);
+        },
+        assertCurrent,
+      );
+    },
+
+    /** Delete for good, a hundred ids a request: was one DELETE per message. */
+    async bulkDeleteForever(
+      messageIds: string[],
+      assertCurrent?: () => void,
+    ): Promise<{ matched: number; modified: number }> {
+      assertCurrent?.();
+      noteOwnChange(messageIds);
+      return inBatches(
+        messageIds,
+        async (batch) => {
+          const res = await http.post('/email/messages/bulk/delete', { messageIds: batch });
           return BulkResultSchema.parse(res);
         },
         assertCurrent,

@@ -157,8 +157,24 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   const isSelectionMode = useEmailStore((s) => s.isSelectionMode);
   const selectedMessageIds = useEmailStore((s) => s.selectedMessageIds);
   const toggleMessageSelection = useEmailStore((s) => s.toggleMessageSelection);
-  const enterSelectionMode = useEmailStore((s) => s.enterSelectionMode);
-  const clearSelection = useEmailStore((s) => s.clearSelection);
+  // The view it was chosen in; it only counts while a selection is open there.
+  const [wholeFolderView, setWholeFolderView] = useState<string | null>(null);
+  const enterStoreSelection = useEmailStore((s) => s.enterSelectionMode);
+  const enterSelectionMode = useCallback(
+    (id: string) => {
+      setWholeFolderView(null);
+      enterStoreSelection(id);
+    },
+    [enterStoreSelection],
+  );
+  const clearStoreSelection = useEmailStore((s) => s.clearSelection);
+  // Every message of the folder is selected, not just the loaded rows: the
+  // actions then run server-side (move, empty, mark read) and the client never
+  // has to hold the folder. Ending the selection ends that too.
+  const clearSelection = useCallback(() => {
+    setWholeFolderView(null);
+    clearStoreSelection();
+  }, [clearStoreSelection]);
   const selectAll = useEmailStore((s) => s.selectAll);
 
   const {
@@ -399,11 +415,9 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
         : (viewMode?.type ?? 'none');
   // biome-ignore lint/correctness/useExhaustiveDependencies: viewKey is the trigger — the selection clears when the view changes.
   useEffect(() => {
-    clearSelection();
-  }, [viewKey, clearSelection]);
-  useEffect(() => {
-    if (!isSelectionMode) setWholeFolder(false);
-  }, [isSelectionMode]);
+    clearStoreSelection();
+  }, [viewKey, clearStoreSelection]);
+  const wholeFolder = isSelectionMode && wholeFolderView === viewKey;
 
   // The selection follows its conversations when their rows change: a reply
   // renames a conversation row, an archive elsewhere removes one.
@@ -621,10 +635,6 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
   const restoreKind = (
     { [SPECIAL_USE.TRASH]: 'trash', [SPECIAL_USE.SPAM]: 'spam' } as Record<string, 'trash' | 'spam'>
   )[currentMailbox?.specialUse ?? ''];
-  // Every message of the folder is selected, not just the loaded rows: the
-  // actions then run server-side (move, empty, mark read) and the client never
-  // has to hold the folder.
-  const [wholeFolder, setWholeFolder] = useState(false);
   const folderActionable = !!currentMailbox && !viewMode;
   const allLoadedSelected =
     displayMessages.length > 0 && displayMessages.every((m) => selectedMessageIds.has(m._id));
@@ -992,8 +1002,8 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
                 <SelectAllBanner
                   total={currentMailbox?.totalMessages ?? 0}
                   wholeFolder={wholeFolder}
-                  onSelectFolder={() => setWholeFolder(true)}
-                  onClear={() => setWholeFolder(false)}
+                  onSelectFolder={() => setWholeFolderView(viewKey)}
+                  onClear={() => setWholeFolderView(null)}
                 />
               ) : null}
             </>

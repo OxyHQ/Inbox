@@ -48,6 +48,10 @@ jest.mock('@oxy.so/bloom/chip', () => ({
     );
   },
 }));
+jest.mock('@oxy.so/bloom/empty-state', () => ({
+  EmptyState: ({ title }: { title: string }) => <span>{title}</span>,
+}));
+jest.mock('@/components/EmptyStateIllustration', () => ({ EmptyStateIllustration: () => null }));
 jest.mock('@oxy.so/bloom/icons/RiSparklingLine', () => ({ RiSparklingLine: () => null }));
 jest.mock('@oxy.so/bloom/loading', () => ({
   Loading: ({ text }: { text: string }) => <span>{text}</span>,

@@ -7,11 +7,14 @@
 
 import { Button } from '@oxy.so/bloom/button';
 import { Chip } from '@oxy.so/bloom/chip';
+import { EmptyState } from '@oxy.so/bloom/empty-state';
 import { RiSparklingLine } from '@oxy.so/bloom/icons/RiSparklingLine';
 import { Loading } from '@oxy.so/bloom/loading';
 import { Text } from '@oxy.so/bloom/typography';
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager } from '@tanstack/react-query';
+import { View } from 'react-native';
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { useInboxPrefs } from '@/contexts/inbox-prefs-context';
 
 import { useSmartReplies } from '@/hooks/queries/useSmartReplies';
@@ -122,24 +125,28 @@ function MessageSmartReplyChips({
         : isPaused
           ? t('smartReply.waiting')
           : t('smartReply.failed');
-    return toElement(
-      VStack(
-        LText(status).font('caption-1').liveRegion('polite'),
-        Embed(
-          showFailure && (
-            <>
-              <Button
-                appearance="subtle"
-                onPress={handleGenerateReplies}
-                disabled={!online || isPaused || !owner.ready}
-              >
-                {t('common.retry')}
-              </Button>
-              <Text variant="caption-1-regular">{t('smartReply.notice')}</Text>
-            </>
-          ),
-        ),
-      ).spacing('sm'),
+    return (
+      <View accessibilityLiveRegion="polite">
+        <EmptyState
+          variant="compact"
+          title={status}
+          illustration={
+            <EmptyStateIllustration name={showFailure ? 'loadError' : 'conversation'} size={56} />
+          }
+        />
+        {showFailure && (
+          <>
+            <Button
+              appearance="subtle"
+              onPress={handleGenerateReplies}
+              disabled={!online || isPaused || !owner.ready}
+            >
+              {t('common.retry')}
+            </Button>
+            <Text variant="caption-1-regular">{t('smartReply.notice')}</Text>
+          </>
+        )}
+      </View>
     );
   }
   return toElement(

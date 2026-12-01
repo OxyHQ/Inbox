@@ -20,8 +20,9 @@ const SITE_NAME = 'Inbosh by Oxy';
 // Absolute, and a file the export actually contains: `/assets/images/icon.png`
 // is not in dist/, so the SPA fallback answered with index.html and link
 // previews showed no image.
-const OG_IMAGE = 'https://inbo.sh/og-image-editorial.jpg';
-const OG_IMAGE_ALT = 'Two people sort letters through a large violet Inbosh logo.';
+const OG_IMAGE = 'https://inbo.sh/og-image-editorial.jpg?v=2';
+const OG_IMAGE_ALT =
+  'A courier in a striped jacket carries a mail satchel shaped like the blue Inbox by Oxy logo.';
 
 export default function Root({ children }: PropsWithChildren) {
   // expo-router 58 renders static pages by streaming through React, and the

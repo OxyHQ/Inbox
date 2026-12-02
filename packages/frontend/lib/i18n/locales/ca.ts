@@ -1114,6 +1114,8 @@ const ca: LocaleDict = {
         localDescription:
           "Els 100 missatges més recents es desen a la memòria cau d'aquest dispositiu per accedir-hi ràpidament sense connexió. Els adjunts es baixen quan cal i es netegen automàticament — de moment no has de gestionar res manualment.",
         free: '{{value}} lliures',
+        plan: 'Pla',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filtre creat.',

@@ -1088,6 +1088,8 @@ const ko: LocaleDict = {
         localDescription:
           '빠른 오프라인 사용을 위해 최근 메시지 100개를 이 기기에 캐시해요. 첨부 파일은 필요할 때 다운로드되고 자동으로 정리되므로 직접 관리할 필요가 없어요.',
         free: '{{value}} 남음',
+        plan: '요금제',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: '필터를 만들었어요.',

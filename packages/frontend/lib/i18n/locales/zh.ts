@@ -1068,6 +1068,8 @@ const zh: LocaleDict = {
         localDescription:
           '最近的 100 封邮件会缓存在此设备上，便于快速离线访问。附件按需下载并自动清理 — 目前无需手动管理。',
         free: '剩余 {{value}}',
+        plan: '套餐',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: '筛选规则已创建。',

@@ -1115,6 +1115,8 @@ const it: LocaleDict = {
         localDescription:
           "Gli ultimi 100 messaggi sono memorizzati su questo dispositivo per un rapido accesso offline. Gli allegati vengono scaricati quando servono e rimossi automaticamente: per ora non c'è niente da gestire manualmente.",
         free: '{{value}} liberi',
+        plan: 'Piano',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filtro creato.',

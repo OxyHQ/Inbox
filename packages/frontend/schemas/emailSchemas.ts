@@ -118,6 +118,12 @@ export const QuotaUsageSchema = z.object({
   used: z.number(),
   limit: z.number(),
   percentage: z.number(),
+  /**
+   * The plan the server resolved the limits from. A label only: `plus` is an
+   * Oxy One grant read from the product-access ledger on the server. Optional
+   * and tolerant, so an older server (or a plan added later) still parses.
+   */
+  plan: z.enum(['free', 'plus', 'pro', 'business']).optional().catch(undefined),
 });
 
 export const EmailSettingsSchema = z.object({

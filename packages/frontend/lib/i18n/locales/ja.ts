@@ -1099,6 +1099,8 @@ const ja: LocaleDict = {
         localDescription:
           'オフラインでもすばやく表示できるよう、最新 100 件のメッセージをこのデバイスにキャッシュしています。添付ファイルは必要なときにダウンロードされ、自動的に削除されます。手動で管理する必要はありません。',
         free: '空き {{value}}',
+        plan: 'プラン',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'フィルターを作成しました。',

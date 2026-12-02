@@ -1122,6 +1122,8 @@ const fr: LocaleDict = {
         localDescription:
           "Les 100 messages les plus récents sont mis en cache sur cet appareil pour un accès hors ligne rapide. Les pièces jointes sont téléchargées à la demande et nettoyées automatiquement — il n'y a rien à gérer manuellement pour l'instant.",
         free: '{{value}} libres',
+        plan: 'Offre',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filtre créé.',

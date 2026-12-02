@@ -1125,6 +1125,8 @@ const de: LocaleDict = {
         localDescription:
           'Die letzten 100 Nachrichten werden für schnellen Offline-Zugriff auf diesem Gerät zwischengespeichert. Anhänge werden bei Bedarf heruntergeladen und automatisch bereinigt — derzeit gibt es nichts manuell zu verwalten.',
         free: '{{value}} frei',
+        plan: 'Tarif',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filter erstellt.',

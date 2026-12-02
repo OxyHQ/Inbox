@@ -1109,6 +1109,8 @@ const en: LocaleDict = {
         localDescription:
           "The most recent 100 messages are cached on this device for fast offline access. Attachments are downloaded on demand and cleaned up automatically — there's nothing to manage manually today.",
         free: '{{value}} free',
+        plan: 'Plan',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         deleteTemplateDescription: '"{{name}}" will be removed from your saved templates.',

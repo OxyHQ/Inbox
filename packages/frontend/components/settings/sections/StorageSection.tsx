@@ -53,6 +53,17 @@ export function StorageSection() {
                   </SettingsValueField>
                 ),
             },
+            ...(quota?.plan === 'plus'
+              ? [
+                  {
+                    key: 'plan',
+                    label: t('ui.settings.storage.plan'),
+                    control: (
+                      <SettingsValueField>{t('ui.settings.storage.planPlus')}</SettingsValueField>
+                    ),
+                  },
+                ]
+              : []),
             ...(quota
               ? [
                   {

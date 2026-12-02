@@ -1102,6 +1102,8 @@ const es: LocaleDict = {
         localDescription:
           'Los 100 mensajes más recientes se guardan en caché en este dispositivo para acceder rápido sin conexión. Los adjuntos se descargan cuando hacen falta y se limpian automáticamente — por ahora no tienes que gestionar nada a mano.',
         free: '{{value}} libres',
+        plan: 'Plan',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filtro creado.',

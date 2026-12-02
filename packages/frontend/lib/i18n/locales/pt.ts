@@ -1114,6 +1114,8 @@ const pt: LocaleDict = {
         localDescription:
           'As 100 mensagens mais recentes ficam em cache neste dispositivo para acesso offline rápido. Os anexos são transferidos quando necessário e limpos automaticamente — de momento não há nada para gerir manualmente.',
         free: '{{value}} livres',
+        plan: 'Plano',
+        planPlus: 'Inbox Plus',
       },
       advanced: {
         filterCreated: 'Filtro criado.',

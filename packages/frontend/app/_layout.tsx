@@ -39,7 +39,7 @@ import { useForegroundNotificationHandler } from '@/hooks/notifications/useForeg
 import { useEmailStore } from '@/hooks/useEmail';
 import { removeLegacyStorage } from '@/utils/removeLegacyStorage';
 import { registerServiceWorker } from '@/utils/registerServiceWorker';
-import { OXY_CLIENT_ID, OXY_AUTH_REDIRECT_URI } from '@/constants/oxy';
+import { OXY_API_URL, OXY_CLIENT_ID, OXY_AUTH_REDIRECT_URI } from '@/constants/oxy';
 import { configureLottieWeb } from '@/lib/lottieWeb';
 import * as SplashScreen from 'expo-splash-screen';
 
@@ -49,8 +49,6 @@ followDeviceEnvironment();
 SplashScreen.hideAsync().catch(() => {
   // Already hidden during a fast-refresh re-import.
 });
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so';
 
 export default function RootLayout() {
   return (
@@ -95,7 +93,7 @@ function RootLayoutContent() {
   return (
     <QueryClientProvider client={queryClient}>
       <OxyProvider
-        baseURL={API_URL}
+        baseURL={OXY_API_URL}
         clientId={OXY_CLIENT_ID}
         authRedirectUri={OXY_AUTH_REDIRECT_URI}
       >

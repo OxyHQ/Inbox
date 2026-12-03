@@ -1,4 +1,5 @@
 import { Avatar as BloomAvatar } from '@oxy.so/bloom/avatar';
+import { OXY_API_URL } from '@/constants/oxy';
 
 /** Sender images are supplied by the mail API; Bloom owns fallback, shape and color. */
 export function Avatar({
@@ -21,8 +22,6 @@ export function SenderAvatar({
   name: string;
   size?: number;
 }) {
-  const source = avatarPath
-    ? `${process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so'}${avatarPath}`
-    : undefined;
+  const source = avatarPath ? `${OXY_API_URL}${avatarPath}` : undefined;
   return <Avatar name={name} size={size} avatarUrl={source} />;
 }

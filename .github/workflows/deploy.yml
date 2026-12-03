@@ -186,18 +186,11 @@ jobs:
       # error, so without this a broken build ships as a green deploy.
       - run: bun run typecheck
 
+      # No build env: the API origin, the Gemies origin, the sign-in redirect and
+      # Inbox's production Oxy client id (`packages/frontend/oxy-client.json`)
+      # are constants in the code, so a bundle built anywhere is the production
+      # bundle and nothing here can point it at the wrong application.
       - run: bun run build
-        env:
-          EXPO_PUBLIC_API_URL: https://api.oxy.so
-          EXPO_PUBLIC_GEMIES_API_URL: https://api.gemies.ai
-          EXPO_PUBLIC_OXY_AUTH_REDIRECT_URI: https://inbo.sh
-          # Inbox's PRODUCTION Oxy client id. `packages/frontend/constants/oxy.ts`
-          # falls back to a committed id when this is unset, so nothing errors —
-          # the deployed bundle just authenticates against the wrong Oxy
-          # application. A repo VARIABLE rather than a secret: the id travels
-          # inside the bundle, so it is public by construction, and hiding it
-          # would only cost the ability to check what production uses.
-          EXPO_PUBLIC_OXY_CLIENT_ID: ${{ vars.INBOX_OXY_CLIENT_ID }}
 
       # `typedRoutes` is inert as a CI gate: .expo/ is gitignored, nothing in CI
       # generates router.d.ts, and without it expo-router's `Href` degrades to

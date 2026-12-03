@@ -88,6 +88,7 @@ import { toRfcMessageId } from '@/utils/replyHeaders';
 import { buildPrintHtml, printHtmlOnWeb } from '@/utils/printMessage';
 import { useOpenAttachment } from '@/hooks/useOpenAttachment';
 import { emlFilename, saveEmlFile } from '@/utils/saveEml';
+import { OXY_API_URL } from '@/constants/oxy';
 import { buildThreadEntries } from '@/utils/threadEntries';
 import { splitHtmlQuote, splitTextQuote } from '@/utils/messageQuotes';
 import {
@@ -616,9 +617,7 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
       sender: {
         ...msg.from,
         name: msg.from.name ?? undefined,
-        avatar: msg.senderAvatarPath
-          ? `${process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so'}${msg.senderAvatarPath}`
-          : undefined,
+        avatar: msg.senderAvatarPath ? `${OXY_API_URL}${msg.senderAvatarPath}` : undefined,
       },
       to: msg.to.map((address) => ({
         ...address,

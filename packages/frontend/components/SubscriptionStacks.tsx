@@ -19,12 +19,11 @@ import { Card, CardHeader } from '@oxy.so/bloom/card';
 import { Carousel, CarouselItem } from '@oxy.so/bloom/carousel';
 import { useTranslation } from '@/lib/i18n';
 import { SPACING as BLOOM_SPACING } from '@oxy.so/bloom/design-tokens';
+import { OXY_API_URL } from '@/constants/oxy';
 import { Avatar } from './Avatar';
 
 import type { Subscription } from '@/services/emailApi';
 import { Embed, Text as LText, VStack, toElement } from '@oxy.so/bloom-language';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so';
 
 /**
  * Ceiling on how tall a pile can get. High enough that a heavy sender really
@@ -128,7 +127,7 @@ function SubscriptionColumn({
                     size={40}
                     avatarUrl={
                       subscription.senderAvatarPath
-                        ? `${API_URL}${subscription.senderAvatarPath}`
+                        ? `${OXY_API_URL}${subscription.senderAvatarPath}`
                         : null
                     }
                   />,

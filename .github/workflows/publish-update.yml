@@ -79,12 +79,13 @@ jobs:
       - name: Publish to channel production
         working-directory: ${{ env.APP_DIR }}
         env:
-          # Inbox's PUBLIC production client id, the one withOxyUpdates bakes into
-          # the binary's manifest URL (app.config.js). Not a secret.
-          OXY_SHIP_CLIENT_ID: oxy_dk_7eea1de1d919060dcf9f2d65aeee84c98dddfeab8fd03582
-          OXY_API_URL: https://api.oxy.so
           SHIP_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          # Inbox's PUBLIC production client id, the one withOxyUpdates bakes into
+          # the binary's manifest URL and the web bundle signs in with: one file,
+          # `oxy-client.json`. Not a secret. The API origin is oxy-ship's default.
+          OXY_SHIP_CLIENT_ID="$(node -p "require('./oxy-client.json').clientId")"
+          export OXY_SHIP_CLIENT_ID
           # The commit's subject line only: Oxy Updates keeps a message of at
           # most 500 characters, and a squash merge's body is routinely longer.
           message="$(printf '%s\n' "$SHIP_MESSAGE" | head -n 1 | cut -c 1-500)"

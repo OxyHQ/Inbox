@@ -27,6 +27,7 @@ bun run build        # expo export, web
 - Import `@oxy.so/services/ui/client`, not the root barrel (first-paint cost).
 - One `OxyProvider`; sign-in is `OxyAccountDialog`, never a redirect.
 - Config from `@oxy.so/app-preset`; fix the preset upstream.
+- No new env vars, repo variables or `eas.json` env: only real secrets; the rest are constants (`docs/environment.md`).
 - Bloom tokens, the Bloom language and RN styles; no NativeWind, no hardcoded brand colours.
 - Realtime via `useOxyEvent`; never a second `io()`.
 
@@ -53,7 +54,7 @@ Never print env or token values; deploy secrets live in GitHub Actions and Cloud
 
 ## Links
 
-- [Agent rules](./docs/agent-rules.md), [dependencies](./docs/dependencies.md), [realtime](./docs/realtime-and-outbound.md), [legacy mutation quarantine](./docs/legacy-mutation-quarantine.md)
+- [Environment](./docs/environment.md), [agent rules](./docs/agent-rules.md), [dependencies](./docs/dependencies.md), [realtime](./docs/realtime-and-outbound.md), [legacy mutation quarantine](./docs/legacy-mutation-quarantine.md)
 - [Oxy standards](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/standards.md), [lint and format](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/lint-and-format.md), [build traps](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/build-and-runtime-traps.md), [npm releases](https://github.com/OxyHQ/oxy/blob/main/docs/npm-releases.md)
 
 Owner: Nate Isern (Oxy). Last reviewed: 2026-11-11.

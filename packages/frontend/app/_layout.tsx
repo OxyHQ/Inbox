@@ -8,7 +8,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OxyProvider, useAccountColor, useOxy } from '@oxy.so/services/ui/client';
+// Not on the lean client entry in Services 15.3.0.
+import { TermsNoticeBanner } from '@oxy.so/services/ui';
 import { toast } from '@oxy.so/bloom/toast';
 import { ImageResolverProvider } from '@oxy.so/bloom/image-resolver';
 import type { ImageResolver } from '@oxy.so/bloom/image-resolver';
@@ -105,6 +108,7 @@ function RootLayoutContent() {
                 <ThemeProvider value={navTheme}>
                   <ConnectionStatusToasts />
                   <RootEffects />
+                  <InboxTermsNotice />
                   <InboxNavigator />
                   <StatusBar style="auto" />
                 </ThemeProvider>
@@ -116,6 +120,12 @@ function RootLayoutContent() {
       </OxyProvider>
     </QueryClientProvider>
   );
+}
+
+/** Sits above the navigator, so on native it has to clear the status bar itself. */
+function InboxTermsNotice() {
+  const { top } = useSafeAreaInsets();
+  return <TermsNoticeBanner style={{ margin: 8, marginTop: 8 + top }} />;
 }
 
 /** The navigator and workspace exist once; private panel content owns its auth gate. */

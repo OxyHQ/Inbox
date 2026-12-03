@@ -188,20 +188,21 @@ describe('Inbox point-inference API client', () => {
     expect(readFileSync(resolve(frontendRoot, 'scripts/write-pages-headers.ts'), 'utf8')).toContain(
       'withGemiesSdkCsp(config.csp)',
     );
-    // The web build (deploy.yml) and the native build (eas.json) point the SDK at
-    // api.gemies.ai, and the SDK's CSP follows that same variable, so the policy
-    // the build composes names api.gemies.ai and not the retiring api.alia.onl.
+    // Neither the web build (deploy.yml) nor the native build (eas.json) sets
+    // EXPO_PUBLIC_GEMIES_API_URL: the SDK's own default is api.gemies.ai, and the
+    // SDK's CSP follows that same default, so the policy the build composes names
+    // api.gemies.ai and not the retiring api.alia.onl.
     const deployWorkflow = readFileSync(
       resolve(frontendRoot, '../../.github/workflows/deploy.yml'),
       'utf8',
     );
-    expect(deployWorkflow).toContain('EXPO_PUBLIC_GEMIES_API_URL: https://api.gemies.ai');
+    expect(deployWorkflow).not.toContain('EXPO_PUBLIC_');
     const eas = JSON.parse(readFileSync(resolve(frontendRoot, 'eas.json'), 'utf8')) as {
-      build: { production: { env: Record<string, string> } };
+      build: { production: { env?: Record<string, string> } };
     };
-    expect(eas.build.production.env.EXPO_PUBLIC_GEMIES_API_URL).toBe('https://api.gemies.ai');
+    expect(eas.build.production.env).toBeUndefined();
     const previous = process.env.EXPO_PUBLIC_GEMIES_API_URL;
-    process.env.EXPO_PUBLIC_GEMIES_API_URL = 'https://api.gemies.ai';
+    delete process.env.EXPO_PUBLIC_GEMIES_API_URL;
     let withGemiesSdkCsp!: typeof import('@gemies/sdk/csp').withGemiesSdkCsp;
     jest.isolateModules(() => {
       ({ withGemiesSdkCsp } = require('@gemies/sdk/csp') as typeof import('@gemies/sdk/csp'));

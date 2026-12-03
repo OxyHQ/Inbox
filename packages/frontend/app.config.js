@@ -2,6 +2,10 @@
 // SAME device by giving it a distinct applicationId/bundleId + name. Build the
 // dev variant with `APP_VARIANT=development` (e.g.
 // `APP_VARIANT=development npx expo run:android`); production is the default.
+// One public client id for the web bundle, this binary's OTA manifest and the OTA
+// publish: `oxy-client.json` is read by constants/oxy.ts and publish-update.yml too.
+const { clientId: OXY_CLIENT_ID } = require('./oxy-client.json');
+
 const IS_DEV_VARIANT = process.env.APP_VARIANT === 'development';
 const APP_ID = IS_DEV_VARIANT ? 'sh.inbo.app.dev' : 'sh.inbo.app';
 const APP_NAME = IS_DEV_VARIANT ? 'Inbosh (Dev)' : 'Inbosh by Oxy';
@@ -79,10 +83,7 @@ module.exports = {
       ],
       'expo-status-bar',
       '@oxy.so/services/plugins/withOxySharedPermissions',
-      [
-        '@oxy.so/app-preset/plugin/withOxyUpdates',
-        { clientId: 'oxy_dk_7eea1de1d919060dcf9f2d65aeee84c98dddfeab8fd03582' },
-      ],
+      ['@oxy.so/app-preset/plugin/withOxyUpdates', { clientId: OXY_CLIENT_ID }],
     ],
     experiments: {
       typedRoutes: true,

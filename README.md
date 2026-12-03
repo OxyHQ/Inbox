@@ -44,17 +44,14 @@ keys are encrypted in Kaana's PostgreSQL/KMS-backed credential store.
 
 ## Configuration
 
-Everything is `EXPO_PUBLIC_*` and is inlined into the bundle by Metro at build
-time, so all four are public by construction. The committed defaults are
-correct for production; override in `packages/frontend/.env` for a local or
-staging target.
-
-| Variable                            | Default                                                                       |
-| ----------------------------------- | ----------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL`               | `https://api.oxy.so`                                                          |
-| `EXPO_PUBLIC_GEMIES_API_URL`        | `https://api.gemies.ai` (set in `deploy.yml` and `eas.json`; read by the SDK) |
-| `EXPO_PUBLIC_OXY_CLIENT_ID`         | the registered production client id (`packages/frontend/constants/oxy.ts`)    |
-| `EXPO_PUBLIC_OXY_AUTH_REDIRECT_URI` | `https://inbo.sh`                                                             |
+There is almost none. Inbox ships to one environment, so the API origin, the
+sign-in redirect, the Gemies origin and the production Oxy client id are
+constants in the code (`packages/frontend/constants/oxy.ts`,
+`packages/frontend/oxy-client.json`), not settings. The only variable the app
+reads is the optional `EXPO_PUBLIC_API_URL`, to point a local build at another
+API; copy `packages/frontend/.env.example` to `packages/frontend/.env`. What
+every variable, secret and binding is, and why, is in
+[docs/environment.md](./docs/environment.md).
 
 ## Layout
 

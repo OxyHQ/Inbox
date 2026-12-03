@@ -23,6 +23,7 @@ import { ImportanceBadge } from './ImportanceBadge';
 import { SentimentIndicator } from './SentimentIndicator';
 import { calendarDaysBetween } from '@oxy.so/utils/date';
 import { dateFormatter, formatRowTime } from '@/utils/dateFormat';
+import { OXY_API_URL } from '@/constants/oxy';
 import { useDeliveryLabel } from '@/components/DeliveryStatus';
 import { deliveryTone, isOutstanding } from '@/utils/delivery';
 
@@ -32,8 +33,6 @@ const WEEKDAY_MONTH_DAY: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
 };
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so';
 
 function displayName(address: { name?: string | null; address: string }): string {
   if (address.name) return address.name;
@@ -156,7 +155,9 @@ function MessageRowInner({
       mail={{
         sender: {
           name: getSenderName(message, t),
-          avatar: message.senderAvatarPath ? `${API_URL}${message.senderAvatarPath}` : undefined,
+          avatar: message.senderAvatarPath
+            ? `${OXY_API_URL}${message.senderAvatarPath}`
+            : undefined,
         },
         subject: message.subject || t('message.detail.noSubject'),
         snippet: showPreviews ? (snippetOverride ?? getPreview(message)) : undefined,

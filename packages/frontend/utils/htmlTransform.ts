@@ -7,6 +7,7 @@
 
 import { resolveFaviconForImageUrl } from '@clarity.surf/sdk';
 import { DomUtils, parseDocument } from 'htmlparser2';
+import { OXY_API_URL } from '@/constants/oxy';
 
 const DANGEROUS_TAGS = [
   'script',
@@ -672,6 +673,5 @@ export function resolveCidImages(html: string, cidMap: Record<string, string>): 
  * Get the proxy base URL based on the current environment
  */
 export function getProxyBaseUrl(): string {
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'https://api.oxy.so';
-  return `${apiUrl}/email/proxy`;
+  return `${OXY_API_URL}/email/proxy`;
 }

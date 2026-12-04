@@ -20,8 +20,9 @@ compatibility_date = "2026-09-09"
 
 workers_dev = false
 
-# The Worker passes every request straight to the ASSETS binding. 176 files, 21 MB, largest 14.5 MB — inside the
-# 20,000-file and 25 MiB-per-file limits.
+# The Worker serves the exported files through the ASSETS binding and decides
+# what is a page (worker/index.js). Within the 20,000-file and 25 MiB-per-file
+# limits.
 #
 # `_headers` travels in this directory and still carries the CSP: it is written
 # into `public/` by `scripts/write-pages-headers.ts` from
@@ -32,13 +33,12 @@ workers_dev = false
 binding = "ASSETS"
 run_worker_first = true
 directory = "./dist"
-# Replaces `public/_redirects` (`/*  /index.html  200`), deleted in the same
-# change. `app.config.js` sets `web.output: "static"`, so `expo export` writes real
-# HTML for every static route (`settings/about.html`, `search/index.html`, …)
-# and those are served as files; the fallback is only reached by the dynamic
-# routes that have no static page — `/conversation/<id>`, `/label/<name>`,
-# `/<view>` — which is exactly what the `_redirects` rule was catching.
-not_found_handling = "single-page-application"
+# No fallback to the shell: it answered 200 for robots.txt, sitemap.xml and
+# every unknown path. `app.config.js` sets `web.output: "static"`, so `expo
+# export` writes a page for every route; the Worker serves the parameterised ones
+# (`/conversation/<id>`, `/label/<name>`, `/<view>`) and answers 404 otherwise.
+# A Worker ignores `_redirects`, so there is none.
+not_found_handling = "none"
 
 # The only way in. Cloudflare writes the DNS record for a custom domain itself,
 # which is why the existing proxied record for this hostname has to be deleted

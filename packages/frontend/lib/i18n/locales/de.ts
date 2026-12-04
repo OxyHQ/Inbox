@@ -99,6 +99,16 @@ const de: LocaleDict = {
     titleSuffix: '· Oxy',
   },
 
+  landing: {
+    intro:
+      'Inbosh von Oxy ist ein E-Mail-Programm für das Web und Android. Melde dich mit deinem Oxy-Konto an, um deine E-Mails zu lesen, zu schreiben und zu ordnen und Nachrichten mit jeder E-Mail-Adresse auszutauschen.',
+    organizeTitle: 'Halte deine E-Mails in Ordnung',
+    organize:
+      'Sortiere E-Mails mit Ordnern und Labels, speichere wiederkehrende Suchen, stelle Nachrichten zurück, setze Erinnerungen, verwende Vorlagen erneut, plane den späteren Versand einer Nachricht und prüfe deine Mailinglisten-Abos an einem Ort.',
+    aiTitle: 'KI-Hilfe für deinen Posteingang',
+    ai: 'Inbosh kann eine tägliche Übersicht schreiben, einen langen Verlauf zusammenfassen, Antworten vorschlagen, dir beim Verfassen einer Nachricht helfen und mit einer Frage in Alltagssprache suchen. Du kannst auch Alia zu deinem Posteingang fragen. Diese Funktionen senden E-Mail-Inhalte an Oxy, um eine Antwort zu erzeugen.',
+  },
+
   tabs: {
     inbox: 'Posteingang',
     search: 'Suchen',

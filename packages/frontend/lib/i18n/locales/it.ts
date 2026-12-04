@@ -99,6 +99,16 @@ const it: LocaleDict = {
     titleSuffix: '· Oxy',
   },
 
+  landing: {
+    intro:
+      'Inbosh di Oxy è un client di posta per il web e Android. Accedi con il tuo account Oxy per leggere, scrivere e organizzare la posta e scambiare messaggi con qualsiasi indirizzo email.',
+    organizeTitle: 'Tieni in ordine la posta',
+    organize:
+      'Ordina la posta con cartelle ed etichette, salva le ricerche che ripeti, posticipa i messaggi, imposta promemoria, riutilizza modelli, programma l’invio di un messaggio e controlla in un unico posto le iscrizioni alle mailing list.',
+    aiTitle: 'L’aiuto dell’IA per la tua posta in arrivo',
+    ai: 'Inbosh può scrivere un riepilogo giornaliero, riassumere una lunga conversazione, suggerire risposte, aiutarti a scrivere un messaggio e cercare partendo da una domanda in linguaggio naturale. Puoi anche chiedere ad Alia della tua posta in arrivo. Queste funzioni inviano contenuti delle email a Oxy per generare la risposta.',
+  },
+
   tabs: {
     inbox: 'Posta',
     search: 'Cerca',

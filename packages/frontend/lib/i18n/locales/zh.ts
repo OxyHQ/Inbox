@@ -96,6 +96,16 @@ const zh: LocaleDict = {
     titleSuffix: '· Oxy',
   },
 
+  landing: {
+    intro:
+      'Inbosh by Oxy 是适用于网页和 Android 的电子邮件客户端。使用您的 Oxy 帐户登录，即可阅读、撰写和整理邮件，并与任何电子邮件地址收发邮件。',
+    organizeTitle: '让邮件井然有序',
+    organize:
+      '用文件夹和标签分类邮件，保存常用搜索，暂缓处理邮件，设置提醒，重复使用模板，定时发送邮件，并在一个地方查看您的邮件列表订阅。',
+    aiTitle: '帮您处理收件箱的 AI',
+    ai: 'Inbosh 可以撰写每日简报、总结长邮件会话、建议回复、协助起草邮件，并根据自然语言提问进行搜索。您还可以向 Alia 询问收件箱中的内容。这些功能会将邮件内容发送给 Oxy 以生成回答。',
+  },
+
   tabs: {
     inbox: '收件箱',
     search: '搜索',

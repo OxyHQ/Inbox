@@ -2,7 +2,6 @@
 import '../global.css';
 
 import { Stack, ThemeProvider } from 'expo-router';
-import Head from 'expo-router/head';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
@@ -53,14 +52,14 @@ SplashScreen.hideAsync().catch(() => {
   // Already hidden during a fast-refresh re-import.
 });
 
+// No `Head.Provider` here: expo-router mounts one, and a second one drops every
+// `<Head>` tag from the exported HTML.
 export default function RootLayout() {
   return (
     <ErrorBoundary>
-      <Head.Provider>
-        <AppThemeProvider>
-          <ThemedRoot />
-        </AppThemeProvider>
-      </Head.Provider>
+      <AppThemeProvider>
+        <ThemedRoot />
+      </AppThemeProvider>
     </ErrorBoundary>
   );
 }

@@ -1,3 +1,4 @@
+import { LEGAL_LINKS } from '@/constants/legal-links';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@oxy.so/bloom/button';
 import { SettingsGeneralPage, SettingsValueField } from '@oxy.so/bloom/settings-modal';
@@ -5,13 +6,6 @@ import { toast } from '@oxy.so/bloom/toast';
 import Constants from 'expo-constants';
 import { useCallback } from 'react';
 import { Linking, Platform } from 'react-native';
-const LINKS = {
-  terms: 'https://oxy.so/transparency/legal/terms/',
-  privacy: 'https://oxy.so/transparency/legal/privacy/',
-  help: 'https://oxy.so/help/',
-  status: 'https://oxy.so/status/',
-};
-
 function getAppVersion(): string {
   return Constants.expoConfig?.version ?? '1.0.0';
 }
@@ -62,11 +56,11 @@ export function AboutSection() {
         {
           key: 'legal',
           label: t('ui.settings.about.legal'),
-          rows: (Object.keys(LINKS) as (keyof typeof LINKS)[]).map((key) => ({
+          rows: (Object.keys(LEGAL_LINKS) as (keyof typeof LEGAL_LINKS)[]).map((key) => ({
             key,
             label: t(`ui.settings.about.${key}`),
             control: (
-              <Button appearance="subtle" onPress={() => openLink(LINKS[key])}>
+              <Button appearance="subtle" onPress={() => openLink(LEGAL_LINKS[key])}>
                 {t(`ui.settings.about.${key}`)}
               </Button>
             ),

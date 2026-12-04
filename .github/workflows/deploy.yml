@@ -107,9 +107,8 @@ jobs:
       # `workflow_run` takes no `paths:`, and one push's own diff would miss
       # commits whose release was held or failed. So the scope is measured from
       # what inbo.sh actually SERVES: every deploy publishes the commit it
-      # was built from as /release.txt. An unknown path on this host answers
-      # 200 with the SPA shell, so only a body that is exactly a 40-hex commit
-      # counts as a marker.
+      # was built from as /release.txt. Only a body that is exactly a 40-hex
+      # commit counts as a marker.
       #
       #   * the live commit already contains this one (a re-run, or CI
       #     finishing out of order): hold, never roll production back;
@@ -244,30 +243,33 @@ jobs:
       # defect this migration exists to remove: a second, complete copy of Inbox
       # on a hostname that is in no CORS allowlist and no `redirectUris` list.
       #
-      # `not_found_handling` is here for the same reason. It is the ONLY thing
-      # serving the shell for `/conversation/<id>`, `/label/<name>` and `/<view>`
-      # now that `public/_redirects` is gone — measured locally against
-      # `wrangler dev`, which parses that file and then reports its one rule
-      # ("Infinite loop detected in this rule and has been ignored"). A Worker
-      # does not honour it, so it cannot be the spare tyre it looks like.
-      - name: The Worker declines its default hostname and keeps the SPA fallback
+      # `not_found_handling` is here for the same reason: the SPA fallback
+      # answered 200 with the app shell for robots.txt, sitemap.xml and every
+      # unknown path. worker/index.js serves the parameterised screens itself.
+      - name: The Worker declines its default hostname and has no SPA fallback
         run: |
           set -euo pipefail
           c=packages/frontend/wrangler.toml
           d=packages/frontend/dist
           grep -qE '^workers_dev[[:space:]]*=[[:space:]]*false' "$c" \
             || { echo "::error::$c does not set workers_dev = false — the deploy would publish a second copy of Inbox on a workers.dev hostname"; exit 1; }
-          grep -qE '^not_found_handling[[:space:]]*=[[:space:]]*"single-page-application"' "$c" \
-            || { echo "::error::$c has lost the SPA fallback that replaced public/_redirects — deep links would 404"; exit 1; }
+          grep -qE '^not_found_handling[[:space:]]*=[[:space:]]*"none"' "$c" \
+            || { echo "::error::$c does not set not_found_handling = \"none\" — unknown paths and crawler files would answer with the app shell"; exit 1; }
+          for file in robots.txt sitemap.xml llms.txt; do
+            test -s "$d/$file" || { echo "::error::$d/$file is missing from the export"; exit 1; }
+          done
+          for page in 'conversation/[id]' 'search/conversation/[id]' 'label/[name]' '[view]'; do
+            test -f "$d/$page.html" || { echo "::error::no $page.html — the Worker serves it for that route"; exit 1; }
+          done
           grep -qE '^pattern[[:space:]]*=[[:space:]]*"inbox\.oxy\.so"' "$c" \
             || { echo "::error::$c no longer claims inbox.oxy.so"; exit 1; }
           grep -qE '^pattern[[:space:]]*=[[:space:]]*"inbo\.sh"' "$c" \
             || { echo "::error::$c no longer claims inbo.sh"; exit 1; }
           if [ -e "$d/_redirects" ]; then
-            echo "::error::$d/_redirects is back. A Worker IGNORES it; not_found_handling is what serves the shell, and a file that looks like routing but is not will outlive whoever added it."
+            echo "::error::$d/_redirects is back. A Worker IGNORES it; worker/index.js decides what is a page, and a file that looks like routing but is not will outlive whoever added it."
             exit 1
           fi
-          echo "workers_dev=false · SPA fallback · inbox.oxy.so + inbo.sh · no _redirects"
+          echo "workers_dev=false · no SPA fallback · inbox.oxy.so + inbo.sh · no _redirects"
 
       # A WORKER, not a Pages project. A Pages project ALWAYS serves
       # `<project>.pages.dev` and Cloudflare offers no way to switch it off —
@@ -277,7 +279,7 @@ jobs:
       # rendered the shell and failed every call it made. `oxy-inbox.pages.dev`
       # was the same second copy of THIS app. `workers_dev = false` in
       # packages/frontend/wrangler.toml leaves inbox.oxy.so as the only name
-      # that reaches this deployment, and the assets directory, the SPA fallback
+      # that reaches this deployment, and the assets directory, the 404 handling
       # and the custom domain are declared in that file rather than passed here,
       # so a deploy cannot disagree with the config.
       #
@@ -353,6 +355,21 @@ jobs:
           done
           echo "::error::inbo.sh is not serving the bundle built by this run"
           exit 1
+
+      - name: inbo.sh answers crawlers with real files and real 404s
+        run: |
+          set -euo pipefail
+          expect() {
+            got=$(curl -sS -o /dev/null --max-time 20 -w '%{http_code} %{content_type}' "https://inbo.sh$1?build=${DEPLOY_SHA}")
+            echo "$1 -> $got"
+            [[ "$got" == $2 ]] || { echo "::error::$1 answered '$got', expected '$2'"; exit 1; }
+          }
+          expect / '200 text/html*'
+          expect /robots.txt '200 text/plain*'
+          expect /sitemap.xml '200 application/xml*'
+          expect /llms.txt '200 text/plain; charset=utf-8'
+          expect /sent '200 text/html*'
+          expect /zzz-not-a-page '404 text/html*'
 
       # The old host is only a redirect now; it reports and never fails the deploy.
       - name: inbox.oxy.so redirects to inbo.sh (informational)

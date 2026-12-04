@@ -1,0 +1,17 @@
+# Inbosh by Oxy
+
+> Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.
+
+Sign in with an Oxy account to read, write and organize mail, and to exchange messages with any email address.
+
+- Folders, labels, saved searches, snooze, reminders, templates, scheduled sending and a view of mailing-list subscriptions.
+- AI features: a daily brief, thread summaries, suggested replies, help drafting, plain-language search and questions to Alia. They send mail content to Oxy to produce an answer.
+- Remote images and fonts in mail load through Oxy's proxy, and images from known tracking services are replaced with a blank image.
+
+## Links
+
+- [Inbosh](https://inbo.sh/)
+- [Source code](https://github.com/OxyHQ/Inbox) (AGPL-3.0)
+- [Terms of service](https://oxy.so/transparency/legal/terms/)
+- [Privacy policy](https://oxy.so/transparency/legal/privacy/)
+- [Help center](https://oxy.so/help/)

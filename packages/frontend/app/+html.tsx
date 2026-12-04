@@ -13,9 +13,11 @@ import type { PropsWithChildren } from 'react';
 import { BloomFontHead } from '@oxy.so/bloom/fonts';
 import { BloomThemeHead } from '@oxy.so/bloom/theme';
 import { INBOX_THEME_BOOTSTRAP } from '@/constants/theme-bootstrap';
+import { HOME_LANDING_PREPAINT_CSS, HOME_LANDING_PREPAINT_SCRIPT } from '@/constants/home-landing';
 
 const DEFAULT_TITLE = 'Inbosh by Oxy';
-const DEFAULT_DESCRIPTION = 'Email by Oxy. Federated, encrypted, simple.';
+const DEFAULT_DESCRIPTION =
+  'Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.';
 const SITE_NAME = 'Inbosh by Oxy';
 // Absolute, and a file the export actually contains: `/assets/images/icon.png`
 // is not in dist/, so the SPA fallback answered with index.html and link
@@ -39,7 +41,7 @@ export default function Root({ children }: PropsWithChildren) {
         <title>{DEFAULT_TITLE}</title>
         <meta name="description" content={DEFAULT_DESCRIPTION} />
         <meta name="application-name" content={SITE_NAME} />
-        <meta name="apple-mobile-web-app-title" content="Inbox" />
+        <meta name="apple-mobile-web-app-title" content="Inbosh" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -71,6 +73,10 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+        {/* Hides the prerendered landing from a signed-in browser until the app starts. */}
+        <style>{HOME_LANDING_PREPAINT_CSS}</style>
+        <script>{HOME_LANDING_PREPAINT_SCRIPT}</script>
 
         <BloomFontHead />
         <BloomThemeHead config={INBOX_THEME_BOOTSTRAP} />

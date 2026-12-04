@@ -99,6 +99,16 @@ const ca: LocaleDict = {
     titleSuffix: '· Oxy',
   },
 
+  landing: {
+    intro:
+      "Inbosh d'Oxy és un client de correu per al web i Android. Inicia la sessió amb el teu compte d'Oxy per llegir, escriure i organitzar el correu, i intercanviar missatges amb qualsevol adreça de correu.",
+    organizeTitle: 'Mantén el correu endreçat',
+    organize:
+      'Ordena el correu amb carpetes i etiquetes, desa les cerques que repeteixes, posposa missatges, crea recordatoris, reutilitza plantilles, programa un missatge per enviar-lo més tard i revisa les subscripcions a llistes de correu en un sol lloc.',
+    aiTitle: "Ajuda d'IA amb la safata d'entrada",
+    ai: "Inbosh pot escriure un resum diari, resumir un fil llarg, suggerir respostes, ajudar-te a redactar un missatge i cercar a partir d'una pregunta en llenguatge natural. També pots preguntar a Alia sobre la safata d'entrada. Aquestes funcions envien contingut del correu a Oxy per generar la resposta.",
+  },
+
   tabs: {
     inbox: 'Safata',
     search: 'Cerca',

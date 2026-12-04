@@ -1,7 +1,7 @@
 {
   "name": "Inbosh by Oxy",
   "short_name": "Inbosh",
-  "description": "Email by Oxy. Federated, encrypted, simple.",
+  "description": "Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

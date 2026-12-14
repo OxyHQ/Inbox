@@ -4,7 +4,8 @@
  */
 
 import { LogoIcon } from '@/assets/logo';
-import { HOME_LANDING_TEST_ID } from '@/constants/home-landing';
+import { HOME_LANDING_TEST_ID, HOME_PAGE_TITLE, SOURCE_CODE_URL } from '@/constants/home-landing';
+import { HOME_STRUCTURED_DATA } from '@/constants/home-structured-data';
 import { LEGAL_LINKS } from '@/constants/legal-links';
 import { useColors } from '@/constants/theme';
 import { useTranslation } from '@/lib/i18n';
@@ -16,48 +17,44 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 const SITE_URL = 'https://inbo.sh/';
 
+const OXY_URL = 'https://oxy.so/';
+
+// Splits the "made by" sentence where the link to Oxy goes, in any word order.
+const LINK_SLOT = '\u0000';
+
 export function HomeLanding() {
   const { t } = useTranslation();
   const colors = useColors();
-  const title = t('app.title');
 
   // The exported document already has this title; a mailbox that rendered
   // before the session turned out to be signed out has replaced it.
   useEffect(() => {
-    if (Platform.OS === 'web') document.title = title;
-  }, [title]);
+    if (Platform.OS === 'web') document.title = HOME_PAGE_TITLE;
+  }, []);
   const sections = [
-    { title: t('landing.organizeTitle'), body: [t('landing.organize')] },
-    { title: t('landing.aiTitle'), body: [t('landing.ai')] },
+    { title: t('landing.whatTitle'), body: [t('landing.what')] },
+    { title: t('landing.whoTitle'), body: [t('landing.who')] },
+    { title: t('landing.organizeTitle'), body: [t('landing.organize'), t('landing.organizeMore')] },
+    { title: t('landing.aiTitle'), body: [t('landing.ai'), t('landing.aiMore')] },
     {
-      title: t('ui.settings.privacy.images'),
+      title: t('landing.trackersTitle'),
       body: [
         t('ui.settings.privacy.proxyDescription'),
         t('ui.settings.privacy.trackersDescription'),
         t('ui.settings.privacy.whyDescription'),
       ],
     },
+    { title: t('landing.platformsTitle'), body: [t('landing.platforms')] },
+    { title: t('landing.signInTitle'), body: [t('landing.signIn')] },
+    { title: t('landing.codeTitle'), body: [t('landing.code')] },
   ];
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': 'https://oxy.so/#organization',
-        name: 'Oxy',
-        url: 'https://oxy.so/',
-      },
-      {
-        '@type': 'SoftwareApplication',
-        name: title,
-        url: SITE_URL,
-        description: t('landing.intro'),
-        applicationCategory: 'CommunicationApplication',
-        operatingSystem: 'Web, Android',
-        publisher: { '@id': 'https://oxy.so/#organization' },
-      },
-    ],
-  };
+  const footerLinks = [
+    { label: t('landing.privacy'), href: LEGAL_LINKS.privacy },
+    { label: t('landing.terms'), href: LEGAL_LINKS.terms },
+    { label: t('landing.sourceCode'), href: SOURCE_CODE_URL },
+    { label: t('ui.settings.about.help'), href: LEGAL_LINKS.help },
+  ];
+  const [madeByStart, madeByEnd] = t('landing.madeBy', { oxy: LINK_SLOT }).split(LINK_SLOT);
 
   return (
     <>
@@ -65,7 +62,7 @@ export function HomeLanding() {
       <Head>
         <link rel="canonical" href={SITE_URL} />
         <meta property="og:url" content={SITE_URL} />
-        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
+        <script type="application/ld+json">{JSON.stringify(HOME_STRUCTURED_DATA)}</script>
       </Head>
       <ScrollView
         testID={HOME_LANDING_TEST_ID}
@@ -75,7 +72,7 @@ export function HomeLanding() {
         <View style={styles.column}>
           <View style={styles.hero}>
             <LogoIcon height={56} color={colors.primary} />
-            <H1>{title}</H1>
+            <H1>{t('app.title')}</H1>
             <Text style={[styles.tagline, { color: colors.text }]}>{t('auth.gate.title')}</Text>
             <Text style={[styles.body, styles.centered, { color: colors.secondaryText }]}>
               {t('landing.intro')}
@@ -92,18 +89,28 @@ export function HomeLanding() {
               ))}
             </View>
           ))}
-          <View style={styles.footer}>
-            {(['terms', 'privacy', 'help'] as const).map((key) => (
-              <Text
-                key={key}
-                role="link"
-                // react-native-web renders `href` as a real anchor, which a crawler follows.
-                {...{ href: LEGAL_LINKS[key] }}
-                style={[styles.body, { color: colors.primary }]}
-              >
-                {t(`ui.settings.about.${key}`)}
+          {/* react-native-web renders `contentinfo` as a real `<footer>`. */}
+          <View role="contentinfo" style={styles.footer}>
+            <Text style={[styles.body, styles.centered, { color: colors.secondaryText }]}>
+              {madeByStart}
+              <Text role="link" {...{ href: OXY_URL }} style={{ color: colors.primary }}>
+                Oxy
               </Text>
-            ))}
+              {madeByEnd}
+            </Text>
+            <View style={styles.footerLinks}>
+              {footerLinks.map((link) => (
+                <Text
+                  key={link.href}
+                  role="link"
+                  // react-native-web renders `href` as a real anchor, which a crawler follows.
+                  {...{ href: link.href }}
+                  style={[styles.body, { color: colors.primary }]}
+                >
+                  {link.label}
+                </Text>
+              ))}
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -119,5 +126,6 @@ const styles = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 24 },
   centered: { textAlign: 'center' },
   section: { gap: 12 },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
+  footer: { alignItems: 'center', gap: 16 },
+  footerLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 24 },
 });

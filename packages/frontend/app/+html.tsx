@@ -13,17 +13,20 @@ import type { PropsWithChildren } from 'react';
 import { BloomFontHead } from '@oxy.so/bloom/fonts';
 import { BloomThemeHead } from '@oxy.so/bloom/theme';
 import { INBOX_THEME_BOOTSTRAP } from '@/constants/theme-bootstrap';
-import { HOME_LANDING_PREPAINT_CSS, HOME_LANDING_PREPAINT_SCRIPT } from '@/constants/home-landing';
+import {
+  HOME_LANDING_PREPAINT_CSS,
+  HOME_LANDING_PREPAINT_SCRIPT,
+  HOME_PAGE_TITLE,
+  PRODUCT_DESCRIPTION,
+} from '@/constants/home-landing';
 
-const DEFAULT_TITLE = 'Inbosh by Oxy';
-const DEFAULT_DESCRIPTION =
-  'Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.';
+const SHARE_TITLE = 'Inbosh by Oxy';
 const SITE_NAME = 'Inbosh by Oxy';
 // Absolute, and a file the export actually contains: `/assets/images/icon.png`
 // is not in dist/, so the SPA fallback answered with index.html and link
 // previews showed no image.
 const OG_IMAGE = 'https://inbo.sh/og-image-editorial.jpg?v=632c5c4b5c';
-const OG_IMAGE_ALT = 'Two people exchange letters around a large blue Inbox emblem.';
+const OG_IMAGE_ALT = 'Two people exchange letters around a large blue Inbosh emblem.';
 
 export default function Root({ children }: PropsWithChildren) {
   // expo-router 58 renders static pages by streaming through React, and the
@@ -38,8 +41,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-        <title>{DEFAULT_TITLE}</title>
-        <meta name="description" content={DEFAULT_DESCRIPTION} />
+        <title>{HOME_PAGE_TITLE}</title>
+        <meta name="description" content={PRODUCT_DESCRIPTION} />
         <meta name="application-name" content={SITE_NAME} />
         <meta name="apple-mobile-web-app-title" content="Inbosh" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -54,8 +57,8 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Open Graph */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
-        <meta property="og:title" content={DEFAULT_TITLE} />
-        <meta property="og:description" content={DEFAULT_DESCRIPTION} />
+        <meta property="og:title" content={SHARE_TITLE} />
+        <meta property="og:description" content={PRODUCT_DESCRIPTION} />
         <meta property="og:image" content={OG_IMAGE} />
         <meta property="og:image:type" content="image/jpeg" />
         <meta property="og:image:width" content="1200" />
@@ -64,8 +67,8 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={DEFAULT_TITLE} />
-        <meta name="twitter:description" content={DEFAULT_DESCRIPTION} />
+        <meta name="twitter:title" content={SHARE_TITLE} />
+        <meta name="twitter:description" content={PRODUCT_DESCRIPTION} />
         <meta name="twitter:image" content={OG_IMAGE} />
         <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
 

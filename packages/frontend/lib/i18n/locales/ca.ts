@@ -102,11 +102,32 @@ const ca: LocaleDict = {
   landing: {
     intro:
       "Inbosh d'Oxy és un client de correu per al web i Android. Inicia la sessió amb el teu compte d'Oxy per llegir, escriure i organitzar el correu, i intercanviar missatges amb qualsevol adreça de correu.",
-    organizeTitle: 'Mantén el correu endreçat',
+    organizeTitle: 'Què pots fer amb Inbosh?',
     organize:
       'Ordena el correu amb carpetes i etiquetes, desa les cerques que repeteixes, posposa missatges, crea recordatoris, reutilitza plantilles, programa un missatge per enviar-lo més tard i revisa les subscripcions a llistes de correu en un sol lloc.',
-    aiTitle: "Ajuda d'IA amb la safata d'entrada",
+    aiTitle: 'Quina ajuda d’IA ofereix Inbosh?',
     ai: "Inbosh pot escriure un resum diari, resumir un fil llarg, suggerir respostes, ajudar-te a redactar un missatge i cercar a partir d'una pregunta en llenguatge natural. També pots preguntar a Alia sobre la safata d'entrada. Aquestes funcions envien contingut del correu a Oxy per generar la resposta.",
+    trackersTitle: 'Inbosh bloqueja els rastrejadors del correu?',
+    whatTitle: 'Què és Inbosh?',
+    what: 'Inbosh és un client de correu creat per Oxy. És on llegeixes, escrius i organitzes el correu, i on intercanvies missatges amb qualsevol adreça, faci servir el proveïdor que faci servir l’altra persona. El servei de correu de la plataforma Oxy s’encarrega de lliurar-lo i desar-lo.',
+    whoTitle: 'Per a qui és Inbosh?',
+    who: 'Inbosh és per a qui té un compte d’Oxy i vol el correu en un lloc tranquil: ordenar el que arriba, tornar més tard al que pot esperar i saber a qui falta respondre.',
+    organizeMore:
+      'Els filtres ordenen per tu el correu que entra. També pots reenviar-lo a una altra adreça, activar una resposta automàtica, recuperar un missatge durant uns segons després de prémer Envia, moure’t amb dreceres de teclat al web i importar correus des de fitxers .eml. També desa una llista de contactes amb les persones a qui escrius sovint, per adreçar un missatge més de pressa.',
+    aiMore:
+      'El resum diari recull el que ha arribat avui, a qui cal respondre i què pot esperar. Els codis de verificació i el correu xifrat en queden fora. Els missatges que semblen urgents o et demanen fer alguna cosa es marquen a la llista amb comprovacions de paraules clau que s’executen al teu dispositiu, no amb un model d’IA.',
+    platformsTitle: 'En quines plataformes funciona Inbosh?',
+    platforms:
+      'Inbosh funciona al navegador, a inbo.sh, i com a aplicació per a Android, que et pot avisar quan arriba correu nou. L’aplicació d’Android es publica com a APK signat a la pàgina de versions del projecte a GitHub. Al web no cal instal·lar res, i el correu es manté sincronitzat entre els teus dispositius.',
+    signInTitle: 'Com s’inicia la sessió amb un compte d’Oxy?',
+    signIn:
+      'Inicies la sessió amb el mateix compte d’Oxy que fas servir en altres aplicacions d’Oxy, així que no hi ha cap contrasenya a part per a Inbosh. El quadre d’inici de sessió s’obre sobre la mateixa pàgina. La teva adreça és el teu nom d’usuari a oxy.so, i les adreces amb signe més, com ara nom+rebuts@oxy.so, arriben a la mateixa bústia.',
+    codeTitle: 'On és el codi font d’Inbosh?',
+    code: 'L’aplicació web i d’Android és pública a github.com/OxyHQ/Inbox sota la Llicència Pública General Affero de GNU v3.0. Les bústies, el lliurament de missatges i la federació funcionen a la plataforma Oxy, el codi de la qual és a github.com/OxyHQ/oxy.',
+    madeBy: 'Inbosh és una creació d’{{oxy}}.',
+    privacy: 'Privadesa',
+    terms: 'Condicions',
+    sourceCode: 'Codi font',
   },
 
   tabs: {
@@ -290,7 +311,7 @@ const ca: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'La carpeta Arxiu no està disponible.',
       trashUnavailable: 'La carpeta Paperera no està disponible.',

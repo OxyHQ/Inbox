@@ -102,11 +102,32 @@ const it: LocaleDict = {
   landing: {
     intro:
       'Inbosh di Oxy è un client di posta per il web e Android. Accedi con il tuo account Oxy per leggere, scrivere e organizzare la posta e scambiare messaggi con qualsiasi indirizzo email.',
-    organizeTitle: 'Tieni in ordine la posta',
+    organizeTitle: 'Cosa puoi fare con Inbosh?',
     organize:
       'Ordina la posta con cartelle ed etichette, salva le ricerche che ripeti, posticipa i messaggi, imposta promemoria, riutilizza modelli, programma l’invio di un messaggio e controlla in un unico posto le iscrizioni alle mailing list.',
-    aiTitle: 'L’aiuto dell’IA per la tua posta in arrivo',
+    aiTitle: 'Quale aiuto dell’IA offre Inbosh?',
     ai: 'Inbosh può scrivere un riepilogo giornaliero, riassumere una lunga conversazione, suggerire risposte, aiutarti a scrivere un messaggio e cercare partendo da una domanda in linguaggio naturale. Puoi anche chiedere ad Alia della tua posta in arrivo. Queste funzioni inviano contenuti delle email a Oxy per generare la risposta.',
+    trackersTitle: 'Inbosh blocca i tracker nelle email?',
+    whatTitle: 'Che cos’è Inbosh?',
+    what: 'Inbosh è un client di posta realizzato da Oxy. È dove leggi, scrivi e organizzi la posta e scambi messaggi con qualsiasi indirizzo email, qualunque sia il provider dell’altra persona. La consegna e l’archiviazione sono gestite dal servizio email della piattaforma Oxy.',
+    whoTitle: 'A chi è rivolto Inbosh?',
+    who: 'Inbosh è per chi ha un account Oxy e vuole la posta in un posto tranquillo: ordinare ciò che arriva, tornare più tardi su ciò che può aspettare e sapere a chi manca ancora una risposta.',
+    organizeMore:
+      'I filtri ordinano per te la posta in arrivo. Puoi anche inoltrarla a un altro indirizzo, impostare una risposta automatica, richiamare un messaggio per alcuni secondi dopo aver premuto Invia, usare le scorciatoie da tastiera sul web e importare email da file .eml. Conserva anche un elenco dei contatti a cui scrivi spesso, per indirizzare un messaggio più in fretta.',
+    aiMore:
+      'Il riepilogo quotidiano raccoglie ciò che è arrivato oggi, chi aspetta una risposta e cosa può attendere. I codici di verifica e la posta cifrata ne restano esclusi. I messaggi che sembrano urgenti o chiedono di fare qualcosa vengono segnalati nell’elenco con un controllo di parole chiave eseguito sul tuo dispositivo, non da un modello di IA.',
+    platformsTitle: 'Su quali piattaforme funziona Inbosh?',
+    platforms:
+      'Inbosh funziona nel browser su inbo.sh e come app Android, che può avvisarti quando arriva nuova posta. L’app Android è pubblicata come APK firmato nella pagina delle release del progetto su GitHub. Sul web non serve installare nulla e la posta resta sincronizzata tra i tuoi dispositivi.',
+    signInTitle: 'Come funziona l’accesso con un account Oxy?',
+    signIn:
+      'Accedi con lo stesso account Oxy che usi nelle altre app Oxy, quindi non c’è una password separata per Inbosh. La finestra di accesso si apre sopra la pagina. Il tuo indirizzo è il tuo nome utente su oxy.so, e gli indirizzi con il segno più, come nome+ricevute@oxy.so, arrivano nella stessa casella.',
+    codeTitle: 'Dove si trova il codice sorgente di Inbosh?',
+    code: 'L’app web e Android è pubblica su github.com/OxyHQ/Inbox con licenza GNU Affero General Public License v3.0. Caselle, consegna dei messaggi e federazione funzionano sulla piattaforma Oxy, il cui codice si trova su github.com/OxyHQ/oxy.',
+    madeBy: 'Inbosh è realizzato da {{oxy}}.',
+    privacy: 'Privacy',
+    terms: 'Termini',
+    sourceCode: 'Codice sorgente',
   },
 
   tabs: {
@@ -292,7 +313,7 @@ const it: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'Cartella Archivio non disponibile.',
       trashUnavailable: 'Cartella Cestino non disponibile.',

@@ -102,11 +102,32 @@ const de: LocaleDict = {
   landing: {
     intro:
       'Inbosh von Oxy ist ein E-Mail-Programm für das Web und Android. Melde dich mit deinem Oxy-Konto an, um deine E-Mails zu lesen, zu schreiben und zu ordnen und Nachrichten mit jeder E-Mail-Adresse auszutauschen.',
-    organizeTitle: 'Halte deine E-Mails in Ordnung',
+    organizeTitle: 'Was kannst du mit Inbosh machen?',
     organize:
       'Sortiere E-Mails mit Ordnern und Labels, speichere wiederkehrende Suchen, stelle Nachrichten zurück, setze Erinnerungen, verwende Vorlagen erneut, plane den späteren Versand einer Nachricht und prüfe deine Mailinglisten-Abos an einem Ort.',
-    aiTitle: 'KI-Hilfe für deinen Posteingang',
+    aiTitle: 'Welche KI-Hilfe bietet Inbosh?',
     ai: 'Inbosh kann eine tägliche Übersicht schreiben, einen langen Verlauf zusammenfassen, Antworten vorschlagen, dir beim Verfassen einer Nachricht helfen und mit einer Frage in Alltagssprache suchen. Du kannst auch Alia zu deinem Posteingang fragen. Diese Funktionen senden E-Mail-Inhalte an Oxy, um eine Antwort zu erzeugen.',
+    trackersTitle: 'Blockiert Inbosh Tracker in E-Mails?',
+    whatTitle: 'Was ist Inbosh?',
+    what: 'Inbosh ist ein E-Mail-Programm von Oxy. Hier liest, schreibst und ordnest du deine E-Mails und tauschst Nachrichten mit jeder E-Mail-Adresse aus, egal welchen Anbieter die andere Person nutzt. Zugestellt und gespeichert werden sie vom E-Mail-Dienst der Oxy-Plattform.',
+    whoTitle: 'Für wen ist Inbosh?',
+    who: 'Inbosh ist für Menschen mit einem Oxy-Konto, die ihre E-Mails an einem ruhigen Ort haben wollen: Eingehendes sortieren, später auf das zurückkommen, was warten kann, und den Überblick behalten, wem noch eine Antwort fehlt.',
+    organizeMore:
+      'Filter sortieren eingehende E-Mails für dich. Du kannst sie auch an eine andere Adresse weiterleiten, eine automatische Antwort einrichten, eine Nachricht nach dem Senden noch einige Sekunden zurückholen, im Web Tastenkürzel nutzen und E-Mails aus .eml-Dateien importieren. Außerdem führt es eine Kontaktliste der Menschen, denen du oft schreibst, damit du Nachrichten schneller adressierst.',
+    aiMore:
+      'Die Tagesübersicht zeigt, was heute angekommen ist, wer eine Antwort braucht und was warten kann. Bestätigungscodes und verschlüsselte E-Mails bleiben außen vor. Nachrichten, die dringend wirken oder eine Handlung verlangen, werden in der Liste durch eine Stichwortprüfung auf deinem Gerät markiert, nicht durch ein KI-Modell.',
+    platformsTitle: 'Auf welchen Plattformen läuft Inbosh?',
+    platforms:
+      'Inbosh läuft im Browser unter inbo.sh und als Android-App, die dich über neue E-Mails benachrichtigen kann. Die Android-App wird als signierte APK auf der Release-Seite des Projekts auf GitHub veröffentlicht. Im Web muss nichts installiert werden, und deine E-Mails bleiben auf allen deinen Geräten synchron.',
+    signInTitle: 'Wie funktioniert die Anmeldung mit einem Oxy-Konto?',
+    signIn:
+      'Du meldest dich mit demselben Oxy-Konto an wie in anderen Oxy-Apps, ein eigenes Passwort für Inbosh gibt es nicht. Das Anmeldefenster öffnet sich direkt über der Seite. Deine Adresse ist dein Benutzername bei oxy.so, und Plus-Adressen wie name+belege@oxy.so landen im selben Postfach.',
+    codeTitle: 'Wo liegt der Quellcode von Inbosh?',
+    code: 'Die Web- und Android-App ist unter github.com/OxyHQ/Inbox öffentlich, unter der GNU Affero General Public License v3.0. Postfächer, Zustellung und Föderation laufen auf der Oxy-Plattform, deren Code unter github.com/OxyHQ/oxy liegt.',
+    madeBy: 'Inbosh wird von {{oxy}} entwickelt.',
+    privacy: 'Datenschutz',
+    terms: 'Bedingungen',
+    sourceCode: 'Quellcode',
   },
 
   tabs: {
@@ -294,7 +315,7 @@ const de: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'Archiv-Ordner nicht verfügbar.',
       trashUnavailable: 'Papierkorb-Ordner nicht verfügbar.',

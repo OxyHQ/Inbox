@@ -101,11 +101,32 @@ const ja: LocaleDict = {
   landing: {
     intro:
       'Inbosh by Oxy は、ウェブと Android で使えるメールクライアントです。Oxy アカウントでサインインして、メールの閲覧・作成・整理や、あらゆるメールアドレスとのやり取りができます。',
-    organizeTitle: 'メールを整理する',
+    organizeTitle: 'Inboshでできることは？',
     organize:
       'フォルダとラベルでの分類、よく使う検索の保存、メールのスヌーズ、リマインダー、テンプレートの再利用、送信予約、メーリングリストの購読状況の一括確認ができます。',
-    aiTitle: '受信トレイを支える AI',
+    aiTitle: 'InboshのAI機能は何を手伝ってくれる？',
     ai: 'Inbosh は、毎日のまとめの作成、長いスレッドの要約、返信の提案、下書きの手伝い、自然な言葉での質問による検索ができます。受信トレイについて Alia に質問することもできます。これらの機能は、回答を作成するためにメールの内容を Oxy に送信します。',
+    trackersTitle: 'Inboshはメールのトラッカーをブロックする？',
+    whatTitle: 'Inboshとは？',
+    what: 'InboshはOxyが作るメールクライアントです。メールを読み、書き、整理し、相手がどのサービスを使っていても、あらゆるメールアドレスとやり取りできます。メールの配送と保存はOxyプラットフォームのメールサービスが行います。',
+    whoTitle: 'Inboshはどんな人向け？',
+    who: 'InboshはOxyアカウントを持ち、落ち着いた場所でメールを扱いたい人のためのものです。届いたメールを分類し、急がないものは後で戻り、まだ返信していない相手を把握できます。',
+    organizeMore:
+      'フィルターで受信メールを自動的に振り分けられます。別のアドレスへの転送、自動返信の設定、送信ボタンを押してから数秒間の取り消し、Webでのキーボードショートカット、.emlファイルからのメールの取り込みにも対応しています。よく連絡する相手の連絡先一覧も保存されるので、宛先の入力が速くなります。',
+    aiMore:
+      'デイリーブリーフは、今日届いたもの、返信が必要な相手、後でよいものをまとめます。認証コードと暗号化されたメールは対象外です。緊急そうなメールや対応を求めるメールは、AIモデルではなく端末上のキーワード判定によって一覧に印が付きます。',
+    platformsTitle: 'Inboshはどの環境で使える？',
+    platforms:
+      'Inboshはinbo.shをWebブラウザーで開くか、Androidアプリとして使えます。Androidアプリは新着メールを通知できます。アプリは署名済みのAPKとして、プロジェクトのGitHubリリースページで公開されています。Web版はインストール不要で、メールはお使いの端末間で同期されます。',
+    signInTitle: 'Oxyアカウントでのログインの仕組みは？',
+    signIn:
+      'ほかのOxyアプリと同じOxyアカウントでログインするため、Inbosh専用のパスワードはありません。ログイン画面はページの上に開きます。あなたのアドレスはユーザー名@oxy.soで、name+receipts@oxy.soのようなプラス付きアドレスも同じ受信箱に届きます。',
+    codeTitle: 'Inboshのソースコードはどこにある？',
+    code: 'WebとAndroidのアプリは、GNU Affero General Public License v3.0のもとでgithub.com/OxyHQ/Inboxに公開されています。メールボックス、配送、フェデレーションはOxyプラットフォームで動作し、そのコードはgithub.com/OxyHQ/oxyにあります。',
+    madeBy: 'Inboshは{{oxy}}が開発しています。',
+    privacy: 'プライバシー',
+    terms: '利用規約',
+    sourceCode: 'ソースコード',
   },
 
   tabs: {
@@ -289,7 +310,7 @@ const ja: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'アーカイブフォルダが利用できません。',
       trashUnavailable: 'ゴミ箱フォルダが利用できません。',

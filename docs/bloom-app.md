@@ -69,3 +69,16 @@ The list lives in the shell's list panel and reads the folder from the address; 
 | The app's mark as a themed glyph                                               | Bloom's icon set, `.inbosh` (an `oxy:` drawing, like Mention's mark)                                                      |
 | A label's own colour on a glyph                                                | to add to Bloom: a tint that comes as data, resolved against the theme for contrast, never a literal                      |
 | Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                      |
+
+## Where it stands (2026-12-14)
+
+- App: F0 and F1 done; F2's list, the home page, the reply rules and the conversation's reads are in. Not pushed yet: it needs the Bloom
+  changes below on Bloom's `main` (push with `BLOOM_WAIT_FOR=<the last one> git push`).
+- Bloom, in order: #2091 (mail glyphs, in the queue); #2092 (`MailRow`, open, auto-merge to turn on); the `.inbosh` mark (branch
+  `inbosh-mark`, stacked on #2091: ship after it merges); `MailMessage` (branch `bloomui-mail-thread`, stacked on #2092); the mirror
+  updater keeping this repository (branch `mirrors-inbox`); ADR 0019 `Color.data` for a label's colour (branch `data-tint-proposal`).
+- Known: the compact bottom bar's empty accessory row is Bloom#2089's fix, not this app's. inbo.sh's live home page text is not the
+  code on `main`; the port follows the code.
+- `bloom migrate`'s gaps on this app: Bloom#2093.
+- Next: the conversation screen (`MailMessage` in a thread, the safe HTML body view in Bloom with XSS tests), the row's swipe and hover
+  actions in BloomUI, then the composer (F4), search (F5) and the rest (F6).

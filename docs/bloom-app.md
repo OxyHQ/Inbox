@@ -66,6 +66,6 @@ The list lives in the shell's list panel and reads the folder from the address; 
 | The mail thread and message cards, the quote toggle                            | to add to BloomUI `Mail` (from the kit's `mail-thread`)                                                                   |
 | A safe, inline HTML view for a message body                                    | to add to Bloom (allowlist sanitizing, no scripts, images through Oxy's proxy, links outside, themed, tested against XSS) |
 | The rich text editor and its toolbar, the compose surface, the recipient field | to add to BloomUI (from the kit's `note-editor`, `mail-compose`)                                                          |
-| The app's mark as a themed glyph                                               | to add to Bloom's icon set (an `oxy:` drawing)                                                                            |
-| A label's own colour on a glyph                                                | to decide in Bloom (a person's chosen colour is data, not a theme role)                                                   |
+| The app's mark as a themed glyph                                               | Bloom's icon set, `.inbosh` (an `oxy:` drawing, like Mention's mark)                                                      |
+| A label's own colour on a glyph                                                | to add to Bloom: a tint that comes as data, resolved against the theme for contrast, never a literal                      |
 | Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                      |

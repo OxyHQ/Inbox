@@ -102,11 +102,32 @@ const pt: LocaleDict = {
   landing: {
     intro:
       'O Inbosh da Oxy é um cliente de email para a web e Android. Inicia sessão com a tua conta Oxy para ler, escrever e organizar o teu email e trocar mensagens com qualquer endereço de email.',
-    organizeTitle: 'Mantém o teu email em ordem',
+    organizeTitle: 'O que pode fazer com o Inbosh?',
     organize:
       'Organiza o email com pastas e etiquetas, guarda as pesquisas que repetes, adia mensagens, cria lembretes, reutiliza modelos, agenda uma mensagem para enviar mais tarde e revê num só lugar as tuas subscrições de listas de email.',
-    aiTitle: 'Ajuda de IA para a tua caixa de entrada',
+    aiTitle: 'Que ajuda de IA oferece o Inbosh?',
     ai: 'O Inbosh pode escrever um resumo diário, resumir uma conversa longa, sugerir respostas, ajudar-te a redigir uma mensagem e pesquisar a partir de uma pergunta em linguagem natural. Também podes perguntar à Alia sobre a tua caixa de entrada. Estas funcionalidades enviam conteúdo do email à Oxy para gerar a resposta.',
+    trackersTitle: 'O Inbosh bloqueia rastreadores no email?',
+    whatTitle: 'O que é o Inbosh?',
+    what: 'O Inbosh é um cliente de email criado pela Oxy. É onde lê, escreve e organiza o seu email e troca mensagens com qualquer endereço, seja qual for o fornecedor da outra pessoa. A entrega e o armazenamento são feitos pelo serviço de email da plataforma Oxy.',
+    whoTitle: 'Para quem é o Inbosh?',
+    who: 'O Inbosh é para quem tem uma conta Oxy e quer o email num sítio calmo: organizar o que chega, voltar mais tarde ao que pode esperar e saber a quem falta responder.',
+    organizeMore:
+      'Os filtros organizam por si o email que entra. Também pode reencaminhá-lo para outro endereço, ativar uma resposta automática, recuperar uma mensagem durante alguns segundos depois de carregar em Enviar, usar atalhos de teclado na web e importar emails de ficheiros .eml. Também guarda uma lista de contactos das pessoas a quem escreve com frequência, para endereçar uma mensagem mais depressa.',
+    aiMore:
+      'O resumo diário reúne o que chegou hoje, quem precisa de resposta e o que pode esperar. Os códigos de verificação e o email encriptado ficam de fora. As mensagens que parecem urgentes ou pedem uma ação são assinaladas na lista por uma verificação de palavras-chave feita no seu dispositivo, não por um modelo de IA.',
+    platformsTitle: 'Em que plataformas funciona o Inbosh?',
+    platforms:
+      'O Inbosh funciona no navegador, em inbo.sh, e como aplicação Android, que pode avisá-lo quando chega email novo. A aplicação Android é publicada como APK assinado na página de versões do projeto no GitHub. Na web não é preciso instalar nada, e o seu email mantém-se sincronizado entre os seus dispositivos.',
+    signInTitle: 'Como funciona o início de sessão com uma conta Oxy?',
+    signIn:
+      'Inicia sessão com a mesma conta Oxy que usa noutras aplicações da Oxy, por isso não há uma palavra-passe separada para o Inbosh. A janela de início de sessão abre-se por cima da página. O seu endereço é o seu nome de utilizador em oxy.so, e os endereços com sinal de mais, como nome+recibos@oxy.so, chegam à mesma caixa de correio.',
+    codeTitle: 'Onde está o código-fonte do Inbosh?',
+    code: 'A aplicação web e Android é pública em github.com/OxyHQ/Inbox sob a GNU Affero General Public License v3.0. As caixas de correio, a entrega de mensagens e a federação funcionam na plataforma Oxy, cujo código está em github.com/OxyHQ/oxy.',
+    madeBy: 'O Inbosh é feito pela {{oxy}}.',
+    privacy: 'Privacidade',
+    terms: 'Termos',
+    sourceCode: 'Código-fonte',
   },
 
   tabs: {
@@ -291,7 +312,7 @@ const pt: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'Pasta Arquivo não disponível.',
       trashUnavailable: 'Pasta Lixo não disponível.',

@@ -94,11 +94,32 @@ const es: LocaleDict = {
   landing: {
     intro:
       'Inbosh de Oxy es un cliente de correo para la web y Android. Inicia sesión con tu cuenta de Oxy para leer, escribir y organizar tu correo, e intercambiar mensajes con cualquier dirección de correo.',
-    organizeTitle: 'Mantén tu correo en orden',
+    organizeTitle: '¿Qué puedes hacer con Inbosh?',
     organize:
       'Ordena el correo con carpetas y etiquetas, guarda las búsquedas que repites, pospón mensajes, crea recordatorios, reutiliza plantillas, programa un mensaje para enviarlo más tarde y revisa tus suscripciones a listas de correo en un solo lugar.',
-    aiTitle: 'Ayuda de IA con tu bandeja de entrada',
+    aiTitle: '¿Qué ayuda de IA ofrece Inbosh?',
     ai: 'Inbosh puede escribir un resumen diario, resumir un hilo largo, sugerir respuestas, ayudarte a redactar un mensaje y buscar a partir de una pregunta en lenguaje natural. También puedes preguntar a Alia sobre tu bandeja de entrada. Estas funciones envían contenido del correo a Oxy para generar la respuesta.',
+    trackersTitle: '¿Inbosh bloquea los rastreadores del correo?',
+    whatTitle: '¿Qué es Inbosh?',
+    what: 'Inbosh es un cliente de correo creado por Oxy. Es donde lees, escribes y organizas tu correo, y donde intercambias mensajes con cualquier dirección, use el proveedor que use la otra persona. El servicio de correo de la plataforma Oxy se encarga de entregarlo y guardarlo.',
+    whoTitle: '¿Para quién es Inbosh?',
+    who: 'Inbosh es para quienes tienen una cuenta de Oxy y quieren su correo en un sitio tranquilo: ordenar lo que llega, volver más tarde a lo que puede esperar y saber a quién falta responder.',
+    organizeMore:
+      'Los filtros ordenan por ti el correo que entra. También puedes reenviarlo a otra dirección, activar una respuesta automática, recuperar un mensaje durante unos segundos tras pulsar Enviar, moverte con atajos de teclado en la web e importar correos desde archivos .eml. También guarda una lista de contactos con las personas a las que escribes a menudo, para dirigir un mensaje más rápido.',
+    aiMore:
+      'El resumen diario recoge lo que ha llegado hoy, a quién hay que responder y qué puede esperar. Los códigos de verificación y el correo cifrado quedan fuera. Los mensajes que parecen urgentes o te piden hacer algo se marcan en la lista mediante comprobaciones de palabras clave que se ejecutan en tu dispositivo, no con un modelo de IA.',
+    platformsTitle: '¿En qué plataformas funciona Inbosh?',
+    platforms:
+      'Inbosh funciona en el navegador, en inbo.sh, y como aplicación para Android, que puede avisarte cuando llega correo nuevo. La aplicación de Android se publica como APK firmado en la página de versiones del proyecto en GitHub. En la web no hay que instalar nada, y tu correo se mantiene sincronizado entre tus dispositivos.',
+    signInTitle: '¿Cómo se inicia sesión con una cuenta de Oxy?',
+    signIn:
+      'Inicias sesión con la misma cuenta de Oxy que usas en otras aplicaciones de Oxy, así que no hay una contraseña aparte para Inbosh. El cuadro de inicio de sesión se abre sobre la propia página. Tu dirección es tu nombre de usuario en oxy.so, y las direcciones con signo más, como nombre+recibos@oxy.so, llegan al mismo buzón.',
+    codeTitle: '¿Dónde está el código fuente de Inbosh?',
+    code: 'La aplicación web y de Android es pública en github.com/OxyHQ/Inbox bajo la Licencia Pública General Affero de GNU v3.0. Los buzones, la entrega de mensajes y la federación funcionan en la plataforma Oxy, cuyo código está en github.com/OxyHQ/oxy.',
+    madeBy: 'Inbosh es una creación de {{oxy}}.',
+    privacy: 'Privacidad',
+    terms: 'Condiciones',
+    sourceCode: 'Código fuente',
   },
 
   tabs: {
@@ -283,7 +304,7 @@ const es: LocaleDict = {
       },
     },
     aliaClientContext:
-      'User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.',
+      'User is in the Inbosh app viewing their email. Use oxy_inbox tools to access their emails.',
     toast: {
       archiveUnavailable: 'La carpeta Archivo no está disponible.',
       trashUnavailable: 'La carpeta Papelera no está disponible.',

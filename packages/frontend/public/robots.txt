@@ -17,11 +17,14 @@ Disallow: /starred
 Disallow: /subscriptions
 Disallow: /trash
 
+# Google-Extended is allowed.
+User-agent: Google-Extended
+Allow: /
+
 # Model-training crawlers
 User-agent: GPTBot
 User-agent: ClaudeBot
 User-agent: CCBot
-User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: Bytespider
 User-agent: meta-externalagent

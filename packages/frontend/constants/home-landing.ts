@@ -7,6 +7,15 @@
  * until the app knows the session.
  */
 
+/** The public home page's `<title>`, written by the export and kept by the app. */
+export const HOME_PAGE_TITLE = 'Inbosh: email client for the web and Android | Oxy';
+
+/** The product's one-line definition, as in `public/llms.txt`. */
+export const PRODUCT_DESCRIPTION =
+  'Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.';
+
+export const SOURCE_CODE_URL = 'https://github.com/OxyHQ/Inbox';
+
 /** Present in `localStorage` while this browser holds a signed-in session. */
 export const SIGNED_IN_HINT_KEY = 'inbosh:signed-in';
 

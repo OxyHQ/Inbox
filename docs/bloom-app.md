@@ -80,11 +80,11 @@ The list lives in the shell's list panel and reads the folder from the address; 
   labels, star, unread, pin, .eml), leaving to the next conversation. Label glyphs take the label's colour (`.seed`). 26 tests.
 - F3 still to do: replies (InlineReply: F4's composer), snooze and reminder sheets, print, the card, highlights,
   the stale-thread banner, the AI summary and smart replies, the draft's Edit button. Side-by-side parity on the Pixel not done yet.
-- Bloom (evening): #2091 (mail glyphs), #2092 (`MailRow`) and #2094 (mirror updater) are merged. In the queue: #2103 (stdlib `HTML`:
-  `sanitizeHTML`, `SafeHTML`, `HTMLContent`), #2105 (`MailMessage` with its `trimmed` toggle), #2110 (the `.inbosh` glyph) and #2095
-  (ADR 0019, a label's colour as the view's `.seed`).
-- The branch was carried from the MacBook as patches and pushed from the PC on its base, `main` at 075d5ba (#315), once #2103, #2105 and
-  #2110 were on Bloom's `main` (the app checks against it). The MacBook-only worktrees named before (`inbox-dev`, `Inbox/.worktrees/Bloom`)
+- Bloom (evening): all merged: #2091 (mail glyphs), #2092 (`MailRow`), #2094 (mirror updater), #2095 (ADR 0019, a label's colour
+  as the view's `.seed`), #2103 (stdlib `HTML`: `sanitizeHTML`, `SafeHTML`, `HTMLContent`), #2105 (`MailMessage` with its `trimmed`
+  toggle) and #2110 (the `.inbosh` glyph).
+- The branch was carried from the MacBook as patches and pushed from the PC on its base, `main` at 075d5ba (#315), once those were on Bloom's
+  `main` (the app checks against it). The MacBook-only worktrees named before (`inbox-dev`, `Inbox/.worktrees/Bloom`)
   are gone.
 - `main` moved on since 075d5ba with the Expo home page's entity JSON-LD, footer, title and product questions (#316) and the share tags'
   page title and site name (#317): port them to `HomeLanding` and the web head before F8.

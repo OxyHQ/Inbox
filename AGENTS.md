@@ -28,6 +28,7 @@ cd packages/frontend && bloom dev web --port <free port>   # never 4317/4350
 - Same routes and words as the original; no new screens without the owner's yes.
 - One Oxy session (`lib/session`, `OxyAccount`); sign-in is OxyServices' `OxyAccountSheet`.
 - `bun.lock` goes in the same commit as the `package.json` that changes it.
+- The app builds (CI, the pre-push check) against one Bloom commit, `packages/frontend/bloom.pin`, never Bloom's moving `main`; `main`'s `bloom-pin.yml` moves it through the `bloom-pin/bloom` pull request. An app change that needs a newer Bloom moves the pin in the same commit (`BLOOM_WAIT_FOR=<Bloom PR> git push` checks it). Why: Bloom #2066 broke mention.org's bottom bar with no app change ([the Bloom pin](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/build-and-deploy.md#the-bloom-pin)).
 
 ## Boundaries
 

@@ -1,32 +1,38 @@
 #!/usr/bin/env bash
 # Checks the Bloom app (packages/frontend) the way CI (ci.yml, the app job) does, on this machine, before a push.
 #
-# CI builds the pushed commit against the HEAD of OxyHQ/Bloom's and OxyHQ/oxy's `main` branches on
-# GitHub, with a compiler built from that Bloom and no node_modules. A check run in the owner's
+# CI builds the pushed commit against the Bloom commit it pins (`packages/frontend/bloom.pin`) and the HEAD of OxyHQ/oxy's
+# `main` on GitHub, with a compiler built from that Bloom and no node_modules. A check run in the owner's
 # checkout reads instead the shared Bloom/oxy checkouts (often ahead of origin, or with uncommitted work) and the root node_modules (whose TS declarations resolve names, like `IconComponent`, that a clean
 # tree does not have). So a commit that checks here can fail CI on every push after it.
 #
 # This lays out the same tree as the workflow in a temporary directory:
 #   <tmp>/Inbox               this repository at HEAD (committed work only)
-#   <tmp>/Bloom, <tmp>/oxy     at origin/main, freshly fetched
+#   <tmp>/Bloom                at the commit HEAD pins (packages/frontend/bloom.pin)
+#   <tmp>/oxy                  at origin/main, freshly fetched
 # builds the compiler of that Bloom commit (cached per commit, see below) and runs `bloom check --platform web`
 # in the app, and `bloom test` in the app. The temporary tree is removed on exit.
 #
 #   scripts/check-bloom-against-origin.sh                    by hand (fails when a tool or the network is missing)
 #   scripts/check-bloom-against-origin.sh --hook             from the pre-push hook (fails the same way: it never skips)
-#   scripts/check-bloom-against-origin.sh --wait-for <n>     first waits until OxyHQ/Bloom#<n> is merged into main
-#                                                            (BLOOM_WAIT_FOR=<n> git push does the same from the hook)
+#   scripts/check-bloom-against-origin.sh --wait-for <n>     first waits until OxyHQ/Bloom#<n> is merged into main, then
+#                                                            fails unless the pin contains it (BLOOM_WAIT_FOR=<n> git push
+#                                                            does the same from the hook)
 #   scripts/check-bloom-against-origin.sh [--hook] --android  and the Android app's Kotlin: `bloom build android --check-only`
 #     (the Android project generated and its Kotlin compiled, as android-kotlin-bloom.yml does; `bloom check --platform android`
 #     runs no kotlinc). The toolchain: JAVA_HOME, ANDROID_HOME and Gradle 9.4.1 (BLOOM_GRADLE, GRADLE_HOME, or `gradle` on
 #     PATH), by default the owner's under <root>/.android-build (jdk, sdk, gradle); without it the check fails: it never skips.
+#
+# Bloom is the pin, not origin/main: the check predicts what CI builds. Bloom's main reaches the app only through the pull
+# request that moves the pin (Inbox main's bloom-pin.yml, OxyHQ/oxy bloom-pin.yml), whose own CI is the forward check. Why: Bloom
+# #2066 changed the existing bottom bar in place and broke mention.org's mobile bar with no app change.
 #
 # The Android step runs one at a time on this machine: every repo's check (Inbox', Mention's, Bloom's compile-apps.sh) takes
 # the same lock, $ANDROID_CHECK_LOCK (default <root>/.android-build/android-check.lock: a mkdir directory holding its holder's
 # pid). Concurrent Kotlin compiles in one shared daemon ran out of memory (GC overhead limit exceeded) and blocked pushes for
 # an hour. A queued push waits its turn; a holder that died is reaped; after $ANDROID_CHECK_LOCK_WAIT minutes (default 45) the
 # check FAILS with who holds the lock, it never skips. The compile builds in a tree kept per repo
-# (<root>/.android-build/android-check/Inbox/{Inbox,Bloom,oxy}, worktrees moved to this commit and origin/main, their
+# (<root>/.android-build/android-check/Inbox/{Inbox,Bloom,oxy}, worktrees moved to this commit, the pin and origin/main, their
 # generated .bloom/ and Gradle's build kept, so it is incremental), with a fixed Gradle heap ($ANDROID_CHECK_GRADLE_HEAP, default
 # 4g) and the Kotlin daemon's arguments from the generated project (Bloom's), which every repo's check shares, so one warm Gradle and Kotlin daemon serves them all.
 #
@@ -159,7 +165,8 @@ command -v bun >/dev/null 2>&1 || cannot_run "bun is not on PATH, nor at $HOME/.
 
 # A change that needs a Bloom pull request still in the merge queue waits for it to land on Bloom's main
 # (`BLOOM_WAIT_FOR=<number> git push`, or --wait-for <number>): polled with gh until it is merged, failing when it is
-# closed or after $BLOOM_WAIT_TIMEOUT minutes (default 60). Never skipped, even from the hook: the push asked for it.
+# closed or after $BLOOM_WAIT_TIMEOUT minutes (default 60). Never skipped, even from the hook: the push asked for it. Then the
+# pin must contain its merge (checked below): the change moves packages/frontend/bloom.pin to Bloom's main in the same commit.
 if [[ -n "$wait_for" ]]; then
   [[ "$wait_for" =~ ^[0-9]+$ ]] || { say "--wait-for takes a Bloom pull request number, not '$wait_for'."; exit 2; }
   command -v gh >/dev/null 2>&1 || { say "gh is not on PATH; cannot wait for OxyHQ/Bloom#$wait_for."; exit 1; }
@@ -168,7 +175,11 @@ if [[ -n "$wait_for" ]]; then
   while :; do
     state="$(gh pr view "$wait_for" --repo OxyHQ/Bloom --json state --jq .state 2>/dev/null || echo UNKNOWN)"
     case "$state" in
-      MERGED) say "OxyHQ/Bloom#$wait_for is merged."; break ;;
+      MERGED)
+        say "OxyHQ/Bloom#$wait_for is merged."
+        wait_merge="$(gh pr view "$wait_for" --repo OxyHQ/Bloom --json mergeCommit --jq .mergeCommit.oid)"
+        break
+        ;;
       CLOSED) say "OxyHQ/Bloom#$wait_for was closed without merging."; exit 1 ;;
     esac
     if ((SECONDS >= deadline)); then
@@ -185,9 +196,19 @@ line_of() { echo main; }
 for r in Bloom oxy; do
   git -C "$root/$r" fetch --quiet origin "$(line_of "$r")" || cannot_run "cannot fetch $r's origin/$(line_of "$r")"
 done
-bloom_sha="$(git -C "$root/Bloom" rev-parse origin/main)"
+# The Bloom commit HEAD pins, as CI reads it.
+pin_file=packages/frontend/bloom.pin
+bloom_sha="$(git -C "$repo" show "HEAD:$pin_file" 2>/dev/null | tr -d '[:space:]' || true)"
+[[ "$bloom_sha" =~ ^[0-9a-f]{40}$ ]] || cannot_run "HEAD's $pin_file holds no Bloom commit (40 hex digits)"
+git -C "$root/Bloom" cat-file -e "$bloom_sha^{commit}" 2>/dev/null || git -C "$root/Bloom" fetch --quiet origin "$bloom_sha" ||
+  cannot_run "Bloom has no commit $bloom_sha ($pin_file)"
+if [[ -n "${wait_merge:-}" ]] && ! git -C "$root/Bloom" merge-base --is-ancestor "$wait_merge" "$bloom_sha"; then
+  say "$pin_file pins Bloom ${bloom_sha:0:9}, which does not contain OxyHQ/Bloom#$wait_for (${wait_merge:0:9})."
+  say "move the pin in this change: git -C $root/Bloom rev-parse origin/main >$pin_file, commit, and push again."
+  exit 1
+fi
 
-# The compiler of Bloom's origin/main, built once per Bloom commit. One build at a time (the cache's lock).
+# The compiler of the pinned Bloom, built once per Bloom commit. One build at a time (the cache's lock).
 bin="$cache/bin/$bloom_sha"
 if [[ ! -x "$bin/bloom" ]]; then
   mkdir -p "$cache"
@@ -215,11 +236,11 @@ git -C "$repo" worktree add --quiet --detach "$tmp/Inbox" "$head_sha"
 git -C "$root/Bloom" worktree add --quiet --detach "$tmp/Bloom" "$bloom_sha"
 git -C "$root/oxy" worktree add --quiet --detach "$tmp/oxy" "$oxy_sha"
 
-say "Inbox ${head_sha:0:9} against Bloom ${bloom_sha:0:9} (origin/main) and oxy ${oxy_sha:0:9} (origin/main)"
+say "Inbox ${head_sha:0:9} against Bloom ${bloom_sha:0:9} (the pin) and oxy ${oxy_sha:0:9} (origin/main)"
 cd "$tmp/Inbox/packages/frontend"
 "$bin/bloom" check --platform web
 "$bin/bloom" test
-say "the app checks and passes its tests against origin."
+say "the app checks and passes its tests against the pin."
 
 # The Android app's Kotlin, where the toolchain is (the owner's under .android-build unless the environment names one).
 if $android; then
@@ -253,7 +274,7 @@ if $android; then
     cd "$kept/Inbox/packages/frontend"
     "$bin/bloom" build android --check-only
     lock_release "$android_lock"
-    say "the Android app's Kotlin compiles against origin ($(($(date +%s) - started)) s)."
+    say "the Android app's Kotlin compiles against the pin ($(($(date +%s) - started)) s)."
   fi
 fi
 finished=true

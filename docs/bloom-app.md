@@ -42,7 +42,8 @@ The list lives in the shell's list panel and reads the folder from the address; 
 ## Phases
 
 1. **F0, the base.** The worktree and branch, the app's shape, the session (`OxyAccount` on Inbosh's client id), the locales, CI
-   (`.github/workflows/ci.yml`: Biome, and `bloom check`, `bloom test` and the web build against Bloom's and oxy's `main`).
+   (`.github/workflows/ci.yml`: Biome, and `bloom check`, `bloom test` and the web build against the Bloom commit
+   `packages/frontend/bloom.pin` names and oxy's `main`; `main`'s `bloom-pin.yml` moves the pin through the `bloom-pin/bloom` pull request).
 2. **F1, the mail API and the shell.** `lib/email-api` (the `/email/*` calls and their Codable shapes, from `services/emailApi.ts`
    and `@oxy.so/contracts`), `lib/mail-reads` (the keyed queries), the sidebar (folders, labels, Compose, the account), the panels and
    the bottom bar.

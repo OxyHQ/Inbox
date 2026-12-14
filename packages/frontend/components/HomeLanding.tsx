@@ -50,6 +50,7 @@ export function HomeLanding() {
   ];
   const footerLinks = [
     { label: t('landing.privacy'), href: LEGAL_LINKS.privacy },
+    { label: t('ui.settings.about.healthPrivacy'), href: LEGAL_LINKS.healthPrivacy },
     { label: t('landing.terms'), href: LEGAL_LINKS.terms },
     { label: t('landing.sourceCode'), href: SOURCE_CODE_URL },
     { label: t('ui.settings.about.help'), href: LEGAL_LINKS.help },

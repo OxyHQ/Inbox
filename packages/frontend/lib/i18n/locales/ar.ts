@@ -1218,6 +1218,7 @@ const ar: LocaleDict = {
         legal: 'الشؤون القانونية والدعم',
         terms: 'شروط الخدمة',
         privacy: 'سياسة الخصوصية',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: 'مركز المساعدة',
         status: 'حالة النظام',
         version: 'الإصدار {{version}} · {{platform}}',

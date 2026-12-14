@@ -1158,6 +1158,7 @@ const zh: LocaleDict = {
         legal: '法律与支持',
         terms: '服务条款',
         privacy: '隐私政策',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: '帮助中心',
         status: '系统状态',
         version: '版本 {{version}} · {{platform}}',

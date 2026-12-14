@@ -1206,6 +1206,7 @@ const ca: LocaleDict = {
         legal: 'Avís legal i ajuda',
         terms: 'Condicions del servei',
         privacy: 'Política de privadesa',
+        healthPrivacy: 'Privacitat de dades de salut del consumidor',
         help: "Centre d'ajuda",
         status: 'Estat del sistema',
         version: 'Versió {{version}} · {{platform}}',

@@ -1,0 +1,9 @@
+import Session
+
+/// Whether `/` shows the public home page instead of the mail (`useShowHomeLanding`): only on the web. The app itself opens on the mail.
+@MainActor
+public func landingShown(_ pathname: String) -> Bool { false }
+
+/// Nothing to remember off the web.
+@MainActor
+public func rememberSession() {}

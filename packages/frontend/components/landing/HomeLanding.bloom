@@ -1,0 +1,75 @@
+// The public home page (the Expo app's `HomeLanding`): what `/` shows on the web to anyone signed out. The mark, the name, the
+// tagline and what the app is, Sign in with Oxy, three sections that say what it does (organizing, AI help, remote images), and the
+// legal links. Every claim here describes something the app does. One column, 640 at most, centred.
+
+import OxyAccountSheet
+import Session
+
+/// The legal and help links (`LEGAL_LINKS`).
+let TERMS_URL = "https://oxy.so/transparency/legal/terms/"
+let PRIVACY_URL = "https://oxy.so/transparency/legal/privacy/"
+let HELP_URL = "https://oxy.so/help/"
+
+/// A section of the page: its heading and its paragraphs.
+struct LandingSection: Identifiable {
+  let title: String
+  let body: [String]
+
+  var id: String { title }
+}
+
+func landingSections() -> [LandingSection] {
+  [
+    LandingSection(title: String(localized: "landing.organizeTitle"), body: [String(localized: "landing.organize")]),
+    LandingSection(title: String(localized: "landing.aiTitle"), body: [String(localized: "landing.ai")]),
+    LandingSection(
+      title: String(localized: "ui.settings.privacy.images"),
+      body: [
+        String(localized: "ui.settings.privacy.proxyDescription"),
+        String(localized: "ui.settings.privacy.trackersDescription"),
+        String(localized: "ui.settings.privacy.whyDescription"),
+      ],
+    ),
+  ]
+}
+
+public struct HomeLanding: View {
+  private let session = Session.shared
+
+  public var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: .xxxxl) {
+        VStack(alignment: .center, spacing: .lg) {
+          Icon(.inbosh).frame(width: "56", height: "56").foregroundStyle(.primary)
+          Text(String(localized: "app.title")).font(.title1).role(.header).textAlign(.center)
+          Text(String(localized: "auth.gate.title")).font(.xl).leading("28px").textAlign(.center)
+          Text(String(localized: "landing.intro")).font(.md).leading("24px").foregroundStyle(.secondaryText).textAlign(.center)
+          OxySignInButton(contained: true) { session.signIn() }
+        }
+        .frame(width: .full)
+        for section in landingSections() {
+          VStack(alignment: .leading, spacing: .md) {
+            Text(section.title).font(.title2).role(.header)
+            for paragraph in section.body {
+              Text(paragraph).font(.md).leading("24px").foregroundStyle(.secondaryText).id(paragraph)
+            }
+          }
+          .id(section.id)
+        }
+        HStack(alignment: .center, spacing: .xxl) {
+          Text(String(localized: "ui.settings.about.terms")).font(.md).link(TERMS_URL)
+          Text(String(localized: "ui.settings.about.privacy")).font(.md).link(PRIVACY_URL)
+          Text(String(localized: "ui.settings.about.help")).font(.md).link(HELP_URL)
+        }
+        .wrap()
+        .justify(.center)
+        .frame(width: .full)
+      }
+      .frame(width: .full, maxWidth: "640")
+      .padding(.horizontal, .xl)
+      .padding(.vertical, .xxxxlPlus)
+    }
+    .frame(width: .full, height: .full)
+    .documentTitle(String(localized: "app.title"))
+  }
+}

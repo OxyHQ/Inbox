@@ -158,7 +158,7 @@ public struct InboxSidebar: View {
       selected: selected(),
       size: .sm,
       logo: SidebarLogo(
-        icon: { Icon(.inbox).size(.xl).foregroundStyle(.primary) },
+        icon: { Icon(.inbosh).frame(width: "28", height: "28").foregroundStyle(.primary) },
         label: String(localized: "app.name"),
         onPress: { go("/") },
         href: "/",

@@ -159,6 +159,8 @@ struct MailListFrame: View {
       VStack(alignment: .center, spacing: .none) { content }.frame(width: .full)
     }
     .topToolbar(MailListToolbar(title: title, subtitle: subtitle, actions: false))
+    // The panel's whole room, from the first frame.
+    .frame(width: .full, height: .full)
   }
 }
 
@@ -175,7 +177,7 @@ struct MailListToolbar: View {
     TopToolbar(title)
       .subtitle(subtitle ?? "")
       .toolbarLeading(
-        Button(Icon(.menuLine)).style(.plain).label(String(localized: "search.openMenu")).onPress { menu.show() }.hidden().when(.lg) { v in v.hidden() },
+        Button(Icon(.menuLine)).style(.plain).label(String(localized: "search.openMenu")).onPress { menu.show() }.when(.lg) { v in v.hidden() },
       )
       .toolbar(
         HStack(alignment: .center, spacing: .xs) {
@@ -270,5 +272,6 @@ struct MailListBody: View {
           onRefresh: { Task { try? await pages.refetch() } },
         ),
       )
+      .frame(width: .full, height: .full)
   }
 }

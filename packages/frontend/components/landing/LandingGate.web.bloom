@@ -1,0 +1,23 @@
+import Session
+
+/// What this browser remembers (`SIGNED_IN_HINT_KEY`): it was last signed in, so `/` goes straight to the mail while the session is
+/// read again, instead of showing the home page for a moment.
+let landingStore = KeyValueStore(name: "inbosh")
+
+/// Whether `/` shows the public home page instead of the mail (`useShowHomeLanding`): to anyone signed out, and while the session is
+/// still read in a browser that was not last signed in.
+@MainActor
+public func landingShown(_ pathname: String) -> Bool {
+  let session = Session.shared
+  if pathname != "/" || session.signedIn { return false }
+  if !session.resolving { return true }
+  return landingStore.bool("signed-in") != true
+}
+
+/// Keeps the hint with the session, once it is known.
+@MainActor
+public func rememberSession() {
+  let session = Session.shared
+  if session.resolving { return }
+  landingStore.setBool(session.signedIn, for: "signed-in")
+}

@@ -1207,6 +1207,7 @@ const it: LocaleDict = {
         legal: 'Note legali e assistenza',
         terms: 'Termini di servizio',
         privacy: 'Informativa sulla privacy',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: 'Centro assistenza',
         status: 'Stato del sistema',
         version: 'Versione {{version}} · {{platform}}',

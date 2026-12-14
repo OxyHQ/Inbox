@@ -1217,6 +1217,7 @@ const de: LocaleDict = {
         legal: 'Rechtliches & Support',
         terms: 'Nutzungsbedingungen',
         privacy: 'Datenschutzrichtlinie',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: 'Hilfe-Center',
         status: 'Systemstatus',
         version: 'Version {{version}} · {{platform}}',

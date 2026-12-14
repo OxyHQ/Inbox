@@ -1201,6 +1201,7 @@ const en: LocaleDict = {
         legal: 'Legal & support',
         terms: 'Terms of service',
         privacy: 'Privacy policy',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: 'Help center',
         status: 'System status',
         version: 'Version {{version}} · {{platform}}',

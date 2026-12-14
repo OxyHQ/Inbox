@@ -1180,6 +1180,7 @@ const ko: LocaleDict = {
         legal: '법적 고지 및 지원',
         terms: '서비스 약관',
         privacy: '개인정보처리방침',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: '고객센터',
         status: '시스템 상태',
         version: '버전 {{version}} · {{platform}}',

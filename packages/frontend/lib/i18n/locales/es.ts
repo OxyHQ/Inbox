@@ -1194,6 +1194,7 @@ const es: LocaleDict = {
         legal: 'Legal y ayuda',
         terms: 'Términos del servicio',
         privacy: 'Política de privacidad',
+        healthPrivacy: 'Privacidad de datos de salud del consumidor',
         help: 'Centro de ayuda',
         status: 'Estado del sistema',
         version: 'Versión {{version}} · {{platform}}',

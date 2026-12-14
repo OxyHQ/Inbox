@@ -1191,6 +1191,7 @@ const ja: LocaleDict = {
         legal: '法的情報とサポート',
         terms: '利用規約',
         privacy: 'プライバシーポリシー',
+        healthPrivacy: 'Consumer Health Data Privacy',
         help: 'ヘルプセンター',
         status: 'システムステータス',
         version: 'バージョン {{version}} · {{platform}}',

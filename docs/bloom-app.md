@@ -30,7 +30,7 @@ the original code, module by module.
 | `(inbox)/index.tsx` `/`                            | `app/index.bloom`                          |
 | `(inbox)/[view].tsx` `/sent`, `/drafts`…           | `app/[folder].bloom` (`view` is a keyword) |
 | `(inbox)/label/[name].tsx`                         | `app/label/[name].bloom`                   |
-| `(inbox)/conversation/[id].tsx`                    | to port (F3)                               |
+| `(inbox)/conversation/[id].tsx`                    | `app/conversation/[id].bloom` (F3, partly) |
 | `(inbox)/compose.tsx`                              | to port (F4)                               |
 | `search/index.tsx`, `search/conversation/[id].tsx` | to port (F5)                               |
 | `subscriptions.tsx`, `settings/*`                  | to port (F6)                               |
@@ -58,19 +58,39 @@ The list lives in the shell's list panel and reads the folder from the address; 
 
 ## What Bloom lacked, and where it went
 
-| Need                                                                           | Where                                                                                                                     |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Glyphs: inbox, mail open/check, the editor's                                   | Bloom `runtime/icons` (`inbox`, `mailOpen`, `mailCheck`, `formatClear`, `listOrdered`, `strikethrough`, `underline`)      |
-| The inbox row                                                                  | BloomUI `Mail` module, `MailRow` (from the kit's `ListMail`)                                                              |
-| Swipe actions, hover actions, a row's checkbox                                 | to add to BloomUI (from the kit's `swipe-row`, `row-actions`)                                                             |
-| The mail thread and message cards, the quote toggle                            | to add to BloomUI `Mail` (from the kit's `mail-thread`)                                                                   |
-| A safe, inline HTML view for a message body                                    | to add to Bloom (allowlist sanitizing, no scripts, images through Oxy's proxy, links outside, themed, tested against XSS) |
-| The rich text editor and its toolbar, the compose surface, the recipient field | to add to BloomUI (from the kit's `note-editor`, `mail-compose`)                                                          |
-| The app's mark as a themed glyph                                               | Bloom's icon set, `.inbosh` (an `oxy:` drawing, like Mention's mark)                                                      |
-| A label's own colour on a glyph                                                | to add to Bloom: a tint that comes as data, resolved against the theme for contrast, never a literal                      |
-| Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                      |
+| Need                                                                           | Where                                                                                                                |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Glyphs: inbox, mail open/check, the editor's                                   | Bloom `runtime/icons` (`inbox`, `mailOpen`, `mailCheck`, `formatClear`, `listOrdered`, `strikethrough`, `underline`) |
+| The inbox row                                                                  | BloomUI `Mail` module, `MailRow` (from the kit's `ListMail`)                                                         |
+| Swipe actions, hover actions, a row's checkbox                                 | to add to BloomUI (from the kit's `swipe-row`, `row-actions`)                                                        |
+| The mail thread and message cards, the quote toggle                            | BloomUI `Mail`'s `MailMessage` with its `trimmed` toggle (branch `bloomui-mail-thread`)                              |
+| A safe, inline HTML view for a message body                                    | Bloom stdlib `HTML`: `sanitizeHTML`, `SafeHTML`, `HTMLContent` (web shadow root, Android WebView; iOS next)          |
+| A toolbar whose actions fold into More by room (the kit's `HeaderActions`)     | to add to Bloom; the conversation's toolbar shows them all for now                                                   |
+| The rich text editor and its toolbar, the compose surface, the recipient field | to add to BloomUI (from the kit's `note-editor`, `mail-compose`)                                                     |
+| The app's mark as a themed glyph                                               | Bloom's icon set, `.inbosh` (an `oxy:` drawing, like Mention's mark)                                                 |
+| A label's own colour on a glyph                                                | Bloom ADR 0019 (#2095): the view's `.seed(seedColor(label.color))`, its `.primary` at the theme's contrast, tested   |
+| Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                 |
 
-## Where it stands (2026-12-14)
+## Where it stands (2026-12-14, afternoon)
+
+- App (`bloom`, not pushed): F0, F1, F2's list, the home page; F3's first slices: `app/conversation/[id].bloom`
+  (`components/conversation/ConversationScreen.bloom`): overview (count, subject, labels), the messages in `MailMessage`, HTML bodies
+  in Bloom's `HTMLContent` (sanitised, proxied) with the quote folded (`lib/quotes`: `splitTextQuote`, `splitHtmlQuote`, tested),
+  unreadable entries (Retry, Open original), mark read on open, the toolbar's moves (`lib/mail-actions`: archive, spam, delete, folders,
+  labels, star, unread, pin, .eml), leaving to the next conversation. Label glyphs take the label's colour (`.seed`). 26 tests.
+- F3 still to do: inline `cid:` pictures (port `useCidResolver`: signed File Manager URLs into `HTMLPolicy.inlineImages`), attachment
+  tiles that open (`useOpenAttachment`), replies (InlineReply: F4's composer), snooze and reminder sheets, print, the card, highlights,
+  the stale-thread banner, the AI summary and smart replies, the draft's Edit button. Side-by-side parity on the Pixel not done yet.
+- Bloom, in order: #2091 (mail glyphs, queue); #2092 (`MailRow`, auto-merge on); #2094 (mirrors updater, auto-merge on); #2095 (ADR 0019,
+  decided as `.seed`, with its contrast test; auto-merge on); the HTML PR (`html-content` branch, shipping); then ship `inbosh-mark`
+  (after #2091) and `bloomui-mail-thread` (after #2092; it now carries `MailMessage`'s `trimmed`).
+- Local only: Bloom worktree `inbox-dev` (detached: `html-content` + `inbosh-mark` merged) builds the `bloom` the app checks with
+  (`CARGO_TARGET_DIR=…/inbox-glyphs/target`, binary `…/inbox-glyphs/target/debug/bloom`); delete it when both merged. `Inbox/.worktrees/Bloom`
+  points at `bloomui-mail-thread`. Android `bloom check` reports duplicate BloomUI modules while it points at a worktree (oxy's packages
+  resolve the Bloom mirror's `ui`): a layout artefact; it passes against the mirror.
+- Push: `BLOOM_WAIT_FOR=<the last Bloom PR> git push` once the PRs above are merged, then point `Inbox/.worktrees/Bloom` back at the mirror.
+
+## Where it stood (2026-12-14, morning)
 
 - App: F0 and F1 done; F2's list, the home page, the reply rules and the conversation's reads are in. Not pushed yet: it needs the Bloom
   changes below on Bloom's `main` (push with `BLOOM_WAIT_FOR=<the last one> git push`).

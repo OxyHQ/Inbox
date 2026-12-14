@@ -115,7 +115,9 @@ public struct InboxSidebar: View {
         SidebarNavItem(
           id: "label:\(name)",
           label: label.name,
-          icon: { _, size in Icon(.priceTag3).size(size) },
+          // The person's colour for the label (`fill={label.color}`), drawn as Bloom draws a colour that came as data (ADR 0019):
+          // the label's seed, its `.primary` at the theme's contrast.
+          icon: { _, size in Icon(.priceTag3).size(size).foregroundStyle(.primary).seed(seedColor(label.color)) },
           onPress: { go("/label/\(percentEncoded(name))") },
           href: "/label/\(percentEncoded(name))",
         ),

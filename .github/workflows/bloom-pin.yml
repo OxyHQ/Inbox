@@ -15,7 +15,7 @@ name: Bloom pin
 
 on:
   schedule:
-    - cron: '23,53 * * * *'
+    - cron: "23,53 * * * *"
   workflow_run:
     workflows: [CI]
     types: [completed]

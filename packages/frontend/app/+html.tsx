@@ -20,8 +20,8 @@ import {
   PRODUCT_DESCRIPTION,
 } from '@/constants/home-landing';
 
-const SHARE_TITLE = 'Inbosh by Oxy';
-const SITE_NAME = 'Inbosh by Oxy';
+const APP_NAME = 'Inbosh by Oxy';
+const SITE_NAME = 'Inbosh';
 // Absolute, and a file the export actually contains: `/assets/images/icon.png`
 // is not in dist/, so the SPA fallback answered with index.html and link
 // previews showed no image.
@@ -43,7 +43,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         <title>{HOME_PAGE_TITLE}</title>
         <meta name="description" content={PRODUCT_DESCRIPTION} />
-        <meta name="application-name" content={SITE_NAME} />
+        <meta name="application-name" content={APP_NAME} />
         <meta name="apple-mobile-web-app-title" content="Inbosh" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -57,7 +57,7 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Open Graph */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
-        <meta property="og:title" content={SHARE_TITLE} />
+        <meta property="og:title" content={HOME_PAGE_TITLE} />
         <meta property="og:description" content={PRODUCT_DESCRIPTION} />
         <meta property="og:image" content={OG_IMAGE} />
         <meta property="og:image:type" content="image/jpeg" />
@@ -67,7 +67,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={SHARE_TITLE} />
+        <meta name="twitter:title" content={HOME_PAGE_TITLE} />
         <meta name="twitter:description" content={PRODUCT_DESCRIPTION} />
         <meta name="twitter:image" content={OG_IMAGE} />
         <meta name="twitter:image:alt" content={OG_IMAGE_ALT} />

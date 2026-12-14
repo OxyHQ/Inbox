@@ -1,0 +1,92 @@
+import EmailApi
+import MailList
+import Mailboxes
+
+/// A message as the API sends it, with what a test changes.
+func wire(_ id: String, thread: String, date: String, seen: Bool = true, pinned: Bool = false, inReplyTo: String = "null") -> String {
+  """
+  {"_id":"\(id)","id":"\(id)","userId":"u","mailboxId":"m","messageId":"<\(id)@x>","threadId":"\(thread)",
+   "from":{"name":"","address":"ada@example.com"},"to":[{"name":"Bo","address":"bo@example.com"}],"cc":[],"bcc":[],
+   "subject":"Hi","attachments":[{"fileId":"f","name":"a.png","contentType":"image/png","size":10,"contentId":null,"isInline":false}],
+   "flags":{"seen":\(seen),"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":\(pinned)},
+   "labels":[],"highlights":[],"encrypted":false,"spamScore":null,"spamAction":null,"size":100,"inReplyTo":\(inReplyTo),
+   "references":[],"aliasTag":null,"snoozedUntil":null,"snoozedFromMailbox":null,"scheduledAt":null,"readReceiptRequested":false,
+   "readReceiptSent":false,"date":"\(date)","receivedAt":"\(date)","createdAt":"\(date)","updatedAt":"\(date)","draftRevision":1,
+   "text":"Hello\\n  there"}
+  """
+}
+
+func parsedList(_ items: [String]) -> ([Message], [UnreadableMessage]) {
+  let json = try? JSON.parse("[\(items.joined(separator: ","))]")
+  return messageList(json)
+}
+
+test("a message with a null contentId reads, and a row that does not read is kept as unreadable") {
+  let (messages, unreadable) = parsedList([wire("a", thread: "t1", date: "2026-12-14T09:00:00Z"), "{\"_id\":\"bad\",\"subject\":\"Broken\",\"from\":{\"name\":\"Ada\"}}"])
+  #expect(messages.map { $0.id } == ["a"])
+  #expect(unreadable.count == 1)
+  #expect(unreadable[0].id == "bad")
+  #expect(unreadable[0].from == "Ada")
+  #expect(unreadable[0].subject == "Broken")
+}
+
+test("a conversation is one row: the newest message, the whole count, unread when any is") {
+  let (messages, _) = parsedList([
+    wire("new", thread: "t1", date: "2026-12-14T10:00:00Z"),
+    wire("other", thread: "t2", date: "2026-12-14T09:30:00Z"),
+    wire("old", thread: "t1", date: "2026-12-14T09:00:00Z", seen: false),
+  ])
+  let groups = groupThreads(messages)
+  #expect(groups.map { $0.row.id } == ["new", "other"])
+  #expect(groups[0].threadCount == 2)
+  #expect(groups[0].unread == true)
+  #expect(groups[1].unread == false)
+}
+
+test("a reply joins its parent's conversation by the Message-ID it names") {
+  let (messages, _) = parsedList([
+    wire("reply", thread: "x", date: "2026-12-14T10:00:00Z", inReplyTo: "\"<parent@x>\""),
+    wire("parent", thread: "y", date: "2026-12-14T09:00:00Z"),
+  ])
+  #expect(groupThreads(messages).count == 1)
+}
+
+test("pinned conversations lead, then each date bucket under its heading") {
+  let (messages, _) = parsedList([
+    wire("today", thread: "a", date: "2026-12-14T10:00:00Z"),
+    wire("pin", thread: "b", date: "2026-12-01T10:00:00Z", pinned: true),
+    wire("yesterday", thread: "c", date: "2026-12-13T10:00:00Z"),
+  ])
+  let now = Date.parse(iso8601: "2026-12-14T12:00:00Z") ?? Date.now
+  let ids = mailListLines(groupThreads(messages), now: now).map { $0.id }
+  #expect(ids == ["heading-pinned-0", "pin", "heading-today-1", "today", "heading-yesterday-2", "yesterday"])
+}
+
+test("each message once, however many pages repeat it") {
+  let (first, _) = parsedList([wire("a", thread: "t", date: "2026-12-14T09:00:00Z")])
+  let page = Pagination(total: 1, limit: 50, offset: 0, hasMore: false, nextCursor: none)
+  let pages = [MessagePage(messages: first, unreadable: [], pagination: page), MessagePage(messages: first, unreadable: [], pagination: page)]
+  #expect(uniqueMessages(pages).count == 1)
+}
+
+test("a row's preview collapses whitespace, its files leave inline images out") {
+  let (messages, _) = parsedList([wire("a", thread: "t", date: "2026-12-14T09:00:00Z")])
+  #expect(rowPreview(messages[0]) == "Hello there")
+  #expect(fileAttachments(messages[0]).count == 1)
+  #expect(addressName(messages[0].from) == "ada")
+}
+
+test("the address names the list's source") {
+  let inbox = Mailbox(id: "in", name: "INBOX", path: "INBOX", specialUse: SPECIAL_INBOX, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let sent = Mailbox(id: "se", name: "Sent", path: "Sent", specialUse: SPECIAL_SENT, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let own = Mailbox(id: "abc", name: "Receipts", path: "Receipts", specialUse: none, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let boxes = [inbox, sent, own]
+  #expect(listSource("/", boxes) == MailListSource.mailbox("in"))
+  #expect(listSource("/sent", boxes) == MailListSource.mailbox("se"))
+  #expect(listSource("/abc", boxes) == MailListSource.mailbox("abc"))
+  #expect(listSource("/starred", boxes) == MailListSource.starred)
+  #expect(listSource("/label/Work", boxes) == MailListSource.label("work"))
+  #expect(listSource("/conversation/1", boxes) == MailListSource.mailbox("in"))
+  #expect(listSource("/nothing", boxes) == none)
+  #expect(sourceQuery(.starred, cursor: "c").params == ["starred": "true", "limit": "50", "cursor": "c"])
+}

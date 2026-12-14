@@ -77,7 +77,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.3
+          bun-version-file: package.json
 
       # Expo SDK 58's CLI supports Node 22.13+ / 24.3+ only (`expo lint` here,
       # `expo export` in the deploy). Pinned rather than trusting the runner
@@ -109,94 +109,18 @@ jobs:
             exit 1
           }
 
-      # bunfig.toml exempts every first-party package from the install
-      # quarantine by exact name (see scripts/check-release-age-excludes.mjs).
-      - name: First-party packages are exempt from the install quarantine
-        run: |
-          node --test scripts/test-check-release-age-excludes.mjs
-          node scripts/check-release-age-excludes.mjs
-
-      - name: Verify Oxy dependency health
-        run: bun run doctor:oxy
-
-      - name: Verify Android device session module autolinking
-        run: |
-          node -e '
-            const { createRequire } = require("node:module");
-            const { resolve } = require("node:path");
-            const semver = require("semver");
-            const fromApp = createRequire(resolve("packages/frontend/package.json"));
-            const declared = fromApp("./package.json").dependencies?.["@oxy.so/services"];
-            const installed = fromApp("@oxy.so/services/package.json").version;
-            if (typeof declared !== "string" || !semver.validRange(declared) ||
-                !semver.valid(installed) || !semver.satisfies(installed, declared)) {
-              console.error("Installed Oxy Services does not satisfy the app declaration");
-              process.exit(1);
-            }
-          '
-          bun run oxy-doctor-expo-android --project-root=packages/frontend \
-            --require-source=SharedDeviceSessionPublish.kt \
-            --require-source=SharedDeviceSessionSweep.kt \
-            --require-source=OxyDeviceSessionStore.kt
-
-      # Biome owns formatting and almost all linting (root biome.json). `ci`
-      # never writes; it fails on unformatted files and on error-level rules.
-      # The warning baseline was cleared to zero, and `--error-on-warnings`
-      # keeps it there: a rule whose recommended level is `warn`
-      # (noExplicitAny, noNonNullAssertion, ...) fails the build too, instead
-      # of building up unseen.
-      - name: Biome (format + lint)
-        run: bunx biome ci --error-on-warnings .
-
-      # The minimal Expo ESLint (packages/frontend/eslint.config.js) keeps only
-      # what Biome cannot check: eslint-plugin-expo's EXPO_PUBLIC_* inlining
-      # guards and the React Compiler rules. `expo lint` exits non-zero on any
-      # error. This replaces the old `lint (ratchet)` job: its error count had
-      # reached 0 on main (run 38067374320), the point at which that job's own
-      # note said to delete it and make lint pass/fail here.
-      - name: Expo ESLint
-        run: bun run --cwd packages/frontend lint
-
-      - run: bun run typecheck
-
-      # AGENTS.md is prepended to EVERY agent session, so its bytes are paid on
-      # every task forever, and it grows by accretion — one reasonable paragraph
-      # at a time, invisible per-commit. Nothing breaks when it grows, which is
-      # why a gate rather than a convention. Reads the tracked file listing only.
-      - name: Guard the AGENTS.md budget
-        run: bun run validate:agents-md
-      - run: bun run test
-
-      # `bun test` must be REFUSED, not half-run. Asserted rather than assumed:
-      # a preload that silently stopped loading would leave the suite reporting
-      # a plausible smaller number under the wrong runner, which is the entire
-      # hazard the guard exists for.
-      #
-      # The pattern is the guard's own sentence, NOT "bun test" — that substring
-      # appears in bun's `bun test v1.3.x` banner, so grepping for it would pass
-      # identically whether or not the guard ever loaded. Exit code alone is no
-      # better: a half-run suite also exits non-zero.
-      - name: "`bun test` is refused at both entry points"
-        run: |
-          # `set +e` is REQUIRED, not tidiness: GitHub runs this with
-          # `bash -e {0}`, so the failing command substitution below aborts the
-          # shell before `code=$?` is ever read — the step dies having printed
-          # nothing at all, which is what it did on the first run.
-          set +e
-          set -uo pipefail
-          for dir in . packages/frontend; do
-            out=$(cd "$dir" && bun test 2>&1); code=$?
-            echo "--- $dir → exit $code"
-            if [ "$code" -eq 0 ]; then
-              echo "::error::bun test succeeded in $dir; the refuse-bun-test preload is not wired."
-              exit 1
-            fi
-            printf '%s' "$out" | grep -qF 'does not support `bun test`' || {
-              echo "::error::bun test failed in $dir, but not via the guard — it half-ran the suite:"
-              printf '%s' "$out" | head -10
-              exit 1
-            }
-          done
+      # The gate is `bun run check` (package.json), the same command a person
+      # runs, in this order: the release-age exemption list
+      # (validate:release-age; bunfig.toml exempts every first-party package
+      # from the install quarantine by exact name), oxy-doctor, the Android
+      # device-session autolinking (validate:android-autolinking), lint (Biome
+      # with --error-on-warnings, so the zero-warning baseline holds, then the
+      # minimal Expo ESLint for the EXPO_PUBLIC_* inlining guards and the React
+      # Compiler rules), typecheck, the AGENTS.md budget (validate:agents-md:
+      # its bytes are paid on every agent session), the tests, and last that
+      # `bun test` is refused at both entry points rather than half-running the
+      # Jest suite (validate:bun-test-refused). Nothing in it writes files.
+      - run: bun run check
 
   # check's hosted twin in the Seldon race: the same name and steps.
   check-hosted:

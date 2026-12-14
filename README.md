@@ -11,8 +11,10 @@ with its history intact.
 ```bash
 bun install
 bun run dev        # Expo dev server on port 8103 (press w for web)
+bun run lint       # read-only Biome + Expo ESLint (format / lint:fix write)
 bun run typecheck
 bun run test       # jest — NOT `bun test`, which ignores jest.config.js
+bun run check      # what CI runs: lint, typecheck, test and the repo's validators
 bun run build      # writes _headers, then `expo export --platform web`
 ```
 

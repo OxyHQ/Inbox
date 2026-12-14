@@ -343,14 +343,26 @@ struct MessageBody: View {
   }
 }
 
-/// A message's files, each a chip with its name.
+/// A message's files, each a chip with its name; a press opens the file (`useOpenAttachment`: its URL, signed for the person).
 struct AttachmentList: View {
   let files: [Attachment]
+  @Environment(\.openURL) private var openURL
+
+  func open(_ file: Attachment) {
+    Task {
+      do {
+        let address = try await mailApi().assetURL(file.fileId)
+        if let url = URL(string: address) { openURL(url) }
+      } catch {
+        toast.error(String(localized: "message.toast.attachmentFailed"))
+      }
+    }
+  }
 
   var body: some View {
     HStack(alignment: .center, spacing: .xs) {
       for file in files {
-        Chip(file.name).id(file.fileId)
+        Chip(file.name).onPress { open(file) }.id(file.fileId)
       }
     }
     .wrap()

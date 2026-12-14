@@ -74,7 +74,7 @@ The list lives in the shell's list panel and reads the folder from the address; 
 ## Where it stands (2026-12-14, evening)
 
 - App (`bloom`): F0, F1, F2's list, the home page; F3's first slices: `app/conversation/[id].bloom`
-  (`components/conversation/ConversationScreen.bloom`): overview (count, subject, labels), the messages in `MailMessage`, HTML bodies
+  (`components/mail-conversation/ConversationScreen.bloom`, module `MailConversation`: BloomUI has a `Conversation` module, and Android builds every BloomUI module beside the app's): overview (count, subject, labels), the messages in `MailMessage`, HTML bodies
   in Bloom's `HTMLContent` (sanitised, proxied) with the quote folded (`lib/quotes`: `splitTextQuote`, `splitHtmlQuote`, tested),
   inline `cid:` pictures (their files' URLs, `GET /assets/:id/url`), unreadable entries (Retry, Open original), mark read on open, the toolbar's moves (`lib/mail-actions`: archive, spam, delete, folders,
   labels, star, unread, pin, .eml), leaving to the next conversation. Label glyphs take the label's colour (`.seed`). 26 tests.

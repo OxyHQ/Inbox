@@ -1,4 +1,4 @@
-import Conversation
+import MailConversation
 
 /// A conversation (`/conversation/<id>`, the message it was opened from): beside the list from `lg`, in its place below it.
 struct ConversationRoute: View {

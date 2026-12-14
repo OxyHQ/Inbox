@@ -71,23 +71,23 @@ The list lives in the shell's list panel and reads the folder from the address; 
 | A label's own colour on a glyph                                                | Bloom ADR 0019 (#2095): the view's `.seed(seedColor(label.color))`, its `.primary` at the theme's contrast, tested   |
 | Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                 |
 
-## Where it stands (2026-12-14, afternoon)
+## Where it stands (2026-12-14, evening)
 
-- App (`bloom`, not pushed): F0, F1, F2's list, the home page; F3's first slices: `app/conversation/[id].bloom`
+- App (`bloom`): F0, F1, F2's list, the home page; F3's first slices: `app/conversation/[id].bloom`
   (`components/conversation/ConversationScreen.bloom`): overview (count, subject, labels), the messages in `MailMessage`, HTML bodies
   in Bloom's `HTMLContent` (sanitised, proxied) with the quote folded (`lib/quotes`: `splitTextQuote`, `splitHtmlQuote`, tested),
   inline `cid:` pictures (their files' URLs, `GET /assets/:id/url`), unreadable entries (Retry, Open original), mark read on open, the toolbar's moves (`lib/mail-actions`: archive, spam, delete, folders,
   labels, star, unread, pin, .eml), leaving to the next conversation. Label glyphs take the label's colour (`.seed`). 26 tests.
 - F3 still to do: replies (InlineReply: F4's composer), snooze and reminder sheets, print, the card, highlights,
   the stale-thread banner, the AI summary and smart replies, the draft's Edit button. Side-by-side parity on the Pixel not done yet.
-- Bloom, in order: #2091 (mail glyphs, queue); #2092 (`MailRow`, auto-merge on); #2094 (mirrors updater, auto-merge on); #2095 (ADR 0019,
-  decided as `.seed`, with its contrast test; auto-merge on); the HTML PR (`html-content` branch, shipping); then ship `inbosh-mark`
-  (after #2091) and `bloomui-mail-thread` (after #2092; it now carries `MailMessage`'s `trimmed`).
-- Local only: Bloom worktree `inbox-dev` (detached: `html-content` + `inbosh-mark` merged) builds the `bloom` the app checks with
-  (`CARGO_TARGET_DIR=…/inbox-glyphs/target`, binary `…/inbox-glyphs/target/debug/bloom`); delete it when both merged. `Inbox/.worktrees/Bloom`
-  points at `bloomui-mail-thread`. Android `bloom check` reports duplicate BloomUI modules while it points at a worktree (oxy's packages
-  resolve the Bloom mirror's `ui`): a layout artefact; it passes against the mirror.
-- Push: `BLOOM_WAIT_FOR=<the last Bloom PR> git push` once the PRs above are merged, then point `Inbox/.worktrees/Bloom` back at the mirror.
+- Bloom (evening): #2091 (mail glyphs), #2092 (`MailRow`) and #2094 (mirror updater) are merged. In the queue: #2103 (stdlib `HTML`:
+  `sanitizeHTML`, `SafeHTML`, `HTMLContent`), #2105 (`MailMessage` with its `trimmed` toggle), #2110 (the `.inbosh` glyph) and #2095
+  (ADR 0019, a label's colour as the view's `.seed`).
+- The branch was carried from the MacBook as patches and pushed from the PC on its base, `main` at 075d5ba (#315), once #2103, #2105 and
+  #2110 were on Bloom's `main` (the app checks against it). The MacBook-only worktrees named before (`inbox-dev`, `Inbox/.worktrees/Bloom`)
+  are gone.
+- `main` moved on since 075d5ba with the Expo home page's entity JSON-LD, footer, title and product questions (#316) and the share tags'
+  page title and site name (#317): port them to `HomeLanding` and the web head before F8.
 
 ## Where it stood (2026-12-14, morning)
 

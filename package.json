@@ -2,7 +2,7 @@
   "name": "inbox",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "packages/frontend"
   ],
@@ -19,7 +19,11 @@
     "format": "biome format --write .",
     "doctor:oxy": "oxy-doctor --ci",
     "validate:agents-md": "bun ./scripts/check-agents-md-size.mjs && bun ./scripts/test-check-agents-md-size.mjs",
-    "test": "bun run --cwd packages/frontend test"
+    "validate:release-age": "node --test scripts/test-check-release-age-excludes.mjs && node scripts/check-release-age-excludes.mjs",
+    "validate:android-autolinking": "node scripts/check-android-autolinking.mjs && oxy-doctor-expo-android --project-root=packages/frontend --require-source=SharedDeviceSessionPublish.kt --require-source=SharedDeviceSessionSweep.kt --require-source=OxyDeviceSessionStore.kt",
+    "validate:bun-test-refused": "node scripts/check-bun-test-refused.mjs",
+    "test": "bun run --cwd packages/frontend test",
+    "check": "bun run validate:release-age && bun run doctor:oxy && bun run validate:android-autolinking && bun run lint && bun run typecheck && bun run validate:agents-md && bun run test && bun run validate:bun-test-refused"
   },
   "overrides": {
     "react": "19.3.0",
@@ -42,8 +46,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.7",
-    "@oxy.so/doctor": "1.10.1",
+    "@biomejs/biome": "2.6.11",
+    "@oxy.so/doctor": "1.11.0",
     "semver": "7.8.6"
   }
 }

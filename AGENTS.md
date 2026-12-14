@@ -4,14 +4,15 @@ Email client at inbo.sh: Expo Router app, web (Cloudflare Worker `oxy-inbox`) + 
 
 ## Commands
 
-```bash
-bun install
-bun run dev          # Expo start (web: bun run web, android: bun run android)
-bun run test         # jest + worker tests
-bun run lint         # Biome + Expo ESLint (lint:fix to write)
-bun run typecheck
-bun run build        # expo export, web
-```
+| Command             | Does                                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `bun run lint`      | Read-only style and lint checks.                                        |
+| `bun run format`    | Writes formatting.                                                      |
+| `bun run typecheck` | Type checks.                                                            |
+| `bun run test`      | Tests.                                                                  |
+| `bun run check`     | What CI runs: lint, typecheck and test together, never modifying files. |
+
+Also `bun run dev` (web: `web`, Android: `android`), `bun run build` (web export), `bun run lint:fix`.
 
 ## Map
 
@@ -40,8 +41,7 @@ bun run build        # expo export, web
 
 ## Testing
 
-Run `bun run typecheck` and `bun run test`; `expo export` ignores type errors,
-so typecheck is the gate. Done = lint, typecheck and test green.
+`expo export` ignores type errors, so typecheck is the gate. Done = `bun run check` green.
 
 ## PR and commits
 

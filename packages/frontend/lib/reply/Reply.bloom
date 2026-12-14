@@ -1,0 +1,76 @@
+// Who a reply goes to (the Expo app's `utils/replyRecipients.ts`): Reply answers the sender (their Reply-To when they gave one), Reply
+// all adds everyone else of To and Cc; the person's own addresses are never among them, and each address once. A reply to a message
+// the person sent goes back to its recipients.
+
+import EmailApi
+
+/// Reply or Reply all.
+public enum ReplyMode: Equatable {
+  case reply
+  case replyAll
+}
+
+/// Who the person is, to leave their own addresses out: their Oxy username (`<username>@oxy.so`, and its `+tag` aliases) and their
+/// address.
+public struct OwnIdentity: Equatable {
+  public var username: String? = none
+  public var email: String? = none
+}
+
+/// Oxy's own mail domain.
+let OXY_MAIL_DOMAIN = "oxy.so"
+
+func normalised(_ address: String) -> String { address.trimmed().lowercased() }
+
+/// Whether `address` is the person's own (`isOwnAddress`): their address, or `<username>@oxy.so` and its `+tag` aliases.
+public func isOwnAddress(_ address: String, _ identity: OwnIdentity) -> Bool {
+  let candidate = normalised(address)
+  if let email = identity.email, candidate == normalised(email) { return true }
+  guard let name = identity.username?.trimmed().lowercased(), !name.isEmpty else { return false }
+  let parts = candidate.components(separatedBy: "@")
+  if parts.count < 2 { return false }
+  let domain = parts[parts.count - 1]
+  if domain != OXY_MAIL_DOMAIN { return false }
+  let local = parts.dropLast().joined(separator: "@")
+  return local == name || local.hasPrefix("\(name)+")
+}
+
+/// The addresses of `list` not seen yet, each once, in order; what is kept joins `seen`.
+func uniqueAddresses(_ list: [EmailAddress], _ seen: inout Set<String>) -> [EmailAddress] {
+  var out: [EmailAddress] = []
+  for entry in list {
+    let key = normalised(entry.address)
+    if key.isEmpty || seen.contains(key) { continue }
+    seen.insert(key)
+    out.append(entry)
+  }
+  return out
+}
+
+/// The To and Cc of a reply to `parent` (`buildReplyRecipients`).
+public func replyRecipients(_ parent: Message, _ mode: ReplyMode, _ identity: OwnIdentity) -> ([EmailAddress], [EmailAddress]) {
+  let others = { (list: [EmailAddress]) in list.filter { a in !isOwnAddress(a.address, identity) } }
+  var seen: Set<String> = []
+  if isOwnAddress(parent.from.address, identity) {
+    let to = uniqueAddresses(others(parent.to), &seen)
+    let cc = mode == .replyAll ? uniqueAddresses(others(parent.cc), &seen) : []
+    return (to, cc)
+  }
+  let primary = (parent.replyTo?.address ?? "").isEmpty ? parent.from : (parent.replyTo ?? parent.from)
+  let first = uniqueAddresses([primary], &seen)
+  if mode == .reply { return (first, []) }
+  let rest = uniqueAddresses(others(parent.to), &seen)
+  let cc = uniqueAddresses(others(parent.cc), &seen)
+  return (first + rest, cc)
+}
+
+/// The addresses as the composer's field holds them (`joinAddresses`).
+public func joinAddresses(_ list: [EmailAddress]) -> String {
+  list.map { a in a.address }.joined(separator: ", ")
+}
+
+/// A reply's subject (`Re: …`), kept when it already starts so.
+public func replySubject(_ subject: String) -> String { subject.hasPrefix("Re:") ? subject : "Re: \(subject)" }
+
+/// A forward's subject (`Fwd: …`), kept when it already starts so.
+public func forwardSubject(_ subject: String) -> String { subject.hasPrefix("Fwd:") ? subject : "Fwd: \(subject)" }

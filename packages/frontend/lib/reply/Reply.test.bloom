@@ -1,0 +1,53 @@
+import EmailApi
+import Reply
+
+func addr(_ a: String) -> EmailAddress { EmailAddress(name: "", address: a) }
+
+/// A message from `from` to `to` and `cc`, read from the wire as the API sends it.
+func letter(from: String, to: [String], cc: [String] = [], replyTo: String? = none) -> Message {
+  let list = { (xs: [String]) in xs.map { x in "{\"name\":\"\",\"address\":\"\(x)\"}" }.joined(separator: ",") }
+  let reply = replyTo.map { r in "\"replyTo\":{\"name\":\"\",\"address\":\"\(r)\"}," } ?? ""
+  let json = """
+  {"_id":"m","id":"m","mailboxId":"x","messageId":"<m@x>","threadId":"t","from":{"name":"","address":"\(from)"},
+   "to":[\(list(to))],"cc":[\(list(cc))],"bcc":[],\(reply)"subject":"Hi","attachments":[],
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":null,"references":[],"snoozedUntil":null,"scheduledAt":null,
+   "date":"2026-12-14T09:00:00Z","receivedAt":"2026-12-14T09:00:00Z","createdAt":"2026-12-14T09:00:00Z",
+   "updatedAt":"2026-12-14T09:00:00Z","draftRevision":1}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+let me = OwnIdentity(username: "ada", email: "ada@example.com")
+
+test("the person's own addresses are theirs: their address, their Oxy name and its +tags") {
+  #expect(isOwnAddress("Ada@Example.com", me))
+  #expect(isOwnAddress("ada@oxy.so", me))
+  #expect(isOwnAddress("ada+news@oxy.so", me))
+  #expect(!isOwnAddress("adam@oxy.so", me))
+  #expect(!isOwnAddress("ada@other.so", me))
+}
+
+test("Reply answers the sender's Reply-To; Reply all adds the others, never the person") {
+  let parent = letter(from: "bo@x.com", to: ["ada@oxy.so", "cy@x.com"], cc: ["di@x.com", "bo@x.com"], replyTo: "list@x.com")
+  let (to, cc) = replyRecipients(parent, .reply, me)
+  #expect(joinAddresses(to) == "list@x.com")
+  #expect(cc.isEmpty)
+  let (allTo, allCc) = replyRecipients(parent, .replyAll, me)
+  #expect(joinAddresses(allTo) == "list@x.com, cy@x.com")
+  #expect(joinAddresses(allCc) == "di@x.com, bo@x.com")
+}
+
+test("a reply to the person's own message goes back to its recipients") {
+  let parent = letter(from: "ada@example.com", to: ["bo@x.com"], cc: ["cy@x.com"])
+  let (to, cc) = replyRecipients(parent, .reply, me)
+  #expect(joinAddresses(to) == "bo@x.com")
+  #expect(cc.isEmpty)
+  #expect(joinAddresses(replyRecipients(parent, .replyAll, me).1) == "cy@x.com")
+}
+
+test("a subject is prefixed once") {
+  #expect(replySubject("Lunch") == "Re: Lunch")
+  #expect(replySubject("Re: Lunch") == "Re: Lunch")
+  #expect(forwardSubject("Fwd: Lunch") == "Fwd: Lunch")
+}

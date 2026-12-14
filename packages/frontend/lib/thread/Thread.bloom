@@ -1,0 +1,59 @@
+// A conversation as the reader shows it (the Expo app's `useThread`, `utils/threadEntries.ts`): its messages and the rows that did not
+// read, oldest first by their date (a row with no date last, in the order it came), and the read that fetches it.
+
+import EmailApi
+import MailList
+import MailReads
+
+/// One entry of a conversation: a message, or a row that did not read (shown with what can be read of it, never dropped).
+public enum ThreadEntry: Equatable, Identifiable {
+  case message(Message)
+  case unreadable(UnreadableMessage, Int)
+
+  public var id: String {
+    switch self {
+    case let .message(m): return m.id
+    case let .unreadable(row, index): return "unreadable-\(row.id ?? "\(index)")"
+    }
+  }
+}
+
+/// The entries in date order (`buildThreadEntries`): by time, an entry with no time after the dated ones, ties in the order they came.
+public func threadEntries(_ messages: [Message], _ unreadable: [UnreadableMessage]) -> [ThreadEntry] {
+  var timed: [(ThreadEntry, Double?, Int)] = []
+  var order = 0
+  for message in messages {
+    let at = Date.parse(iso8601: message.date)?.millisecondsSince1970
+    timed.append((.message(message), at, order))
+    order += 1
+  }
+  var index = 0
+  for row in unreadable {
+    let at = row.receivedAt.flatMap { r in Date.parse(iso8601: r)?.millisecondsSince1970 }
+    timed.append((.unreadable(row, index), at, order))
+    order += 1
+    index += 1
+  }
+  let sorted = timed.sorted { a, b in
+    switch (a.1, b.1) {
+    case (none, none): return a.2 < b.2
+    case (none, _): return false
+    case (_, none): return true
+    case let (x?, y?): return x == y ? a.2 < b.2 : x < y
+    }
+  }
+  return sorted.map { t in t.0 }
+}
+
+/// A conversation's key (`emailKeys.thread.detail`).
+@MainActor
+public func threadKey(_ messageId: String) -> QueryKey { mailKey(["thread", messageId]) }
+
+/// The conversation of a message (`useThread`).
+@MainActor
+public func threadQuery(_ messageId: String) -> QuerySpec<[ThreadEntry]> {
+  QuerySpec(key: threadKey(messageId), enabled: mailReadable()) { signal in
+    let (messages, unreadable) = try await mailApi().getThread(messageId, cancellation: signal)
+    return threadEntries(messages, unreadable)
+  }
+}

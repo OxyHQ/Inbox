@@ -1,0 +1,9 @@
+import EmailApi
+import Thread
+
+func row(_ id: String, _ at: String?) -> UnreadableMessage { UnreadableMessage(id: id, from: none, subject: none, receivedAt: at) }
+
+test("a conversation's rows that did not read sit by their date, and one with none last") {
+  let entries = threadEntries([], [row("b", "2026-12-14T10:00:00Z"), row("x", none), row("a", "2026-12-14T09:00:00Z")])
+  #expect(entries.map { $0.id } == ["unreadable-a", "unreadable-b", "unreadable-x"])
+}

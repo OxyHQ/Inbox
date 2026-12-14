@@ -16,7 +16,7 @@ import SettingsDialog
 import ShellKit
 
 /// The art's square in an empty state (`EmptyStateIllustration`'s 120).
-let EMPTY_ART = 120.0
+public let EMPTY_ART = 120.0
 
 /// A folder's title in the toolbar (`mailboxTitle`): the folder's name, Starred, or the label's.
 func listTitle(_ source: MailListSource?, _ mailboxes: [Mailbox], _ labels: [MailLabel]) -> String {
@@ -34,7 +34,7 @@ func listTitle(_ source: MailListSource?, _ mailboxes: [Mailbox], _ labels: [Mai
 }
 
 /// A folder's name as the app says it: the catalog's word for a special one, else its own name.
-func folderName(_ mailbox: Mailbox) -> String {
+public func folderName(_ mailbox: Mailbox) -> String {
   let key = mailboxNameKey(mailbox)
   let translated = String(localized: key)
   return translated == key ? mailboxRawName(mailbox) : translated

@@ -156,4 +156,87 @@ public struct EmailApi {
   public func getThread(_ messageId: String, cancellation: TaskSignal? = none) async throws -> ([Message], [UnreadableMessage]) {
     messageList(unwrapped(try await read("email/messages/\(percentEncoded(messageId))/thread", cancellation: cancellation)))
   }
+
+  // ─── Changes to messages ────────────────────────────────────────
+
+  /// Sets some of a message's flags (`PUT /email/messages/:id/flags`): `seen`, `starred`, `pinned`…
+  public func updateFlags(_ messageId: String, _ flags: [String: Bool]) async throws {
+    var fields: [String: JSONValue] = [:]
+    for (name, on) in flags { fields[name] = Bool.encode(on) }
+    let _ = try await write(.put, "email/messages/\(percentEncoded(messageId))/flags", json: jsonObject(["flags": jsonObject(fields)]))
+  }
+
+  /// Adds and removes labels by name (`PUT /email/messages/:id/labels`).
+  public func updateLabels(_ messageId: String, add: [String], remove: [String]) async throws {
+    let body = jsonObject(["add": strings(add), "remove": strings(remove)])
+    let _ = try await write(.put, "email/messages/\(percentEncoded(messageId))/labels", json: body)
+  }
+
+  /// Moves a message to a folder (`POST /email/messages/:id/move`).
+  public func moveMessage(_ messageId: String, _ mailboxId: String) async throws {
+    let body = jsonObject(["mailboxId": String.encode(mailboxId)])
+    let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/move", json: body)
+  }
+
+  /// Deletes a message (`DELETE /email/messages/:id`): to Trash, or for good with `permanent`.
+  public func deleteMessage(_ messageId: String, permanent: Bool = false) async throws {
+    let _ = try await write(.delete, "email/messages/\(percentEncoded(messageId))\(permanent ? "?permanent=true" : "")")
+  }
+
+  /// Sets flags on many messages (`POST /email/messages/bulk/flags`), `BULK_LIMIT` ids a request, one after another: a batch
+  /// repeated after a partial failure does no harm.
+  public func bulkUpdateFlags(_ messageIds: [String], _ flags: [String: Bool]) async throws {
+    var fields: [String: JSONValue] = [:]
+    for (name, on) in flags { fields[name] = Bool.encode(on) }
+    for batch in batches(messageIds) {
+      let body = jsonObject(["messageIds": strings(batch), "flags": jsonObject(fields)])
+      let _ = try await write(.post, "email/messages/bulk/flags", json: body)
+    }
+  }
+
+  /// Moves many messages to one folder (`POST /email/messages/bulk/move`), in batches.
+  public func bulkMoveMessages(_ messageIds: [String], _ mailboxId: String) async throws {
+    for batch in batches(messageIds) {
+      let body = jsonObject(["messageIds": strings(batch), "mailboxId": String.encode(mailboxId)])
+      let _ = try await write(.post, "email/messages/bulk/move", json: body)
+    }
+  }
+
+  /// Saves a message's source as a `.eml` file the person keeps (`GET /email/messages/:id/export`, the server's RFC 5322 export with its
+  /// attachments and original encodings): the web downloads it, Android asks where to save it. False when the person backs out.
+  public func downloadSource(_ messageId: String, subject: String?) async throws -> Bool {
+    try await client().download("email/messages/\(percentEncoded(messageId))/export", name: emlFilename(subject), type: "message/rfc822")
+  }
+
+  /// Deletes many messages for good (`POST /email/messages/bulk/delete`), in batches.
+  public func bulkDeleteForever(_ messageIds: [String]) async throws {
+    for batch in batches(messageIds) {
+      let _ = try await write(.post, "email/messages/bulk/delete", json: jsonObject(["messageIds": strings(batch)]))
+    }
+  }
+}
+
+/// A `.eml` file's name from a subject (`emlFilename`): the subject's letters, digits, `_`, `-` and spaces (anything else `_`), at
+/// most 60, else `message`.
+public func emlFilename(_ subject: String?) -> String {
+  let allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_- "
+  var safe = ""
+  for char in (subject ?? "").characters.prefix(60) { safe += allowed.contains(char) ? char : "_" }
+  let trimmed = safe.trimmed()
+  return "\(trimmed.isEmpty ? "message" : trimmed).eml"
+}
+
+/// A list of text as JSON.
+func strings(_ list: [String]) -> JSONValue { Array.encode(list) { s in String.encode(s) } }
+
+/// `ids` in runs of at most `BULK_LIMIT`.
+public func batches(_ ids: [String]) -> [[String]] {
+  var out: [[String]] = []
+  var start = 0
+  while start < ids.count {
+    let end = min(start + BULK_LIMIT, ids.count)
+    out.append(Array(ids[start..<end]))
+    start = end
+  }
+  return out
 }

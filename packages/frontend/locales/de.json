@@ -562,6 +562,12 @@
       "from": "Von:",
       "to": "An:"
     },
+    "thread": {
+      "collapse": "Nachricht zuklappen",
+      "expand": "Nachricht aufklappen",
+      "hideTrimmed": "Gekürzten Inhalt ausblenden",
+      "showTrimmed": "Gekürzten Inhalt anzeigen"
+    },
     "toast": {
       "attachmentFailed": "Anhang konnte nicht heruntergeladen werden.",
       "attachmentSessionUnavailable": "Dein Konto ist noch nicht bereit, Anhänge zu öffnen. Bitte versuche es gleich erneut.",

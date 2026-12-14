@@ -562,6 +562,12 @@
       "from": "De :",
       "to": "À :"
     },
+    "thread": {
+      "collapse": "Réduire le message",
+      "expand": "Développer le message",
+      "hideTrimmed": "Masquer le contenu tronqué",
+      "showTrimmed": "Afficher le contenu tronqué"
+    },
     "toast": {
       "attachmentFailed": "Échec du téléchargement de la pièce jointe.",
       "attachmentSessionUnavailable": "Votre compte n’est pas encore prêt à ouvrir les pièces jointes. Réessayez bientôt.",

@@ -1,0 +1,31 @@
+import Quotes
+
+let attribution = "On Tue, Oct 6, 2026 at 12:37 AM UTC, Nate <nate@oxy.so> wrote:"
+
+test("the reply's attribution folds with the quoted plain text") {
+  let parts = splitTextQuote("My answer\n\n\(attribution)\n> Earlier email")
+  #expect(parts.body == "My answer")
+  #expect(parts.quoted == "\(attribution)\n> Earlier email")
+}
+
+test("an unquoted inline answer stays visible, and ordinary prose is left alone") {
+  let parts = splitTextQuote("\(attribution)\n> First question\nMy inline answer\n> Second question")
+  #expect(parts.body == "My inline answer")
+  #expect(parts.quoted?.contains("Second question") == true)
+  let prose = splitTextQuote("On Tuesday we wrote:\nThe release notes")
+  #expect(prose.body == "On Tuesday we wrote:\nThe release notes")
+  #expect(prose.quoted == none)
+}
+
+test("a wrapped attribution in another language and an unprefixed quote") {
+  let parts = splitTextQuote("Sí\nEl 6 de octubre,\nNate <nate@oxy.so> escribió:\nMensaje original")
+  #expect(parts.body == "Sí")
+  #expect(parts.quoted?.contains("Mensaje original") == true)
+}
+
+test("a message that is nothing but a citation is shown whole") {
+  let only = "\(attribution)\n> Earlier email"
+  let parts = splitTextQuote(only)
+  #expect(parts.body == only)
+  #expect(parts.quoted == none)
+}

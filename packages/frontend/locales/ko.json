@@ -562,6 +562,12 @@
       "from": "보낸 사람:",
       "to": "받는 사람:"
     },
+    "thread": {
+      "collapse": "메시지 접기",
+      "expand": "메시지 펼치기",
+      "hideTrimmed": "잘린 내용 숨기기",
+      "showTrimmed": "잘린 내용 표시"
+    },
     "toast": {
       "attachmentFailed": "첨부 파일을 다운로드하지 못했어요.",
       "attachmentSessionUnavailable": "계정이 아직 첨부 파일을 열 준비가 되지 않았습니다. 잠시 후 다시 시도해 주세요.",

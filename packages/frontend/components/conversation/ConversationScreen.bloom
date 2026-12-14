@@ -1,0 +1,417 @@
+// The conversation (the Expo app's `MessageDetail`, `ThreadOverview`, `UnreadableThreadEntry`): the reader beside the list from `lg`, the
+// whole screen below it. Its toolbar moves the conversation (a folder, a label, Archive, Spam, Delete), stars it, marks it unread, pins it
+// and saves its source; under it the conversation's count, its subject and its labels, then every message oldest first (BloomUI's
+// `MailMessage`: the opened one open, the rest one line each), a message this client could not read kept in its place with Retry and Open
+// original. Opening it marks the conversation read. An action that takes it out of its folder leaves it: below `lg` back to the list,
+// beside the list to the next conversation of it.
+
+import EmailApi
+import Illustrations
+import Mail
+import Mailbox
+import SettingsDialog
+import MailActions
+import MailList
+import MailReads
+import Mailboxes
+import Quotes
+import Session
+import ShellKit
+import Thread
+
+/// The full date an open message says (`formatFullDate`): "Mon, Dec 14, 2026, 9:41 AM".
+func fullDate(_ iso: String) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  return date.formatted(.dateTime.weekday().month().day().year().hour().minute(.twoDigits))
+}
+
+/// The short time a collapsed message says (`formatShortDate`): the time today, the day this year, else the day and year.
+func shortDate(_ iso: String, now: Date) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  if calendarDaysBetween(date, now) == 0 { return date.formatted(.dateTime.hour().minute(.twoDigits)) }
+  if date.components().year == now.components().year { return date.formatted(.dateTime.month().day()) }
+  return date.formatted(.dateTime.month().day().year())
+}
+
+/// The first words of a message, collapsed (`getSnippet`).
+func snippet(_ text: String?) -> String {
+  let clean = ((try? Regex("\\s+"))?.replacing(in: text ?? "", with: " ") ?? "").trimmed()
+  return clean.count > 100 ? "\(clean.prefix(100))..." : clean
+}
+
+/// A person as a message shows them.
+func person(_ address: EmailAddress, avatar: String? = none) -> MailPerson {
+  MailPerson(name: address.name, address: address.address, avatar: avatar)
+}
+
+/// The message card's words.
+func messageStrings() -> MailMessageStrings {
+  MailMessageStrings(
+    to: String(localized: "compose.fields.to"),
+    cc: String(localized: "compose.fields.cc"),
+    reply: String(localized: "message.actions.reply"),
+    replyAll: String(localized: "message.actions.replyAll"),
+    forward: String(localized: "message.actions.forward"),
+    starred: String(localized: "drawer.starred"),
+    star: String(localized: "message.actions.star"),
+    expand: String(localized: "message.thread.expand"),
+    collapse: String(localized: "message.thread.collapse"),
+    showTrimmed: String(localized: "message.thread.showTrimmed"),
+    hideTrimmed: String(localized: "message.thread.hideTrimmed"),
+  )
+}
+
+/// The messages of a conversation that read, oldest first; the opened one alone while the conversation is read.
+func threadMessages(_ entries: [ThreadEntry]?, _ opened: Message?) -> [Message] {
+  var out: [Message] = []
+  for entry in entries ?? [] {
+    if case let .message(m) = entry { out.append(m) }
+  }
+  if out.isEmpty, let m = opened { return [m] }
+  return out
+}
+
+/// What Archive, Delete, Spam and a folder act on (`folderConversation`): the conversation's messages in the opened message's folder,
+/// never the person's sent replies (they live in Sent) nor an unsent draft.
+func folderConversation(_ messages: [Message], _ opened: Message) -> [Message] {
+  let members = messages.filter { m in m.mailboxId == opened.mailboxId && !m.flags.draft }
+  return members.contains(where: { m in m.id == opened.id }) ? members : members + [opened]
+}
+
+/// A message's own words and its quote: a plain-text body split at its citation.
+func parts(_ message: Message) -> MessageParts {
+  if let html = message.html, !html.isEmpty { return MessageParts(body: message.text ?? "", quoted: none) }
+  return splitTextQuote(message.text ?? "")
+}
+
+/// The conversation `messageId` opens.
+public struct ConversationScreen: View {
+  let messageId: String
+  @Query(key: mailKey(["message", messageId]), enabled: mailReadable())
+  private var message: Message = { signal in try await mailApi().getMessage(messageId, cancellation: signal) }
+  @Query(key: threadKey(messageId), enabled: mailReadable())
+  private var thread: [ThreadEntry] = { signal in
+    let (messages, unreadable) = try await mailApi().getThread(messageId, cancellation: signal)
+    return threadEntries(messages, unreadable)
+  }
+  @Query(key: mailboxesKey(), enabled: mailReadable())
+  private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
+  @Query(key: labelsKey(), enabled: mailReadable())
+  private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
+  @State private var expanded: Set<String> = []
+  @State private var markedRead: Bool = false
+  @Environment(\.pathname) private var pathname
+
+  /// Leaves the conversation once an action takes it out of its folder (`useLeaveOpenConversation`): below `lg` back to the list; beside
+  /// it, to the next conversation the list holds (the one before it at the end), else the folder alone.
+  func leave(_ removed: [Message]) {
+    if !Viewport.shared.wide {
+      dismiss()
+      return
+    }
+    let ids = Set(removed.map { m in m.id })
+    guard let source = listSource(pathname, mailboxes.value ?? []) else {
+      replace(href: "/")
+      return
+    }
+    let held: Paged<MessagePage>? = QueryCache.shared.get(mailKey(["messages", sourceKey(source)]))
+    let rows = groupThreads(uniqueMessages(held?.pages ?? []))
+    let holds = { (group: ThreadGroup, set: Set<String>) in set.contains(group.row.id) || group.members.contains(where: { m in set.contains(m.id) }) }
+    let index = rows.firstIndex(where: { g in holds(g, [messageId]) }) ?? -1
+    var next: ThreadGroup? = none
+    if index >= 0 {
+      var i = index + 1
+      while next == none && i < rows.count {
+        if !holds(rows[i], ids) { next = rows[i] }
+        i += 1
+      }
+      i = index - 1
+      while next == none && i >= 0 {
+        if !holds(rows[i], ids) { next = rows[i] }
+        i -= 1
+      }
+    }
+    if let row = next, !row.row.flags.draft {
+      replace(href: "/conversation/\(percentEncoded(row.row.id))")
+    } else {
+      replace(href: folderHref(pathname))
+    }
+  }
+
+  /// Reading a conversation marks it read, once, when the whole of it is read (`markReadOnOpen`).
+  func markRead(_ all: [Message]) {
+    if markedRead || thread.value == none { return }
+    markedRead = true
+    setRead(all, true, quiet: true)
+  }
+
+  public var body: some View {
+    if let opened = message.value {
+      let all = threadMessages(thread.value, opened)
+      let folder = folderConversation(all, opened)
+      ScrollView {
+        VStack(alignment: .leading, spacing: .md) {
+          ThreadOverview(
+            subject: opened.subject.isEmpty ? String(localized: "message.detail.noSubject") : opened.subject,
+            count: (thread.value ?? []).isEmpty ? 1 : (thread.value ?? []).count,
+            labels: opened.labels,
+            onRemoveLabel: { name in toggleLabel(opened, name) },
+          )
+          VStack(alignment: .leading, spacing: .md) {
+            for entry in thread.value ?? [.message(opened)] {
+              switch entry {
+              case let .message(m):
+                ConversationMessage(message: m, expanded: Binding(
+                  get: expanded.contains(m.id) || (expanded.isEmpty && m.id == messageId),
+                  set: { open in
+                    var next = expanded.isEmpty ? Set([messageId]) : expanded
+                    if open { next.insert(m.id) } else { next.remove(m.id) }
+                    expanded = next
+                  },
+                ))
+                .id(m.id)
+              case let .unreadable(row, _):
+                UnreadableEntry(row: row, onRetry: { Task { try? await thread.refetch() } }).id(entry.id)
+              }
+            }
+          }
+          .padding(.horizontal, .md)
+        }
+        .padding(.top, .md)
+        .padding(.bottom, "2xl")
+        .frame(width: .full)
+      }
+      .topToolbar(
+        ConversationToolbar(
+          opened: opened,
+          folder: folder,
+          mailboxes: mailboxes.value ?? [],
+          labels: labels.value ?? [],
+          onLeave: { removed in leave(removed) },
+        ),
+      )
+      .documentTitle("\(opened.subject.isEmpty ? String(localized: "tabs.inbox") : opened.subject) \(String(localized: "app.titleSuffix"))")
+      .task(id: thread.value == none ? "" : messageId) { markRead(all) }
+      .frame(width: .full, height: .full)
+    } else if message.isFailed {
+      VStack(alignment: .center, spacing: .none) {
+        EmptyState(String(localized: "ui.message.loadError"))
+          .illustration(UnavailableIllustration(size: EMPTY_ART))
+          .description(String(localized: "ui.message.loadErrorDescription"))
+          .action(Button(String.common(.retry)).onPress { Task { try? await message.refetch() } })
+      }
+      .justify(.center)
+      .frame(width: .full, height: .full)
+      .topToolbar(TopToolbar("").inPage())
+    } else {
+      ConversationSkeleton().topToolbar(TopToolbar("").inPage())
+    }
+  }
+}
+
+/// The address of the list the conversation was opened from: its folder's, else the Inbox.
+func folderHref(_ pathname: String) -> String { pathname.hasPrefix("/search") ? "/search" : "/" }
+
+/// The conversation while it is read: the subject's line and three collapsed messages, Bloom's skeleton, never a spinner.
+struct ConversationSkeleton: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      Skeleton("box").frame(width: "60%", height: "28").corner(.xsPlus)
+      ListSkeleton(count: 3)
+    }
+    .padding(.horizontal, .lg)
+    .padding(.top, .md)
+    .frame(width: .full, height: .full)
+  }
+}
+
+/// Above the messages (`ThreadOverview`): the conversation's count, its subject as the screen's heading, and its labels, each removable.
+struct ThreadOverview: View {
+  let subject: String
+  let count: Int
+  let labels: [String]
+  let onRemoveLabel: (String) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: .lg) {
+      HStack(alignment: .center, spacing: .sm) {
+        Chip(String(localized: "ui.message.conversationMessages", count: count))
+      }
+      .wrap()
+      Text(subject).font(.title2).weight(.medium).foregroundStyle(.foreground).headingLevel(1).frame(maxWidth: "672")
+      if !labels.isEmpty {
+        HStack(alignment: .center, spacing: .sm) {
+          for name in labels {
+            Chip(name).style(.subtle).onClose { onRemoveLabel(name) }.id(name)
+          }
+        }
+        .wrap()
+      }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.bottom, .lg)
+  }
+}
+
+/// One message of the conversation in BloomUI's card: its words, the quote folded under them, its files.
+struct ConversationMessage: View {
+  let message: Message
+  @Binding var expanded: Bool
+
+  var body: some View {
+    let split = parts(message)
+    let files = fileAttachments(message)
+    MailMessage(
+      sender: person(message.from, avatar: message.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" }),
+      strings: messageStrings(),
+      to: message.to.map { a in person(a) },
+      cc: message.cc.map { a in person(a) },
+      date: fullDate(message.date),
+      time: message.flags.draft ? String(localized: "message.draftLabel") : shortDate(message.date, now: Date.now),
+      preview: snippet(message.text),
+      expanded: $expanded,
+      unread: !message.flags.seen,
+      starred: message.flags.starred,
+      onStarredChange: { on in setStarred(message.id, on) },
+      hasAttachments: !files.isEmpty,
+      content: MessageBody(text: split.body),
+      trimmed: split.quoted.map { quote in MessageBody(text: quote) },
+      attachments: files.isEmpty ? none : AttachmentList(files: files),
+    )
+  }
+}
+
+/// A message's words. A body with nothing in it says so.
+struct MessageBody: View {
+  let text: String
+
+  var body: some View {
+    if text.trimmed().isEmpty {
+      Text(String(localized: "message.detail.emptyMessage")).font(.body2).foregroundStyle(.tertiaryText)
+    } else {
+      Text(text).font(.body).foregroundStyle(.foreground).selectable()
+    }
+  }
+}
+
+/// A message's files, each a chip with its name.
+struct AttachmentList: View {
+  let files: [Attachment]
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .xs) {
+      for file in files {
+        Chip(file.name).id(file.fileId)
+      }
+    }
+    .wrap()
+  }
+}
+
+/// A message of the conversation this client could not read (`UnreadableThreadEntry`): kept in its place, with Retry and the way to its
+/// original.
+struct UnreadableEntry: View {
+  let row: UnreadableMessage
+  let onRetry: () -> Void
+
+  var body: some View {
+    let detail = [row.from ?? "", row.subject ?? ""].filter { s in !s.isEmpty }.joined(separator: " · ")
+    let description = [String(localized: "empty.unreadableDescription"), detail].filter { s in !s.isEmpty }.joined(separator: "\n")
+    VStack(alignment: .center, spacing: .none) {
+      EmptyState(String(localized: "inbox.unreadable.title"))
+        .style(.compact)
+        .illustration(UnavailableIllustration(size: 64.0))
+        .description(description)
+        .action(Button(String(localized: "inbox.unreadable.retry")).onPress { onRetry() })
+        .secondaryAction(
+          Button(String(localized: "inbox.unreadable.openRaw")).onPress {
+            guard let id = row.id else { return }
+            Task { let _ = try? await mailApi().downloadSource(id, subject: row.subject) }
+          },
+        )
+    }
+    .role(.alert)
+  }
+}
+
+/// The conversation's toolbar (`MessageDetail`'s `PageHeader`; its Back is the router's, by Bloom's toolbar contract): Move to a folder
+/// and Label; Archive (Move to Inbox in Archive), Report spam, Delete, Star and Mark as unread; Pin and Download .eml under More.
+struct ConversationToolbar: View {
+  let opened: Message
+  let folder: [Message]
+  let mailboxes: [Mailbox]
+  let labels: [MailLabel]
+  let onLeave: ([Message]) -> Void
+
+  var body: some View {
+    let archived = isArchived(folder, mailboxes)
+    TopToolbar("")
+      .toolbar(
+        HStack(alignment: .center, spacing: .xs) {
+          ButtonGroup {
+            Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
+              for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {
+                Item(folderName(mailbox)).icon(.folder).onPress {
+                  onLeave(folder)
+                  moveTo(folder, mailbox.id)
+                }
+              }
+            }
+            Menu(Button(Icon(.priceTag3)).label(String(localized: "message.actions.label"))) {
+              if labels.isEmpty { Item(String(localized: "message.labelPicker.empty")).disabled(true) }
+              for label in labels {
+                Item(label.name).icon(.priceTag3).checked(opened.labels.contains(label.name)).keepOpen().onPress { toggleLabel(opened, label.name) }
+              }
+            }
+          }
+          ButtonGroup {
+            Button(Icon(archived ? .inbox : .archive))
+              .label(String(localized: archived ? "message.actions.moveToInbox" : "message.actions.archive"))
+              .onPress {
+                if specialMailbox(mailboxes, SPECIAL_ARCHIVE) == none {
+                  toast.error(String(localized: "inbox.toast.archiveUnavailable"))
+                } else {
+                  onLeave(folder)
+                  archive(folder, mailboxes)
+                }
+              }
+            Button(Icon(.spam)).label(String(localized: "message.actions.reportSpam")).onPress {
+              if let spam = specialMailbox(mailboxes, SPECIAL_SPAM) {
+                onLeave(folder)
+                moveTo(folder, spam.id, .spam)
+              } else {
+                toast.error(String(localized: "message.toast.spamUnavailable"))
+              }
+            }
+            Button(Icon(.deleteBin)).label(String(localized: "message.actions.delete")).onPress {
+              onLeave(folder)
+              deleteConversation(folder, mailboxes)
+            }
+            Button(Icon(opened.flags.starred ? .starFill : .star))
+              .label(String(localized: opened.flags.starred ? "message.actions.unstar" : "message.actions.star"))
+              .pressed(opened.flags.starred)
+              .onPress { setStarred(opened.id, !opened.flags.starred) }
+            Button(Icon(.mail)).label(String(localized: "message.actions.markUnread")).onPress {
+              setRead([opened], false)
+              if !Viewport.shared.wide { dismiss() }
+            }
+          }
+          Menu(Button(Icon(.more)).label(String(localized: "message.actions.more"))) {
+            Item(String(localized: opened.flags.pinned ? "message.actions.unpin" : "message.actions.pin"))
+              .icon(opened.flags.pinned ? .unpin : .pushpin)
+              .onPress { setPinned(opened.id, !opened.flags.pinned) }
+            Item(String(localized: "message.actions.downloadEml")).icon(.download).onPress {
+              Task {
+                do {
+                  let _ = try await mailApi().downloadSource(opened.id, subject: opened.subject)
+                } catch {
+                  toast.error(String(localized: "message.toast.downloadFailed"))
+                }
+              }
+            }
+          }
+        },
+      )
+      .inPage()
+  }
+}

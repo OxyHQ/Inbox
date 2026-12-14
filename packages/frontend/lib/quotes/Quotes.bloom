@@ -1,0 +1,59 @@
+// Where a message's own words end and the quote of the message it answers starts (the Expo app's `utils/messageQuotes.ts`,
+// `splitTextQuote`): the reader shows the words and folds the quote behind "Show trimmed content". Only a recognisable citation folds:
+// an attribution line ("On … wrote:", in the languages mail clients write it) followed by the quoted text. Unquoted answers written
+// between quoted lines stay visible, and a message that is nothing but a citation is shown whole, never an empty body.
+
+/// A message's own words and the quote under them (`MessageParts`).
+public struct MessageParts: Equatable {
+  public let body: String
+  public let quoted: String?
+}
+
+/// An attribution line as mail clients write it (`isAttribution`): "On … wrote:", "El … escribió:", "Le … a écrit :", "Am … schrieb …:",
+/// "Em … escreveu:", "Il … ha scritto:", with a date or an address in it, and short.
+public func isAttribution(_ value: String) -> Bool {
+  let text = (try? Regex("\\s+"))?.replacing(in: value, with: " ").trimmed() ?? value.trimmed()
+  if text.count > 700 { return false }
+  guard let marker = try? Regex("[@\\d]"), marker.isMatch(text) else { return false }
+  guard let pattern = try? Regex.compile(
+    "^(?:On\\b.+\\bwrote:|El\\b.+\\bescribi[oó]:|Le\\b.+\\ba [eé]crit\\s*:|Am\\b.+\\bschrieb.+:|Em\\b.+\\bescreveu:|Il\\b.+\\bha scritto:)$",
+    flags: "i",
+  ) else { return false }
+  return pattern.isMatch(text)
+}
+
+/// Whether a line is quoted with `>`.
+func isQuotedLine(_ line: String) -> Bool { line.trimmed().hasPrefix(">") }
+
+/// The parts of a plain-text body, an attribution of up to three lines and what follows it (`splitTextQuoteParts`).
+public func splitTextQuoteParts(_ text: String) -> MessageParts {
+  let lines = text.replacingOccurrences(of: "\u{D}\n", with: "\n").components(separatedBy: "\n")
+  var start = 0
+  while start < lines.count {
+    var end = start
+    while end < min(start + 3, lines.count) {
+      if isAttribution(lines[start...end].joined(separator: " ")) {
+        let tail = Array(lines[(end + 1)...])
+        if tail.contains(where: { line in !line.trimmed().isEmpty }) {
+          let prefixed = tail.contains(where: { line in isQuotedLine(line) })
+          let quoted = prefixed ? tail.filter { line in isQuotedLine(line) } : tail
+          let visible = prefixed ? tail.filter { line in !isQuotedLine(line) } : []
+          return MessageParts(
+            body: (Array(lines[0..<start]) + visible).joined(separator: "\n").trimmed(),
+            quoted: (Array(lines[start...end]) + quoted).joined(separator: "\n").trimmed(),
+          )
+        }
+      }
+      end += 1
+    }
+    start += 1
+  }
+  return MessageParts(body: text, quoted: none)
+}
+
+/// A plain-text body's own words and its quote (`splitTextQuote`): a body that is nothing but the citation is shown whole.
+public func splitTextQuote(_ text: String) -> MessageParts {
+  let parts = splitTextQuoteParts(text)
+  if parts.quoted != none && parts.body.trimmed().isEmpty { return MessageParts(body: text, quoted: none) }
+  return parts
+}

@@ -562,6 +562,12 @@
       "from": "De:",
       "to": "Para:"
     },
+    "thread": {
+      "collapse": "Contraer mensaje",
+      "expand": "Expandir mensaje",
+      "hideTrimmed": "Ocultar contenido recortado",
+      "showTrimmed": "Mostrar contenido recortado"
+    },
     "toast": {
       "attachmentFailed": "No se pudo descargar el adjunto.",
       "attachmentSessionUnavailable": "Tu cuenta aún no está lista para abrir archivos adjuntos. Vuelve a intentarlo en breve.",

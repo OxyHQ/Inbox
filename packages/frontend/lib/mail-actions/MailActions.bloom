@@ -1,0 +1,251 @@
+// What a person does to a conversation (the Expo app's `useMessageActions` over `useMessageMutations`): read or unread, star, pin,
+// labels, and the moves that take it out of its folder (Archive, back to the Inbox, Spam, a folder, Trash, deleted for good). A move
+// takes the rows out of the lists at once and puts them back if the server says no; its toast offers Undo, which returns each message
+// to the folder it came from (one request per folder) and reads the lists again. The actions live here, not in a screen, so an Undo
+// still works after the screen that acted has closed.
+
+import EmailApi
+import MailList
+import MailReads
+import Mailboxes
+
+/// What a move does, as the toast after it says (`MoveKind`).
+public enum MoveKind {
+  case archive
+  case inbox
+  case spam
+  case move
+}
+
+/// The toast's words for a move (`MOVE_TOAST`).
+func moveToast(_ kind: MoveKind) -> String {
+  switch kind {
+  case .archive: return String(localized: "ui.mutations.archived")
+  case .inbox: return String(localized: "ui.mutations.movedToInbox")
+  case .spam: return String(localized: "ui.mutations.movedToSpam")
+  case .move: return String(localized: "ui.mutations.moved")
+  }
+}
+
+/// The lists a message is drawn in: its folder's, Starred when it is starred, and each of its labels'.
+public func listKeys(_ message: Message) -> [QueryKey] {
+  var sources: [MailListSource] = [.mailbox(message.mailboxId)]
+  if message.flags.starred { sources.append(.starred) }
+  for label in message.labels { sources.append(.label(label.lowercased())) }
+  return sources.map { source in mailKey(["messages", sourceKey(source)]) }
+}
+
+/// A page of a list without the messages `ids` names.
+func without(_ page: MessagePage, _ ids: Set<String>) -> MessagePage {
+  MessagePage(messages: page.messages.filter { m in !ids.contains(m.id) }, unreadable: page.unreadable, pagination: page.pagination)
+}
+
+/// The lists as they were before a move: put back when the move fails or is undone.
+public struct ListSnapshot {
+  let values: [(QueryKey, Paged<MessagePage>)]
+
+  /// Every list as it was.
+  public func restore() {
+    for (key, value) in values { QueryCache.shared.set(key, value) }
+  }
+}
+
+/// Takes `conversation`'s rows out of every list that draws them, at once (`removeMessagesFromLists`), and returns how the lists were.
+public func removeFromLists(_ conversation: [Message]) -> ListSnapshot {
+  let ids = Set(conversation.map { m in m.id })
+  var keys: [QueryKey] = []
+  for message in conversation {
+    for key in listKeys(message) where !keys.contains(key) { keys.append(key) }
+  }
+  var values: [(QueryKey, Paged<MessagePage>)] = []
+  for key in keys {
+    let held: Paged<MessagePage>? = QueryCache.shared.get(key)
+    if let paged = held {
+      values.append((key, paged))
+      QueryCache.shared.set(key, paged.mapPages { page in without(page, ids) })
+    }
+  }
+  return ListSnapshot(values: values)
+}
+
+/// Whether a key is one of the person's mail reads that a change makes stale: the lists, the conversations, the folders' counts.
+func isMailView(_ key: QueryKey) -> Bool {
+  guard let head = key.first else { return false }
+  return head == String.encode("messages") || head == String.encode("thread") || head == String.encode("message") ||
+    head == String.encode("mailboxes")
+}
+
+/// Marks the mail views stale; the ones on screen are read again (`invalidateMailViews`).
+public func invalidateMailViews() {
+  QueryCache.shared.invalidate(where: { key in isMailView(key) })
+}
+
+/// The folder with a special use, if the person has it.
+public func specialMailbox(_ mailboxes: [Mailbox], _ specialUse: String) -> Mailbox? {
+  for mailbox in mailboxes where mailbox.specialUse == specialUse { return mailbox }
+  return none
+}
+
+/// Every message back to the folder it came from, one request per folder (`moveBack`).
+func moveBack(_ origins: [(String, String)]) async throws {
+  var byMailbox: [String: [String]] = [:]
+  var order: [String] = []
+  for (id, mailboxId) in origins {
+    if byMailbox[mailboxId] == none { order.append(mailboxId) }
+    byMailbox[mailboxId] = (byMailbox[mailboxId] ?? []) + [id]
+  }
+  for mailboxId in order { try await mailApi().bulkMoveMessages(byMailbox[mailboxId] ?? [], mailboxId) }
+}
+
+/// The success toast of a move, with Undo when there is a folder to go back to (`toastWithUndo`).
+func toastWithUndo(_ message: String, _ snapshot: ListSnapshot, _ origins: [(String, String)]) {
+  if origins.isEmpty {
+    toast.success(message)
+    return
+  }
+  toast(message, action: String(localized: "common.undo"), onAction: {
+    snapshot.restore()
+    Task {
+      do {
+        try await moveBack(origins)
+      } catch {
+        toast.error(String(localized: "ui.mutations.undoFailed"))
+      }
+      invalidateMailViews()
+    }
+  })
+}
+
+/// Read or unread (`setRead`): only the messages that change, never a draft. `quiet` says nothing when it fails (the read that opening a
+/// conversation does).
+public func setRead(_ conversation: [Message], _ seen: Bool, quiet: Bool = false) {
+  let changed = conversation.filter { m in m.flags.seen != seen && !m.flags.draft }
+  if changed.isEmpty { return }
+  Task {
+    do {
+      if changed.count == 1 {
+        try await mailApi().updateFlags(changed[0].id, ["seen": seen])
+      } else {
+        try await mailApi().bulkUpdateFlags(changed.map { m in m.id }, ["seen": seen])
+      }
+    } catch {
+      if !quiet { toast.error(String(localized: "ui.mutations.readFailed")) }
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Stars or unstars a message (`useToggleStar`).
+public func setStarred(_ messageId: String, _ starred: Bool) {
+  Task {
+    do {
+      try await mailApi().updateFlags(messageId, ["starred": starred])
+    } catch {
+      toast.error(String(localized: "ui.mutations.starFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Pins or unpins a message (`useTogglePin`).
+public func setPinned(_ messageId: String, _ pinned: Bool) {
+  Task {
+    do {
+      try await mailApi().updateFlags(messageId, ["pinned": pinned])
+    } catch {
+      toast.error(String(localized: "ui.mutations.pinFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Adds or removes one label of a message (`useUpdateMessageLabels`).
+public func toggleLabel(_ message: Message, _ name: String) {
+  let has = message.labels.contains(name)
+  Task {
+    do {
+      try await mailApi().updateLabels(message.id, add: has ? [] : [name], remove: has ? [name] : [])
+    } catch {
+      toast.error(String(localized: "ui.mutations.labelsFailed"))
+    }
+    invalidateMailViews()
+    QueryCache.shared.invalidate(where: { key in key.first == String.encode("labels") })
+  }
+}
+
+/// Moves a conversation to a folder (`moveTo`): out of the lists at once, back if the server says no, Undo in its toast.
+public func moveTo(_ conversation: [Message], _ mailboxId: String, _ kind: MoveKind = .move) {
+  if conversation.isEmpty { return }
+  let snapshot = removeFromLists(conversation)
+  let origins = conversation.filter { m in m.mailboxId != mailboxId }.map { m in (m.id, m.mailboxId) }
+  Task {
+    do {
+      if conversation.count == 1 {
+        try await mailApi().moveMessage(conversation[0].id, mailboxId)
+      } else {
+        try await mailApi().bulkMoveMessages(conversation.map { m in m.id }, mailboxId)
+      }
+      toastWithUndo(moveToast(kind), snapshot, origins)
+    } catch {
+      snapshot.restore()
+      toast.error(String(localized: conversation.count == 1 ? "ui.mutations.archiveFailed" : "ui.mutations.moveFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Whether every message of a conversation is in Archive (`isArchived`).
+public func isArchived(_ conversation: [Message], _ mailboxes: [Mailbox]) -> Bool {
+  guard let archive = specialMailbox(mailboxes, SPECIAL_ARCHIVE) else { return false }
+  return !conversation.isEmpty && conversation.allSatisfy { m in m.mailboxId == archive.id }
+}
+
+/// Archive, or back to the Inbox when it is archived already (`archive`).
+public func archive(_ conversation: [Message], _ mailboxes: [Mailbox]) {
+  if isArchived(conversation, mailboxes) {
+    if let inbox = specialMailbox(mailboxes, SPECIAL_INBOX) { moveTo(conversation, inbox.id, .inbox) }
+    return
+  }
+  guard let box = specialMailbox(mailboxes, SPECIAL_ARCHIVE) else {
+    toast.error(String(localized: "inbox.toast.archiveUnavailable"))
+    return
+  }
+  moveTo(conversation, box.id, .archive)
+}
+
+/// Deletes a conversation (`deleteConversation`): to Trash, or for good for what is in Trash already (decided per message from where it
+/// is, never from the folder last browsed); Undo brings back what went to Trash.
+public func deleteConversation(_ conversation: [Message], _ mailboxes: [Mailbox]) {
+  if conversation.isEmpty { return }
+  let trash = specialMailbox(mailboxes, SPECIAL_TRASH)
+  let inTrash = conversation.filter { m in trash != none && m.mailboxId == trash?.id }
+  let toTrash = conversation.filter { m in !(trash != none && m.mailboxId == trash?.id) }
+  let snapshot = removeFromLists(conversation)
+  Task {
+    do {
+      if let box = trash {
+        if toTrash.count == 1 {
+          try await mailApi().moveMessage(toTrash[0].id, box.id)
+        } else if !toTrash.isEmpty {
+          try await mailApi().bulkMoveMessages(toTrash.map { m in m.id }, box.id)
+        }
+        if inTrash.count == 1 {
+          try await mailApi().deleteMessage(inTrash[0].id, permanent: true)
+        } else if !inTrash.isEmpty {
+          try await mailApi().bulkDeleteForever(inTrash.map { m in m.id })
+        }
+      } else {
+        for message in conversation { try await mailApi().deleteMessage(message.id) }
+      }
+      if trash == none || toTrash.isEmpty {
+        toast.success(String(localized: toTrash.isEmpty ? "ui.mutations.deletedForever" : "ui.mutations.trashed"))
+      } else {
+        toastWithUndo(String(localized: "ui.mutations.trashed"), snapshot, toTrash.map { m in (m.id, m.mailboxId) })
+      }
+    } catch {
+      snapshot.restore()
+      toast.error(String(localized: "ui.mutations.deleteFailed"))
+    }
+    invalidateMailViews()
+  }
+}

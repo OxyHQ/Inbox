@@ -562,6 +562,12 @@
       "from": "Da:",
       "to": "A:"
     },
+    "thread": {
+      "collapse": "Comprimi messaggio",
+      "expand": "Espandi messaggio",
+      "hideTrimmed": "Nascondi contenuto tagliato",
+      "showTrimmed": "Mostra contenuto tagliato"
+    },
     "toast": {
       "attachmentFailed": "Impossibile scaricare l'allegato.",
       "attachmentSessionUnavailable": "Il tuo account non è ancora pronto per aprire gli allegati. Riprova tra poco.",

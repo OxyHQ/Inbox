@@ -1,0 +1,8 @@
+import Conversation
+
+/// A conversation (`/conversation/<id>`, the message it was opened from): beside the list from `lg`, in its place below it.
+struct ConversationRoute: View {
+  let id: String
+
+  var body: some View { ConversationScreen(messageId: id) }
+}

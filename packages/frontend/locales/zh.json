@@ -562,6 +562,12 @@
       "from": "发件人：",
       "to": "收件人："
     },
+    "thread": {
+      "collapse": "收起邮件",
+      "expand": "展开邮件",
+      "hideTrimmed": "隐藏被截断的内容",
+      "showTrimmed": "显示被截断的内容"
+    },
     "toast": {
       "attachmentFailed": "附件下载失败。",
       "attachmentSessionUnavailable": "你的账户尚未准备好打开附件，请稍后重试。",

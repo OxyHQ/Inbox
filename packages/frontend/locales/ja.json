@@ -562,6 +562,12 @@
       "from": "差出人:",
       "to": "宛先:"
     },
+    "thread": {
+      "collapse": "メッセージを折りたたむ",
+      "expand": "メッセージを展開",
+      "hideTrimmed": "省略された内容を非表示",
+      "showTrimmed": "省略された内容を表示"
+    },
     "toast": {
       "attachmentFailed": "添付ファイルをダウンロードできませんでした。",
       "attachmentSessionUnavailable": "アカウントの準備ができていないため、添付ファイルを開けません。しばらくしてからもう一度お試しください。",

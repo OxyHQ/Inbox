@@ -562,6 +562,12 @@
       "from": "From:",
       "to": "To:"
     },
+    "thread": {
+      "collapse": "Collapse message",
+      "expand": "Expand message",
+      "hideTrimmed": "Hide trimmed content",
+      "showTrimmed": "Show trimmed content"
+    },
     "toast": {
       "attachmentFailed": "Failed to download attachment.",
       "attachmentSessionUnavailable": "Your account is not ready to open attachments. Please try again shortly.",

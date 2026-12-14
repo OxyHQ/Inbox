@@ -582,6 +582,12 @@
       "from": "من:",
       "to": "إلى:"
     },
+    "thread": {
+      "collapse": "طي الرسالة",
+      "expand": "توسيع الرسالة",
+      "hideTrimmed": "إخفاء المحتوى المقتطع",
+      "showTrimmed": "عرض المحتوى المقتطع"
+    },
     "toast": {
       "attachmentFailed": "تعذّر تنزيل المرفق.",
       "attachmentSessionUnavailable": "حسابك غير جاهز بعد لفتح المرفقات. يُرجى المحاولة مرة أخرى بعد قليل.",

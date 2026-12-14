@@ -562,6 +562,12 @@
       "from": "De:",
       "to": "Per a:"
     },
+    "thread": {
+      "collapse": "Plega el missatge",
+      "expand": "Desplega el missatge",
+      "hideTrimmed": "Amaga el contingut retallat",
+      "showTrimmed": "Mostra el contingut retallat"
+    },
     "toast": {
       "attachmentFailed": "No s'ha pogut baixar l'adjunt.",
       "attachmentSessionUnavailable": "El compte encara no està preparat per obrir fitxers adjunts. Torna-ho a provar aviat.",

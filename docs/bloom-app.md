@@ -76,9 +76,9 @@ The list lives in the shell's list panel and reads the folder from the address; 
 - App (`bloom`, not pushed): F0, F1, F2's list, the home page; F3's first slices: `app/conversation/[id].bloom`
   (`components/conversation/ConversationScreen.bloom`): overview (count, subject, labels), the messages in `MailMessage`, HTML bodies
   in Bloom's `HTMLContent` (sanitised, proxied) with the quote folded (`lib/quotes`: `splitTextQuote`, `splitHtmlQuote`, tested),
-  unreadable entries (Retry, Open original), mark read on open, the toolbar's moves (`lib/mail-actions`: archive, spam, delete, folders,
+  inline `cid:` pictures (their files' URLs, `GET /assets/:id/url`), unreadable entries (Retry, Open original), mark read on open, the toolbar's moves (`lib/mail-actions`: archive, spam, delete, folders,
   labels, star, unread, pin, .eml), leaving to the next conversation. Label glyphs take the label's colour (`.seed`). 26 tests.
-- F3 still to do: inline `cid:` pictures (port `useCidResolver`: signed File Manager URLs into `HTMLPolicy.inlineImages`), attachment
+- F3 still to do: attachment
   tiles that open (`useOpenAttachment`), replies (InlineReply: F4's composer), snooze and reminder sheets, print, the card, highlights,
   the stale-thread banner, the AI summary and smart replies, the draft's Edit button. Side-by-side parity on the Pixel not done yet.
 - Bloom, in order: #2091 (mail glyphs, queue); #2092 (`MailRow`, auto-merge on); #2094 (mirrors updater, auto-merge on); #2095 (ADR 0019,

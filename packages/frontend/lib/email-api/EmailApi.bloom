@@ -157,6 +157,28 @@ public struct EmailApi {
     messageList(unwrapped(try await read("email/messages/\(percentEncoded(messageId))/thread", cancellation: cancellation)))
   }
 
+  // ─── Files ──────────────────────────────────────────────────────
+
+  /// A file's URL to load it from (`GET /assets/:id/url`, Oxy's `assets.url`): signed and short-lived for a private one.
+  public func assetURL(_ fileId: String, cancellation: TaskSignal? = none) async throws -> String {
+    let path = "assets/\(percentEncoded(fileId))/url"
+    guard let url = (try await read(path, cancellation: cancellation))?.object?["url"]?.string, !url.isEmpty else {
+      throw EmailApiError.unexpected(path)
+    }
+    return url
+  }
+
+  /// A message's inline pictures (its attachments with a Content-ID) as their URLs, by Content-ID (`useCidResolver`): the ones that
+  /// fail are left out, so the body draws without them.
+  public func inlineImages(_ message: Message, cancellation: TaskSignal? = none) async -> [String: String] {
+    var out: [String: String] = [:]
+    for attachment in message.attachments {
+      guard let cid = attachment.contentId, !cid.isEmpty else { continue }
+      if let url = try? await assetURL(attachment.fileId, cancellation: cancellation) { out[cid] = url }
+    }
+    return out
+  }
+
   // ─── Changes to messages ────────────────────────────────────────
 
   /// Sets some of a message's flags (`PUT /email/messages/:id/flags`): `seen`, `starred`, `pinned`…

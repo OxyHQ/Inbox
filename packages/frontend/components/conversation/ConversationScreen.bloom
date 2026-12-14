@@ -80,11 +80,12 @@ func folderConversation(_ messages: [Message], _ opened: Message) -> [Message] {
 }
 
 /// How a mail's HTML is drawn (`HtmlBody`): every remote picture through Oxy's image proxy (no sender learns who read it, or when), Oxy's own
-/// as they are; a video or a sound is a link to its file.
-func mailPolicy() -> HTMLPolicy {
+/// as they are, its inline pictures (`cid:`) from their files' URLs; a video or a sound is a link to its file.
+func mailPolicy(inline: [String: String]) -> HTMLPolicy {
   HTMLPolicy(
     imageProxy: "\(oxyAPIBase)/email/proxy",
     internalHosts: ["oxy.so"],
+    inlineImages: inline,
     videoLinkLabel: String(localized: "message.detail.openVideo"),
     audioLinkLabel: String(localized: "message.detail.openAudio"),
   )
@@ -106,11 +107,12 @@ public enum MessageContent {
 
 /// A message's own words and the quote it folds (`messagePartsOf`): an HTML body split at its quote, else the plain text split at its
 /// citation.
-func contentParts(_ message: Message) -> (MessageContent, MessageContent?) {
+func contentParts(_ message: Message, inline: [String: String]) -> (MessageContent, MessageContent?) {
   if let html = message.html, !html.trimmed().isEmpty {
     let split = splitHtmlQuote(html)
-    let quoted = split.quoted.map { q in MessageContent.html(sanitizeHTMLNodes(q, policy: mailPolicy())) }
-    return (.html(sanitizeHTMLNodes(split.body, policy: mailPolicy())), quoted)
+    let policy = mailPolicy(inline: inline)
+    let quoted = split.quoted.map { q in MessageContent.html(sanitizeHTMLNodes(q, policy: policy)) }
+    return (.html(sanitizeHTMLNodes(split.body, policy: policy)), quoted)
   }
   let split = splitTextQuote(message.text ?? "")
   return (.text(split.body), split.quoted.map { q in MessageContent.text(q) })
@@ -289,9 +291,12 @@ struct ThreadOverview: View {
 struct ConversationMessage: View {
   let message: Message
   @Binding var expanded: Bool
+  /// Its inline pictures' URLs, read once its HTML names one (`useCidResolver`).
+  @Query(key: mailKey(["inline", message.id]), enabled: mailReadable() && message.html != none && message.attachments.contains(where: { a in (a.contentId ?? "") != "" }))
+  private var inline: [String: String] = { signal in await mailApi().inlineImages(message, cancellation: signal) }
 
   var body: some View {
-    let parts = contentParts(message)
+    let parts = contentParts(message, inline: inline.value ?? [:])
     let words = parts.0
     let quote = parts.1
     // An inline picture is part of an HTML body, not a file the sender attached; without an HTML body it has nowhere else to appear.

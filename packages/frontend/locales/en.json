@@ -1,0 +1,1201 @@
+{
+  "ai": {
+    "draftDialog": {
+      "description": "Describe what you want to say, and AI will draft it for you.",
+      "label": "Draft instructions",
+      "placeholder": "e.g. Decline the meeting politely, suggest next week instead",
+      "preview": "AI draft preview",
+      "title": "Draft with AI"
+    },
+    "subjectSuggestion": {
+      "apply": "Apply subject",
+      "dismiss": "Dismiss",
+      "title": "Suggested subject"
+    },
+    "toast": {
+      "applied": "Rewritten by AI.",
+      "failed": "AI couldn't do that right now. Your text is unchanged.",
+      "keptYourEdits": "You kept typing, so your text was left as it is.",
+      "subjectBlurBeforeApply": "Close the subject field, then tap Apply subject again.",
+      "subjectSuggestionStale": "Your draft changed. Request a new subject suggestion."
+    },
+    "toneMenu": {
+      "title": "Change tone to…"
+    },
+    "tones": {
+      "casual": "Casual",
+      "formal": "Formal",
+      "friendly": "Friendly",
+      "professional": "Professional"
+    },
+    "toolbar": {
+      "draft": "Draft",
+      "longer": "Longer",
+      "polish": "Polish",
+      "shorter": "Shorter",
+      "suggestSubject": "Suggest subject line",
+      "tone": "Tone"
+    }
+  },
+  "app": {
+    "name": "Inbosh",
+    "title": "Inbosh by Oxy",
+    "titleSuffix": "· Oxy"
+  },
+  "attachment": {
+    "previewAlt": "Attachment preview",
+    "sizeBytes": "{{value}} B",
+    "sizeKb": "{{value}} KB",
+    "sizeMb": "{{value}} MB"
+  },
+  "auth": {
+    "gate": {
+      "footer": "By signing in you agree to our Terms and acknowledge our Privacy Policy.",
+      "subtitle": "Sign in with your Oxy account to open your inbox. Alia sums up what matters, and your mail stays in sync on every device.",
+      "title": "Email, finally calm."
+    }
+  },
+  "bundles": {
+    "rowCollapsed_one": "{{name}}, {{count}} message, collapsed",
+    "rowCollapsed_other": "{{name}}, {{count}} messages, collapsed",
+    "rowExpanded_one": "{{name}}, {{count}} message, expanded",
+    "rowExpanded_other": "{{name}}, {{count}} messages, expanded"
+  },
+  "cards": {
+    "bill": {
+      "account": "Account",
+      "due": "Due {{date}}",
+      "header": "Bill",
+      "overdue": "Overdue · {{date}}",
+      "summary": "Bill details"
+    },
+    "event": {
+      "addToCalendar": "Add to Calendar",
+      "addToCalendarDialog": "Add to Calendar",
+      "defaultTitle": "Event",
+      "exportUnavailable": "Calendar export is unavailable for these dates.",
+      "googleCalendar": "Google Calendar",
+      "header": "Event",
+      "organizer": "Organizer: {{name}}",
+      "summary": "Event details"
+    },
+    "package": {
+      "estimated": "Est. {{date}}",
+      "header": "Package",
+      "summary": "Package details",
+      "tracking": "Tracking"
+    },
+    "purchase": {
+      "header": "Purchase",
+      "moreItems": "+{{count}} more",
+      "order": "Order #",
+      "summary": "Purchase details"
+    },
+    "trip": {
+      "confirmation": "Confirmation",
+      "header": "Trip",
+      "summary": "Trip details"
+    }
+  },
+  "common": {
+    "and": "and",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "delete": "Delete",
+    "discard": "Discard",
+    "done": "Done",
+    "edit": "Edit",
+    "error": "Error",
+    "less": "Less",
+    "loading": "Loading…",
+    "more": "More",
+    "next": "Next",
+    "no": "No",
+    "notSaved": "Not saved",
+    "of": "of",
+    "ok": "OK",
+    "open": "Open",
+    "or": "or",
+    "remove": "Remove",
+    "retry": "Retry",
+    "save": "Save",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "search": "Search",
+    "sending": "Sending…",
+    "submit": "Submit",
+    "success": "Success",
+    "undo": "Undo",
+    "yes": "Yes"
+  },
+  "compose": {
+    "actions": {
+      "discard": "Discard",
+      "discardDraft": "Discard draft",
+      "moreSendOptions": "More send options",
+      "saveDraft": "Save draft",
+      "scheduleSend": "Schedule send",
+      "send": "Send",
+      "sendNow": "Send now",
+      "sendOptions": "Send options"
+    },
+    "alreadySent": {
+      "closedScheduled": "Already scheduled from this compose for {{time}}.",
+      "closedSent": "Already sent from this compose.",
+      "keepEditing": "Keep editing",
+      "openDraft": "Open draft",
+      "prompt": "Send this as a new message?",
+      "sendAsNew": "Send as new",
+      "versionCancelled": "A version of this was cancelled.",
+      "versionFailed": "A version of this failed to send. Open it to retry it there.",
+      "versionScheduled": "A version of this is already scheduled for {{time}}.",
+      "versionSent": "A version of this was already sent.",
+      "view": "View"
+    },
+    "discardDraftPrompt": {
+      "description": "The draft will be deleted. This cannot be undone.",
+      "title": "Discard this draft?"
+    },
+    "draftGone": "This draft was already sent or deleted.",
+    "draftLoadError": "Couldn't load this draft.",
+    "dropZone": "Drop files to attach",
+    "fields": {
+      "bcc": "Bcc",
+      "cc": "Cc",
+      "from": "From",
+      "to": "To"
+    },
+    "headTitleCompose": "Compose · Inbosh · Oxy",
+    "headTitleWithSubject": "{{subject}} · Compose · Oxy",
+    "placeholders": {
+      "body": "Compose email",
+      "subject": "Subject",
+      "to": "Recipients"
+    },
+    "replyParentError": "Couldn't load the message you're replying to, so this reply can't be sent yet without breaking the conversation.",
+    "saveDraftPrompt": {
+      "description": "Do you want to save this message as a draft?",
+      "title": "Save draft?"
+    },
+    "titleCompose": "Compose",
+    "titleDraft": "Draft",
+    "titleForward": "Forward",
+    "titleReply": "Reply",
+    "toast": {
+      "addRecipient": "Please add at least one recipient.",
+      "draftConflict": "This draft changed on another device, or was sent or deleted there. Your version will be saved as a new draft.",
+      "draftGoneConflict": "This draft was sent or deleted on another device. Your version will be saved as a new draft.",
+      "draftSaved": "Draft saved.",
+      "invalidEmail": "Please enter a valid email address.",
+      "scheduleFailed": "Failed to schedule email. Please try again.",
+      "scheduled": "Email scheduled for {{time}}",
+      "sendFailed": "Unable to send email. Please try again.",
+      "signatureFailed": "Failed to load signature.",
+      "uploadFailed": "Failed to upload attachment."
+    }
+  },
+  "contacts": {
+    "addContact": "Add contact",
+    "autoCollected": "Auto-collected",
+    "cancel": "Cancel",
+    "delete": {
+      "cta": "Delete",
+      "description": "This action cannot be undone.",
+      "title": "Delete this contact?"
+    },
+    "edit": {
+      "cancel": "Cancel"
+    },
+    "empty": {
+      "noMatch": "No contacts match your search.",
+      "none": "No contacts yet."
+    },
+    "form": {
+      "company": "Company",
+      "discard": "Discard",
+      "email": "Email *",
+      "name": "Name *",
+      "notes": "Notes",
+      "sessionChanged": "Your session changed or is not ready. Copy your text before discarding this form."
+    },
+    "save": "Save",
+    "saveContact": "Save contact",
+    "searchPlaceholder": "Search contacts…",
+    "starredFilter": "Starred",
+    "toast": {
+      "created": "Contact created.",
+      "deleted": "Contact deleted.",
+      "nameEmailRequired": "Name and email are required.",
+      "selectionExpired": "Your session changed. Choose the contact again.",
+      "sessionUnavailable": "Your account is not ready to update contacts. Please try again shortly.",
+      "updated": "Contact updated."
+    }
+  },
+  "delivery": {
+    "bannerFailedDetail": "Open Sent to see why, then retry or edit it.",
+    "bannerFailed_one": "{{count}} message could not be sent",
+    "bannerFailed_other": "{{count}} messages could not be sent",
+    "bannerSendingDetail": "They'll go out on their own. Open Sent to follow along.",
+    "bannerSending_one": "{{count}} message waiting to send",
+    "bannerSending_other": "{{count}} messages waiting to send",
+    "editAsNew": "Edit as new",
+    "editAsNewError": "Couldn't open this message as a new one.",
+    "failed": "Not delivered",
+    "failedToast": "Not delivered: {{subject}}",
+    "nextAttempt": "Next attempt at {{time}}",
+    "reason": {
+      "bounced": "A recipient's mail server refused it after it was sent. Edit it to send it again.",
+      "cancelled": "Sending was cancelled.",
+      "rejected": "The mail server refused this message.",
+      "relay_auth": "The mail server rejected Oxy's sign-in. Nothing can go out until an administrator fixes it.",
+      "relay_unavailable": "The mail server didn't answer. Oxy keeps trying on its own.",
+      "relay_unconfigured": "Sending is not set up on this server. Nothing can go out until an administrator fixes it.",
+      "retries_exhausted": "The mail server didn't answer after several tries."
+    },
+    "retry": "Retry",
+    "retryError": "Couldn't retry this message.",
+    "retryStarted": "Sending it again.",
+    "retrying": "Retrying ({{count}})",
+    "sending": "Sending…",
+    "view": "View"
+  },
+  "drawer": {
+    "accountSwitcher": "Account Switcher",
+    "addAnotherAccount": "Add another account",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "labels": "Labels",
+    "less": "Less",
+    "mailboxA11y": "{{name}}, {{count}} unread",
+    "mailboxes": {
+      "Archive": "Archive",
+      "Drafts": "Drafts",
+      "Inbox": "Inbox",
+      "Sent": "Sent",
+      "Snoozed": "Snoozed",
+      "Spam": "Spam",
+      "Starred": "Starred",
+      "Trash": "Trash"
+    },
+    "more": "More",
+    "notSignedIn": "Not signed in",
+    "signOut": "Sign out",
+    "signedOut": {
+      "subtitle": "Access your mailboxes, labels, and compose new messages.",
+      "title": "Sign in to manage your email"
+    },
+    "snoozed": "Snoozed",
+    "starred": "Starred",
+    "subscriptions": "Subscriptions",
+    "switchAccount": "Switch account, signed in as {{name}}",
+    "switchingAccount": "Switching account…"
+  },
+  "editor": {
+    "bold": "Bold",
+    "bulletList": "Bulleted list",
+    "clearFormatting": "Clear formatting",
+    "formatting": "Text formatting",
+    "insertLink": "Insert link",
+    "italic": "Italic",
+    "numberedList": "Numbered list",
+    "strikethrough": "Strikethrough",
+    "underline": "Underline",
+    "url": "URL"
+  },
+  "empty": {
+    "contactsDescription": "Add your frequent recipients using the form below.",
+    "contactsNoMatchDescription": "Try a different name or email address.",
+    "contactsTitle": "No contacts yet",
+    "errorDescription": "This part of Inbosh couldn’t be displayed. Try again, or open another mailbox.",
+    "errorTitle": "Something went wrong",
+    "filtersDescription": "Create a rule below to organize incoming mail automatically.",
+    "filtersTitle": "No filters yet",
+    "labelsDescription": "Create labels in Settings to organize your messages.",
+    "labelsTitle": "No labels yet",
+    "noResultsDescription": "Try different words or adjust your filters to find what you need.",
+    "nothingHere": "Nothing here",
+    "searchDescription": "Find messages by sender, subject, date, or words you remember.",
+    "searchErrorDescription": "We couldn’t load the search results. Check your connection and try again.",
+    "selectConversation": "Select a conversation",
+    "selectConversationDescription": "Choose a conversation from the list to read its messages and reply.",
+    "templatesDescription": "Save messages you write often as templates to reuse them when composing.",
+    "templatesTitle": "No templates yet",
+    "unreadableDescription": "Try loading this message again, or open the original to view its contents."
+  },
+  "followUpReminder": {
+    "deadline": {
+      "dueInDays": "Due in {{days}} days",
+      "dueToday": "Due today",
+      "dueTomorrow": "Due tomorrow",
+      "overdueDays": "Overdue by {{days}} days",
+      "overdueOneDay": "Overdue by 1 day"
+    },
+    "description": "You said \"{{text}}\" to {{recipient}}",
+    "done": "Done",
+    "fallbackName": "someone",
+    "pastDue": "Past due commitment",
+    "upcoming": "Upcoming commitment",
+    "view": "View"
+  },
+  "home": {
+    "brief": {
+      "empty": "No emails to summarize yet.",
+      "failed": "Couldn't write today's brief.",
+      "nothingNew": "Nothing new today.",
+      "sections": {
+        "earlier": "Still unread",
+        "needsYou": "Needs you",
+        "today": "Today"
+      },
+      "sessionUnavailable": "Your account is not ready. Brief actions are unavailable.",
+      "tapRetry": "Tap to retry.",
+      "unavailable": "Unable to generate brief right now.",
+      "writing": "Writing your brief…"
+    },
+    "days": {
+      "fri": "FRI",
+      "mon": "MON",
+      "sat": "SAT",
+      "sun": "SUN",
+      "thu": "THU",
+      "tue": "TUE",
+      "wed": "WED"
+    },
+    "feedEmpty": {
+      "subtitle": "Nothing new in your inbox.",
+      "title": "All caught up"
+    },
+    "followUp": "Follow Up",
+    "followUpA11y_one": "Follow up, {{count}} email",
+    "followUpA11y_other": "Follow up, {{count}} emails",
+    "greeting": {
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "morning": "Good morning",
+      "withName": "{{greeting}}, {{name}}"
+    },
+    "inboxSection": "Inbox",
+    "jumpToToday": "Jump to today",
+    "needsResponse": "Needs Response",
+    "needsResponseA11y_one": "Needs response, {{count}} email",
+    "needsResponseA11y_other": "Needs response, {{count}} emails",
+    "nextWeek": "Next week",
+    "openMenu": "Open menu",
+    "previousWeek": "Previous week",
+    "regenerateBrief": "Regenerate brief",
+    "signedOut": {
+      "subtitle": "Sign in to see your daily brief, emails that need a reply, and follow-ups waiting on you."
+    },
+    "stats": {
+      "attachments": "{{count}}",
+      "starred": "{{count}} starred",
+      "unread": "{{count}} unread"
+    },
+    "triage": {
+      "followUpDescription": "Mail you sent that has had no reply yet.",
+      "needsResponseDescription": "Unread mail that asks something of you.",
+      "reasons": {
+        "awaitingReply": "No reply yet",
+        "question": "Asks a question",
+        "request": "Asks you to do something",
+        "waiting": "Waiting for your reply"
+      }
+    }
+  },
+  "importance": {
+    "action": "Action needed",
+    "fyi": "FYI",
+    "important": "Important",
+    "urgent": "Urgent"
+  },
+  "inbox": {
+    "aliaClientContext": "User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.",
+    "aliaSuggestions": {
+      "todaysSummary": {
+        "prompt": "Summarize my emails from today"
+      },
+      "unread": {
+        "prompt": "What emails need my attention?"
+      },
+      "withAttachments": {
+        "prompt": "Find emails with attachments"
+      }
+    },
+    "askAlia": "Ask Alia",
+    "askAliaHint": "Opens the Alia AI assistant to ask questions about your inbox",
+    "bundled": "Bundled",
+    "composeFab": "Compose new email",
+    "composeFabLabel": "Compose",
+    "deleteForeverDialog": {
+      "description": "Permanently deletes the selected messages. This can't be undone."
+    },
+    "emptyAllCaught": "You're all caught up.",
+    "emptyByView": {
+      "archive": "Archived messages stay here until you move or delete them.",
+      "drafts": "Start a message and save it as a draft to finish it later.",
+      "folder": "Move messages to this folder to organize your mail.",
+      "inbox": "New mail will appear here when it arrives.",
+      "label": "Add this label to messages to collect them here.",
+      "noInbox": "Inbox unavailable",
+      "noInboxBody": "Refresh to check whether your Inbox is ready.",
+      "sent": "Messages you send will appear here.",
+      "snoozed": "Messages you snooze stay here until their reminder time.",
+      "spam": "Messages marked as spam will appear here.",
+      "starred": "Star a message to find it quickly here.",
+      "subscriptionsFailed": "Couldn’t load subscriptions",
+      "title": "{{mailbox}} is empty",
+      "trash": "Deleted messages will appear here."
+    },
+    "emptyDialog": {
+      "confirm": "Delete forever",
+      "description": "Permanently deletes every message in this folder. This can't be undone."
+    },
+    "emptySignIn": "Sign in to access your mail.",
+    "emptySpam": "Empty Spam",
+    "emptyTitle": "Nothing here",
+    "emptyTrash": "Empty Trash",
+    "flat": "Flat",
+    "loadErrorTitle": "Couldn't load your mail",
+    "pagination": "{{from}}–{{to}} of {{total}}",
+    "refresh": "Refresh",
+    "remind": "Remind",
+    "resizePanes": "Resize mail panes",
+    "searchInMailbox": "Search in {{mailbox}}",
+    "sections": {
+      "earlier": "Earlier",
+      "pinned": "Pinned",
+      "reminders": "Reminders",
+      "thisMonth": "This Month",
+      "thisWeek": "This Week",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "starredTitle": "Starred",
+    "summary": "{{total}} messages, {{unread}} unread",
+    "title": "Inbox",
+    "toast": {
+      "archiveUnavailable": "Archive folder not available.",
+      "newEmail": "New email from {{sender}}",
+      "newVersionAvailable": "New version available — refresh to update.",
+      "trashUnavailable": "Trash folder not available."
+    },
+    "unreadable": {
+      "open": "Open",
+      "openRaw": "Open original",
+      "retry": "Retry",
+      "section": "Couldn't display",
+      "title": "This message couldn't be displayed"
+    }
+  },
+  "inlineReply": {
+    "addRecipients": "Add recipients",
+    "bcc": "Bcc:",
+    "cc": "Cc:",
+    "ccBccToggle": "Cc/Bcc",
+    "forwardHeader": "\n\n---------- Forwarded message ----------\nFrom: {{from}}\nDate: {{date}}\nSubject: {{subject}}\nTo: {{to}}\n\n",
+    "forwardTo": "Forward to:",
+    "placeholder": "Write your reply…",
+    "quotedPrefix": "On {{date}}, {{author}} wrote:",
+    "replyAllTo": "Reply all to:",
+    "replyTo": "Reply to:",
+    "send": "Send"
+  },
+  "label": {
+    "notFound": "Label not found"
+  },
+  "landing": {
+    "ai": "Inbosh can write a daily brief, summarize a long thread, suggest replies, help you draft a message and search with a question in plain language. You can also ask Alia about your inbox. These features send mail content to Oxy to produce an answer.",
+    "aiTitle": "AI help with your inbox",
+    "intro": "Inbosh by Oxy is an email client for the web and Android. Sign in with your Oxy account to read, write and organize your mail, and to exchange messages with any email address.",
+    "organize": "Sort mail with folders and labels, save the searches you repeat, snooze messages, set reminders, reuse templates, schedule a message to send later and review your mailing-list subscriptions in one place.",
+    "organizeTitle": "Keep your mail in order"
+  },
+  "message": {
+    "actions": {
+      "archive": "Archive",
+      "delete": "Delete",
+      "downloadEml": "Download .eml",
+      "editDraft": "Edit draft",
+      "forward": "Forward",
+      "label": "Label",
+      "markRead": "Mark read",
+      "markUnread": "Mark as unread",
+      "messageActions": "Message actions",
+      "more": "More actions",
+      "moreInline": "More",
+      "moveToInbox": "Move to Inbox",
+      "notSpam": "Not spam",
+      "pin": "Pin message",
+      "print": "Print",
+      "reply": "Reply",
+      "replyAll": "Reply all",
+      "reportSpam": "Report spam",
+      "restore": "Restore",
+      "snooze": "Snooze",
+      "star": "Star message",
+      "unpin": "Unpin message",
+      "unstar": "Unstar message"
+    },
+    "detail": {
+      "ccRecipients": ", cc: {{recipients}}",
+      "emailContent": "Email content",
+      "emptyMessage": "(empty message)",
+      "messagesInConversation_one": "{{count}} message in this conversation",
+      "messagesInConversation_other": "{{count}} messages in this conversation",
+      "noSubject": "(no subject)",
+      "openAudio": "Open audio",
+      "openVideo": "Open video",
+      "toRecipients": "to {{recipients}}"
+    },
+    "draftLabel": "Draft",
+    "draftTo": "Draft to {{recipients}}",
+    "labelPicker": {
+      "empty": "No labels yet",
+      "title": "Labels"
+    },
+    "print": {
+      "cc": "Cc:",
+      "date": "Date:",
+      "from": "From:",
+      "to": "To:"
+    },
+    "toast": {
+      "attachmentFailed": "Failed to download attachment.",
+      "attachmentSessionUnavailable": "Your account is not ready to open attachments. Please try again shortly.",
+      "downloadFailed": "Failed to download email.",
+      "fileSystemUnavailable": "File system not available on this device.",
+      "printFailed": "Failed to print email.",
+      "saveEmailDialog": "Save email",
+      "sharingUnavailable": "Sharing is not available on this device.",
+      "spamUnavailable": "There is no Spam folder to move this to."
+    },
+    "unreadState": "Unread"
+  },
+  "notFound": {
+    "back": "Back to Inbox",
+    "title": "Couldn't find that conversation. It may have been moved, archived, or deleted."
+  },
+  "notifications": {
+    "push": {
+      "channel": {
+        "description": "New mail notifications",
+        "name": "Email"
+      }
+    }
+  },
+  "reminder": {
+    "create": {
+      "placeholder": "What do you want to be reminded about?",
+      "presets": {
+        "laterToday": "Later today",
+        "nextWeek": "Next week",
+        "thisWeekend": "This weekend",
+        "tomorrowMorning": "Tomorrow morning"
+      },
+      "submit": "Create reminder",
+      "title": "Create reminder",
+      "whenLabel": "When?"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "overdue": "Overdue · {{date}}, {{time}}",
+      "today": "Today, {{time}}",
+      "tomorrow": "Tomorrow, {{time}}"
+    }
+  },
+  "schedule": {
+    "options": {
+      "laterToday": "Later today",
+      "mondayMorning": "Monday morning",
+      "tomorrowAfternoon": "Tomorrow afternoon",
+      "tomorrowMorning": "Tomorrow morning"
+    },
+    "title": "Schedule send"
+  },
+  "search": {
+    "clear": "Clear search",
+    "empty": {
+      "idle": "Search your emails",
+      "noResults": "No results found"
+    },
+    "filters": {
+      "from": "From",
+      "fromValue": "From: {{value}}",
+      "hasAttachment": "Has attachment"
+    },
+    "goBack": "Go back",
+    "nl": {
+      "afterValue": "after {{value}}",
+      "aiUnavailable": "AI refinement is unavailable. Showing text results.",
+      "allEmails": "all emails",
+      "beforeValue": "before {{value}}",
+      "fromValue": "from {{value}}",
+      "inMailbox": "in {{value}}",
+      "labelValue": "label {{value}}",
+      "read": "read",
+      "searching": "Searching: {{filters}}",
+      "searchingFor": "Searching for \"{{value}}\"",
+      "starred": "starred",
+      "subjectContains": "subject contains \"{{value}}\"",
+      "toValue": "to {{value}}",
+      "understanding": "Understanding your search…",
+      "unread": "unread",
+      "usingOperators": "Using search operators",
+      "withAttachments": "with attachments"
+    },
+    "openMenu": "Open menu",
+    "placeholder": "Search mail",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "saved": {
+      "deleteFailed": "Unable to delete saved search.",
+      "loadFailed": "Couldn't load saved searches.",
+      "offlineCached": "Waiting for a connection. Saved searches may be out of date.",
+      "offlineEmpty": "Waiting for a connection to load saved searches.",
+      "refreshFailed": "Couldn't refresh saved searches. Showing the last available list.",
+      "retryPaused": "Waiting to retry saved searches.",
+      "saveFailed": "Unable to save search."
+    },
+    "ui": {
+      "anyMailbox": "All mailboxes",
+      "anyReadState": "Read and unread",
+      "clearFilters": "Clear filters",
+      "dateRange": "Date range",
+      "deleteSaved": "Delete saved search {{name}}",
+      "filterDraftUnavailable": "The account or session context changed. Close this filter draft to start again.",
+      "filtersDescription": "Narrow your search by people, dates, or message details.",
+      "filtersTitle": "Search filters",
+      "invalidDate": "This date is not valid. Correct it or remove the date filter to search.",
+      "mailbox": "Mailbox",
+      "mailboxUnavailable": "Folder not found in the available list. Check its name or remove the folder filter to search.",
+      "mailboxesFailed": "Could not load folders. Check your connection or remove the folder filter.",
+      "mailboxesLoading": "Loading folders…",
+      "mailboxesNotReady": "Folders are not ready. Wait or remove the folder filter.",
+      "mailboxesOffline": "Waiting for a connection to load folders.",
+      "read": "Read",
+      "readState": "Read status",
+      "recentSearches": "Recent searches",
+      "runSaved": "Run saved search {{name}}",
+      "saveSearch": "Save search",
+      "saveSearchDescription": "Give this search a name to run it again with the same filters.",
+      "savedDraftUnavailable": "The account or session context changed. Close this saved search draft to start again.",
+      "savedSearches": "Saved searches",
+      "searchName": "Search name",
+      "unread": "Unread"
+    }
+  },
+  "selection": {
+    "allInFolderSelected": "All {{count}} messages in this folder are selected.",
+    "archive": "Archive",
+    "clearFolder": "Clear selection",
+    "count": "Selected: {{count}}",
+    "delete": "Delete",
+    "deleteForever": "Delete forever",
+    "loadedSelected": "The messages on this page are selected.",
+    "markRead": "Mark read",
+    "select": "Select message",
+    "selectFolder": "Select all {{count}} in this folder",
+    "star": "Star"
+  },
+  "sentiment": {
+    "formal": "Formal",
+    "frustrated": "Needs attention",
+    "positive": "Positive",
+    "request": "Action requested",
+    "urgent": "Urgent"
+  },
+  "settings": {
+    "head": "Settings · Inbosh · Oxy",
+    "title": "Settings"
+  },
+  "shortcuts": {
+    "actions": {
+      "archive": "Archive",
+      "compose": "Compose",
+      "delete": "Delete",
+      "forward": "Forward",
+      "help": "This help",
+      "markUnread": "Mark unread",
+      "nextMessage": "Next message",
+      "previousMessage": "Previous message",
+      "reply": "Reply",
+      "replyAll": "Reply all",
+      "search": "Search",
+      "starUnstar": "Star / unstar"
+    },
+    "close": "Close",
+    "title": "Keyboard shortcuts"
+  },
+  "smartReply": {
+    "empty": "No quick replies are available.",
+    "failed": "Could not generate quick replies.",
+    "generate": "Generate quick replies with AI",
+    "generating": "Generating quick replies",
+    "notice": "Oxy checks for sensitive content before sending bounded email context to Kaana.",
+    "offline": "You appear to be offline. Connect to retry.",
+    "quickReplies": "Quick replies",
+    "unavailable": "Quick replies are unavailable until your account is ready.",
+    "waiting": "Waiting to continue."
+  },
+  "snooze": {
+    "options": {
+      "laterToday": "Later today",
+      "nextWeek": "Next week",
+      "thisWeekend": "This weekend",
+      "tomorrow": "Tomorrow"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "today": "Today, {{time}}",
+      "tomorrow": "Tomorrow, {{time}}"
+    },
+    "title": "Snooze until…"
+  },
+  "stale": {
+    "dismiss": "Dismiss reply reminder",
+    "noReply_one": "You haven't replied to this email yet",
+    "noReply_other": "You haven't replied in {{count}} days",
+    "question_one": "This email has a question you haven't answered",
+    "question_other": "This email has a question from {{count}} days ago",
+    "suggestion": "Consider sending a quick reply"
+  },
+  "staleThread": {
+    "consider": "Consider sending a quick reply",
+    "reply": "Reply"
+  },
+  "subscriptions": {
+    "block": "Block",
+    "blocked": "Blocked",
+    "cadence": {
+      "daily": "daily",
+      "monthly": "monthly",
+      "occasionally": "occasionally",
+      "weekly": "weekly"
+    },
+    "delayNotice": "When you unsubscribe, it can take a few days to stop receiving messages.",
+    "empty": {
+      "subtitle": "Senders who email you frequently will appear here.",
+      "title": "No subscriptions found"
+    },
+    "frequency": {
+      "count_one": "{{count}} email recently",
+      "count_other": "{{count}} emails recently",
+      "tenToTwenty": "10-20 emails recently",
+      "twentyPlus": "20+ emails recently"
+    },
+    "messageCount_one": "{{count}} email",
+    "messageCount_other": "{{count}} emails",
+    "readPercent": "{{percent}}% read",
+    "subtitle": "When you unsubscribe, it can take a few days to stop receiving messages",
+    "title": "Subscriptions",
+    "toast": {
+      "blocked": "Sender blocked.",
+      "requestSent": "Unsubscribe request sent.",
+      "sessionUnavailable": "Your account is not ready to update subscriptions. Please try again shortly.",
+      "unconfirmed": "Couldn’t confirm the change. Check the subscription before trying again.",
+      "unsubscribed": "Unsubscribed."
+    },
+    "unsubscribe": "Unsubscribe",
+    "unsubscribed": "Unsubscribed"
+  },
+  "tabs": {
+    "inbox": "Inbox",
+    "search": "Search",
+    "settings": "Settings"
+  },
+  "template": {
+    "insert": "Insert Template"
+  },
+  "templates": {
+    "insert": "Insert template"
+  },
+  "threadSummary": {
+    "accountUnavailable": "Summaries are unavailable until your account is ready.",
+    "actionItems": "Action Items",
+    "due": "Due: {{date}}",
+    "keyPoints": "Key Points",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
+    "summarize": "Summarize",
+    "title": "Thread Summary",
+    "unavailable": "Unable to summarize this thread right now."
+  },
+  "time": {
+    "dayAt": "{{day}}, {{time}}",
+    "overdueAt": "Overdue · {{day}}, {{time}}",
+    "today": "Today",
+    "todayAt": "Today, {{time}}",
+    "tomorrowAt": "Tomorrow, {{time}}"
+  },
+  "ui": {
+    "drawer": {
+      "createFolder": "Create folder",
+      "createFolderButton": "Create folder",
+      "creatingFolder": "Creating…",
+      "deleteFolderDescription": "\"{{name}}\" will be deleted. Messages inside are moved to Archive.",
+      "deleteFolderTitle": "Delete folder?",
+      "folderHint": "Tap + to create a folder. Long-press a folder to delete it.",
+      "folderName": "Folder name",
+      "folders": "Folders",
+      "labels": "Labels",
+      "newFolder": "New folder",
+      "notSignedIn": "Not signed in",
+      "signedOutSubtitle": "Access your mailboxes, labels, and compose new messages.",
+      "signedOutTitle": "Sign in to manage your email",
+      "unread": "{{name}}, {{count}} unread"
+    },
+    "error": {
+      "description": "This part of Inbosh couldn't be shown. Your mail is safe.",
+      "title": "Something went wrong"
+    },
+    "event": {
+      "openFailed": "Could not open the calendar file.",
+      "sharingUnavailable": "Sharing is unavailable. Try \"Google Calendar\" instead."
+    },
+    "layoutDirection": {
+      "restartRequired": "Restart Inbosh to switch the layout direction for this language."
+    },
+    "me": "Me",
+    "message": {
+      "conversationMessages_one": "{{count}} message in this conversation",
+      "conversationMessages_other": "{{count}} messages in this conversation",
+      "loadError": "Couldn't load this message",
+      "loadErrorDescription": "Check your connection and try again.",
+      "notFound": "Message not found",
+      "notFoundDescription": "This message may have been deleted or moved.",
+      "summaryDescription": "Oxy sends bounded conversation context to Kaana for summarization.",
+      "summaryTitle": "Generate AI thread summary"
+    },
+    "mutations": {
+      "allRead": "All messages marked as read.",
+      "archiveFailed": "Failed to archive conversation.",
+      "archived": "Conversation archived.",
+      "bulkFailed": "Failed to update messages.",
+      "bulkUpdated": "Messages updated.",
+      "bundleReorderFailed": "Failed to reorder bundle.",
+      "bundleReorderPartial": "The bundle order may have changed only partly. Check the list.",
+      "bundleSessionUnavailable": "Your account is not ready to update bundles. Please try again shortly.",
+      "bundleUpdateFailed": "Failed to update bundle.",
+      "contactCreateFailed": "Failed to create contact",
+      "contactDeleteFailed": "Failed to delete contact",
+      "contactUpdateFailed": "Failed to update contact",
+      "deleteFailed": "Failed to delete conversation.",
+      "deletedForever": "Conversation permanently deleted.",
+      "emptied": "Folder emptied.",
+      "emptyFailed": "Failed to empty the folder.",
+      "filterCreateFailed": "Failed to create filter",
+      "filterDeleteFailed": "Failed to delete filter",
+      "filterUpdateFailed": "Failed to update filter",
+      "folderMoved": "Messages moved.",
+      "labelCreateFailed": "Failed to create label.",
+      "labelDeleteFailed": "Failed to delete label.",
+      "labelNameTaken": "A label named \"{{name}}\" already exists.",
+      "labelUpdateFailed": "Failed to update label.",
+      "labelsFailed": "Failed to update labels.",
+      "mailboxCreateFailed": "Failed to create folder.",
+      "mailboxCreated": "Folder created.",
+      "mailboxDeleteFailed": "Failed to delete folder.",
+      "mailboxDeleted": "Folder deleted.",
+      "mailboxSelectionExpired": "Your session changed. Choose the folder again.",
+      "mailboxSessionUnavailable": "Your account is not ready to update folders. Please try again shortly.",
+      "messageSessionUnavailable": "Your account is not ready to update this message. Please try again shortly.",
+      "moveFailed": "Failed to move messages.",
+      "moved": "Conversation moved.",
+      "movedToInbox": "Conversation moved to Inbox.",
+      "movedToSpam": "Conversation marked as spam.",
+      "partialMessagesFailed": "Some messages may have changed. Refresh to check before trying again.",
+      "pinFailed": "Failed to update pin.",
+      "readFailed": "Failed to update read status.",
+      "reminderCreateFailed": "Failed to create reminder",
+      "reminderDeleteFailed": "Failed to delete reminder",
+      "reminderEditorUnavailable": "Your session changed or is not ready. Copy your text before closing and reopening this reminder.",
+      "reminderPendingNotice": "Saving… Closing this editor will not cancel the request.",
+      "reminderSaveUnconfirmed": "Couldn’t confirm the reminder was saved. Check before trying again.",
+      "reminderSessionUnavailable": "Your account is not ready to delete reminders. Please try again shortly.",
+      "reminderUpdateFailed": "Failed to update reminder",
+      "reminderUpdateUnavailable": "Your account is not ready to update reminders. Please try again shortly.",
+      "sendCancelled": "Message cancelled.",
+      "sending": "Sending message…",
+      "snoozeFailed": "Failed to snooze message.",
+      "snoozed": "Message snoozed.",
+      "starFailed": "Failed to update star.",
+      "starSessionUnavailable": "Your account is not ready to update the star. Please try again shortly.",
+      "templateCreateFailed": "Failed to create template",
+      "templateDeleteFailed": "Failed to delete template",
+      "templateUpdateFailed": "Failed to update template",
+      "trashed": "Conversation moved to Trash.",
+      "undoFailed": "Couldn't undo. Refresh to see where your mail is.",
+      "unsnoozeFailed": "Failed to unsnooze message.",
+      "unsnoozed": "Snooze removed.",
+      "unsubscribeFailed": "Failed to unsubscribe"
+    },
+    "settings": {
+      "about": {
+        "help": "Help center",
+        "legal": "Legal & support",
+        "linkFailed": "Failed to open link.",
+        "linkUnavailable": "Could not open the link in this environment.",
+        "madeBy": "Made with ❤️ in the 🌎 by Oxy™.",
+        "privacy": "Privacy policy",
+        "status": "System status",
+        "terms": "Terms of service",
+        "version": "Version {{version}} · {{platform}}"
+      },
+      "account": {
+        "actions": "Account actions",
+        "autoReply": "Auto-reply",
+        "autoReplyEnable": "Enable auto-reply",
+        "discardDraft": "Discard edits",
+        "draftSessionChanged": "Your session changed or is not ready. Copy these settings before discarding your edits.",
+        "forwarding": "Forwarding",
+        "forwardingPlaceholder": "Forward incoming mail to address",
+        "keepCopy": "Keep a copy in Inbosh",
+        "keepCopyDescription": "Recommended so you keep a record of forwarded mail.",
+        "loadingSettings": "Loading settings. Your edits stay on this screen.",
+        "messagePlaceholder": "Message — explain when you'll be back.",
+        "saveChanges": "Save changes",
+        "saveFailed": "Failed to save settings.",
+        "sessionUnavailable": "Your account is not ready to save settings. Please try again shortly.",
+        "settingsUnavailable": "Settings are unavailable. Reconnect or copy your edits before reopening this screen.",
+        "signOut": "Sign out",
+        "signOutDescription": "You can sign back in at any time.",
+        "signOutDevice": "You'll be signed out of this device only.",
+        "signOutFailed": "Failed to sign out.",
+        "signOutTitle": "Sign out?",
+        "signature": "Signature",
+        "signaturePlaceholder": "Appended to every outgoing message",
+        "signedOut": "Signed out.",
+        "subjectPlaceholder": "Subject",
+        "title": "Account",
+        "updated": "Settings updated.",
+        "vacation": "Vacation responder",
+        "vacationOff": "Off — incoming mail flows normally.",
+        "vacationOn": "Replies are sent automatically."
+      },
+      "advanced": {
+        "addFilter": "Add filter",
+        "addTemplate": "Add template",
+        "bundleHint": "Bundles group related mail automatically. Toggle to enable and reorder how they stack in your inbox.",
+        "bundles": "Bundles",
+        "condition": "Condition",
+        "conditions": "{{conditions}} condition(s) · {{actions}} action(s)",
+        "contains": "contains",
+        "creating": "Creating…",
+        "deleteFilter": "Delete {{name}}",
+        "deleteFilterDescription": "\"{{name}}\" will no longer run on new messages.",
+        "deleteFilterTitle": "Delete filter?",
+        "deleteTemplate": "Delete {{name}}",
+        "deleteTemplateDescription": "\"{{name}}\" will be removed from your saved templates.",
+        "deleteTemplateTitle": "Delete template?",
+        "editTemplate": "Edit {{name}}",
+        "editingTemplate": "Editing template",
+        "endsWith": "ends with",
+        "equals": "equals",
+        "filterCreated": "Filter created.",
+        "filterDeleted": "Filter deleted.",
+        "filterName": "Filter name",
+        "filters": "Filters & rules",
+        "import": "Import",
+        "importButton": "Choose .eml files",
+        "importDescription": "Import emails from .eml files. Imported messages land in your Inbox and can be moved or labelled like any other mail.",
+        "importFailed": "Import failed.",
+        "imported_one": "Imported {{imported}} of {{count}} email.",
+        "imported_other": "Imported {{imported}} of {{count}} emails.",
+        "importing": "Importing…",
+        "largerThan": "larger than (bytes)",
+        "moveDown": "Move {{name}} down",
+        "moveUp": "Move {{name}} up",
+        "noFilters": "No filters yet. Filters automatically apply actions like archiving, starring, or marking read to incoming messages.",
+        "notContains": "doesn't contain",
+        "saveChanges": "Save changes",
+        "sizeBytes": "Size in bytes",
+        "sizePlaceholder": "e.g. 5 MB",
+        "smallerThan": "smaller than (bytes)",
+        "startsWith": "starts with",
+        "subjectOptional": "Subject (optional)",
+        "templateBody": "Template body",
+        "templateCreated": "Template created.",
+        "templateDeleted": "Template deleted.",
+        "templateName": "Template name",
+        "templateUpdated": "Template updated.",
+        "templates": "Templates",
+        "thenAction": "then",
+        "value": "Value",
+        "whenMessage": "When a message's"
+      },
+      "ai": {
+        "dailyBrief": "Daily Brief",
+        "priority": "Priority flags",
+        "priorityDescription": "Flag messages as Urgent, Action needed, or Important using on-device keyword heuristics — not a full AI model.",
+        "priorityTitle": "Highlight likely-urgent mail",
+        "recap": "Inbox recap",
+        "recapDescription": "What arrived today, who needs a reply and what can wait. When you open it, the sender, subject and a short excerpt of today's Inbox mail are sent to Oxy and Kaana to write it; codes and encrypted mail are left out.",
+        "smartReply": "Smart Reply",
+        "suggestions": "One-tap suggestions",
+        "suggestionsDescription": "Three context-aware reply chips above the message, generated through Oxy and Kaana.",
+        "summary": "Conversation summary",
+        "summaryDescription": "Shows a Summarize button on conversations. A conversation is sent to Oxy and Kaana only when you press it.",
+        "summaryTitle": "Offer a summary",
+        "tip": "Priority flags run on-device from keyword heuristics. Daily Brief, Smart Reply and conversation summaries use bounded Oxy inference through Kaana; Ask Alia remains the separate agent."
+      },
+      "appearance": {
+        "accentColor": "Accent color",
+        "accentColorFailed": "Could not save your accent color.",
+        "dark": "Dark",
+        "light": "Light",
+        "system": "System",
+        "systemHint": "System follows your device's appearance setting.",
+        "theme": "Theme",
+        "useTheme": "Use {{theme}} theme"
+      },
+      "contacts": {
+        "addContact": "Add contact",
+        "adding": "Adding…",
+        "company": "Company (optional)",
+        "delete": "Delete {{name}}",
+        "deleteDescription": "\"{{name}}\" will be removed from your contacts.",
+        "deleteTitle": "Delete contact?",
+        "edit": "Edit {{name}}",
+        "editContact": "Edit contact",
+        "email": "Email",
+        "empty": "No contacts yet. Add your frequent recipients below for faster composing.",
+        "loadMore": "Load more contacts",
+        "name": "Name",
+        "noMatch": "No contacts match your search.",
+        "notes": "Notes (optional)",
+        "saveChanges": "Save changes",
+        "saving": "Saving…",
+        "search": "Search contacts",
+        "showing": "{{shown}} of {{total}} shown",
+        "star": "Star this contact",
+        "your": "Your contacts"
+      },
+      "inbox": {
+        "comfortable": "Comfortable",
+        "compact": "Compact",
+        "density": "Message density",
+        "densityHint": "Choose how tightly to pack message rows in the list.",
+        "display": "Display",
+        "markRead": "Mark as read on open",
+        "markReadDescription": "Messages are marked read as soon as you open them.",
+        "previews": "Show previews",
+        "previewsDescription": "A short snippet of the message body.",
+        "savedSearches": "Saved searches",
+        "savedSearchesEmpty": "No saved searches yet. Save one from the search screen.",
+        "sending": "Sending",
+        "shortcuts": "Keyboard shortcuts",
+        "shortcutsDescription": "See every shortcut you can use.",
+        "shortcutsOpen": "View",
+        "swipeA11y": "{{label}} swipe action: {{value}}, tap to change",
+        "swipeActions": "Swipe actions",
+        "swipeHint": "Tap a row to cycle through Archive · Delete · Mark read · Snooze · None.",
+        "swipeLeft": "Swipe left",
+        "swipeRight": "Swipe right",
+        "threads": "Group by thread",
+        "threadsDescription": "Show conversations as a single row.",
+        "undoSend": "Undo send",
+        "undoSendDescription": "How long you can call a message back after pressing Send.",
+        "undoSendSeconds": "{{count}} seconds"
+      },
+      "labels": {
+        "add": "Add label",
+        "builtIn": "Built-in",
+        "color": "Color",
+        "colorLabel": "Label color",
+        "colors": {
+          "blue": "Blue",
+          "brown": "Brown",
+          "cyan": "Cyan",
+          "gray": "Gray",
+          "green": "Green",
+          "orange": "Orange",
+          "pink": "Pink",
+          "purple": "Purple",
+          "red": "Red",
+          "yellow": "Yellow"
+        },
+        "create": "Create label",
+        "creating": "Creating…",
+        "delete": "Delete {{name}}",
+        "deleteDescription": "\"{{name}}\" will be removed from any messages it's applied to.",
+        "deleteTitle": "Delete label?",
+        "empty": "No labels yet. Create your first one below to organize messages.",
+        "labelName": "Label name",
+        "newName": "New label name",
+        "pick": "Pick {{color}}",
+        "rename": "Rename {{name}}",
+        "saveName": "Save label name",
+        "your": "Your labels"
+      },
+      "landing": {
+        "mail": "Mail",
+        "manageAccount": "Manage account for {{name}}",
+        "personal": "Personal",
+        "sections": {
+          "about": "About",
+          "aboutDescription": "Version, credits, and legal",
+          "account": "Account",
+          "accountDescription": "Profile, signature, recovery, and sign out",
+          "advanced": "Advanced",
+          "advancedDescription": "Filters, templates, and import",
+          "ai": "AI features",
+          "aiDescription": "Brief, Smart Reply, and categorization",
+          "appearance": "Appearance",
+          "appearanceDescription": "Theme and accent color",
+          "contacts": "Contacts",
+          "contactsDescription": "People you email, for faster composing",
+          "inbox": "Inbox",
+          "inboxDescription": "Density, reading, and swipe actions",
+          "labels": "Labels",
+          "labelsDescription": "Organize your inbox with custom labels",
+          "notifications": "Notifications",
+          "notificationsDescription": "Push and email alerts",
+          "privacy": "Privacy",
+          "privacyDescription": "Image proxy and tracker blocking",
+          "storage": "Storage",
+          "storageDescription": "Quota usage and attachment cache"
+        },
+        "signInDescription": "Sign in to sync your messages, labels, and preferences across devices.",
+        "system": "System",
+        "welcome": "Welcome to Inbosh"
+      },
+      "manageOxyAccount": "Manage Oxy account",
+      "notifications": {
+        "alerts": "Alerts",
+        "deviceNotice": "System-level notification permissions are managed in your device settings.",
+        "digest": "Daily email digest",
+        "digestDescription": "A summary of unread messages, once per day.",
+        "playSound": "Play sound",
+        "push": "Push notifications",
+        "pushDescription": "Get notified when new messages arrive.",
+        "sound": "Sound",
+        "soundDescription": "A short chime on new messages.",
+        "webNotice": "Push notifications are available in the Inbosh app for Android. While Inbosh is open in your browser, new mail appears here as it arrives."
+      },
+      "privacy": {
+        "alwaysOn": "Always on",
+        "images": "Remote images",
+        "info": "These protections apply to every message and are always on.",
+        "proxy": "Images load through Oxy",
+        "proxyDescription": "Images and fonts in your mail are fetched by Oxy's proxy, so senders never see your IP address or location.",
+        "trackers": "Known trackers blocked",
+        "trackersDescription": "Images from known tracking services are replaced with a blank image.",
+        "why": "What senders can still see",
+        "whyDescription": "Images load automatically, so a sender may still be able to tell that a message was opened — but not your IP address or location."
+      },
+      "storage": {
+        "free": "{{value}} free",
+        "local": "Local cache",
+        "localDescription": "The most recent 100 messages are cached on this device for fast offline access. Attachments are downloaded on demand and cleaned up automatically — there's nothing to manage manually today.",
+        "nearlyFull": "You're nearly out of space. New messages will start to bounce when the quota is full.",
+        "plan": "Plan",
+        "planPlus": "Inbox Plus",
+        "usage": "Mailbox usage",
+        "usedOf": "{{used}} of {{limit}}"
+      }
+    }
+  }
+}

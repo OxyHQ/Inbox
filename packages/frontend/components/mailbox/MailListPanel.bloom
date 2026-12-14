@@ -1,0 +1,274 @@
+// The mail list: the Expo app's `InboxList`, the list panel beside the conversation from `lg` and the whole screen below it. Its
+// toolbar names the folder and its counts, with Search, Refresh, Mark as read and Compose; under it the folder's conversations, a row
+// each (BloomUI's `MailRow`), the pinned ones first and the rest in date sections; the next page is read as the end comes near. While
+// the first page is read it draws Bloom's skeleton, never a spinner; a failure says so with Try again, and an empty folder says what
+// will be there.
+
+import EmailApi
+import Illustrations
+import Mail
+import MailList
+import MailReads
+import Mailboxes
+import OxyAccountSheet
+import Session
+import SettingsDialog
+import ShellKit
+
+/// The art's square in an empty state (`EmptyStateIllustration`'s 120).
+let EMPTY_ART = 120.0
+
+/// A folder's title in the toolbar (`mailboxTitle`): the folder's name, Starred, or the label's.
+func listTitle(_ source: MailListSource?, _ mailboxes: [Mailbox], _ labels: [MailLabel]) -> String {
+  guard let src = source else { return String(localized: "drawer.mailboxes.Inbox") }
+  switch src {
+  case .starred:
+    return String(localized: "drawer.starred")
+  case let .label(name):
+    for label in labels where label.name.lowercased() == name { return label.name }
+    return name
+  case let .mailbox(id):
+    for mailbox in mailboxes where mailbox.id == id { return folderName(mailbox) }
+    return String(localized: "drawer.mailboxes.Inbox")
+  }
+}
+
+/// A folder's name as the app says it: the catalog's word for a special one, else its own name.
+func folderName(_ mailbox: Mailbox) -> String {
+  let key = mailboxNameKey(mailbox)
+  let translated = String(localized: key)
+  return translated == key ? mailboxRawName(mailbox) : translated
+}
+
+/// The section heading of a date bucket, or Pinned.
+func bucketTitle(_ bucket: DateBucket?) -> String {
+  guard let b = bucket else { return String(localized: "inbox.sections.pinned") }
+  switch b {
+  case .today: return String(localized: "inbox.sections.today")
+  case .yesterday: return String(localized: "inbox.sections.yesterday")
+  case .thisWeek: return String(localized: "inbox.sections.thisWeek")
+  case .thisMonth: return String(localized: "inbox.sections.thisMonth")
+  case .earlier: return String(localized: "inbox.sections.earlier")
+  }
+}
+
+/// The empty folder's sentence (`descriptionsByFolder`).
+func emptyDescriptionKey(_ source: MailListSource, _ mailboxes: [Mailbox]) -> String {
+  switch source {
+  case .starred:
+    return "inbox.emptyByView.starred"
+  case .label(_):
+    return "inbox.emptyByView.label"
+  case let .mailbox(id):
+    for mailbox in mailboxes where mailbox.id == id {
+      let special = mailbox.specialUse ?? ""
+      if special == SPECIAL_INBOX { return "inbox.emptyByView.inbox" }
+      if special == SPECIAL_SENT { return "inbox.emptyByView.sent" }
+      if special == SPECIAL_DRAFTS { return "inbox.emptyByView.drafts" }
+      if special == SPECIAL_ARCHIVE { return "inbox.emptyByView.archive" }
+      if special == SPECIAL_SNOOZED { return "inbox.emptyByView.snoozed" }
+      if special == SPECIAL_SPAM { return "inbox.emptyByView.spam" }
+      if special == SPECIAL_TRASH { return "inbox.emptyByView.trash" }
+    }
+    return "inbox.emptyByView.folder"
+  }
+}
+
+/// The mail row's words.
+func rowStrings() -> MailRowStrings {
+  MailRowStrings(
+    draft: String(localized: "message.draftLabel"),
+    unread: String(localized: "message.unreadState"),
+    starred: String(localized: "drawer.starred"),
+    attachment: String(localized: "search.filters.hasAttachment"),
+    threadCount: { count in String(localized: "ui.message.conversationMessages", count: count) },
+    moreLabels: { count in "+\(count)" },
+  )
+}
+
+/// A conversation's row as the list draws it (`MessageRow`).
+func rowData(_ group: ThreadGroup, locale: String, now: Date) -> MailRowData {
+  let message = group.row
+  MailRowData(
+    sender: rowSender(
+      message,
+      draftTo: { names in String(localized: "message.draftTo", args: ["recipients": names]) },
+      draftLabel: String(localized: "message.draftLabel"),
+    ),
+    avatar: message.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" },
+    subject: message.subject.isEmpty ? String(localized: "message.detail.noSubject") : message.subject,
+    snippet: rowPreview(message),
+    time: rowTime(message.date, yesterday: String(localized: "inbox.sections.yesterday"), locale: locale, now: now),
+    unread: group.unread,
+    starred: message.flags.starred,
+    hasAttachment: !fileAttachments(message).isEmpty,
+    threadCount: group.threadCount,
+  )
+}
+
+/// The list panel: the folder the address names, once the folders are read.
+public struct MailListPanel: View {
+  private let session = Session.shared
+  @Query(key: mailboxesKey(), enabled: mailReadable())
+  private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
+  @Query(key: labelsKey(), enabled: mailReadable())
+  private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
+  @Environment(\.pathname) private var pathname
+
+  public var body: some View {
+    let source = listSource(pathname, mailboxes.value ?? [])
+    let title = session.signedIn ? listTitle(source, mailboxes.value ?? [], labels.value ?? []) : String(localized: "drawer.mailboxes.Inbox")
+    if !session.signedIn && !session.resolving {
+      MailListFrame(title: title, subtitle: none) {
+        EmptyState(String(localized: "auth.gate.title"))
+          .illustration(MailboxIllustration(size: EMPTY_ART))
+          .description(String(localized: "inbox.emptySignIn"))
+          .action(OxySignInButton(contained: true) { session.signIn() })
+      }
+    } else if mailboxes.isFailed {
+      MailListFrame(title: title, subtitle: none) {
+        EmptyState(String(localized: "inbox.loadErrorTitle"))
+          .illustration(UnavailableIllustration(size: EMPTY_ART))
+          .description(String(localized: "ui.message.loadErrorDescription"))
+          .action(Button(String.common(.retry)).onPress { Task { try? await mailboxes.refetch() } })
+      }
+    } else if let src = source {
+      MailListBody(source: src, title: title, mailboxes: mailboxes.value ?? []).id(sourceKey(src))
+    } else if mailboxes.value != none {
+      // The folders are read and none is the Inbox (`noInbox`).
+      MailListFrame(title: title, subtitle: none) {
+        EmptyState(String(localized: "inbox.emptyByView.noInbox"))
+          .illustration(UnavailableIllustration(size: EMPTY_ART))
+          .description(String(localized: "inbox.emptyByView.noInboxBody"))
+          .action(Button(String.common(.retry)).onPress { Task { try? await mailboxes.refetch() } })
+      }
+    } else {
+      MailListFrame(title: title, subtitle: none) { ListSkeleton(count: 8) }
+    }
+  }
+}
+
+/// The panel's toolbar over what it holds, for the states that are no list (signed out, a failure, the skeleton).
+struct MailListFrame: View {
+  let title: String
+  let subtitle: String?
+  let content: View
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .center, spacing: .none) { content }.frame(width: .full)
+    }
+    .topToolbar(MailListToolbar(title: title, subtitle: subtitle, actions: false))
+  }
+}
+
+/// The toolbar (`PageHeader`): the menu on a compact window, the folder's name and its counts, and the folder's actions.
+struct MailListToolbar: View {
+  let title: String
+  let subtitle: String?
+  let actions: Bool
+  var onRefresh: () -> Void = {}
+  var onMarkRead: () -> Void = {}
+  private let menu = MenuState.shared
+
+  var body: some View {
+    TopToolbar(title)
+      .subtitle(subtitle ?? "")
+      .toolbarLeading(
+        Button(Icon(.menuLine)).style(.plain).label(String(localized: "search.openMenu")).onPress { menu.show() }.hidden().when(.lg) { v in v.hidden() },
+      )
+      .toolbar(
+        HStack(alignment: .center, spacing: .xs) {
+          if actions {
+            Button(Icon(.search)).style(.plain).label(String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()])).onPress { push(href: "/search") }
+            Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).onPress { onRefresh() }
+            Button(Icon(.mailCheck)).style(.plain).label(String(localized: "message.actions.markRead")).onPress { onMarkRead() }
+            Button(Icon(.edit)).style(.plain).label(String(localized: "inbox.composeFabLabel")).onPress { push(href: "/compose") }
+          }
+        },
+      )
+      .inPage()
+  }
+}
+
+/// One folder's conversations, read a page at a time.
+struct MailListBody: View {
+  let source: MailListSource
+  let title: String
+  let mailboxes: [Mailbox]
+  @PagedQuery(key: mailKey(["messages", sourceKey(source)]), initialPage: "", nextPage: { last, _ in last.pagination.hasMore ? last.pagination.nextCursor : none }, enabled: mailReadable())
+  private var pages: MessagePage = { cursor, signal in try await mailApi().listMessages(sourceQuery(source, cursor: cursor.isEmpty ? none : cursor), cancellation: signal) }
+  @Environment(\.pathname) private var pathname
+
+  /// The conversation open beside the list (`/conversation/<id>`).
+  func openId() -> String? {
+    let parts = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }
+    if parts.count >= 2 && parts[0] == "conversation" { return parts[1] }
+    return none
+  }
+
+  func open(_ group: ThreadGroup) {
+    let message = group.row
+    if message.flags.draft {
+      push(href: "/compose?draft=\(percentEncoded(message.id))")
+    } else {
+      push(href: "/conversation/\(percentEncoded(message.id))")
+    }
+  }
+
+  func subtitle() -> String? {
+    guard case let .mailbox(id) = source else { return none }
+    for mailbox in mailboxes where mailbox.id == id {
+      return String(localized: "inbox.summary", args: ["total": "\(mailbox.totalMessages)", "unread": "\(mailbox.unseenMessages)"])
+    }
+    return none
+  }
+
+  func line(_ line: MailListLine, _ active: String?) -> View {
+    switch line {
+    case let .heading(bucket, _):
+      Text(bucketTitle(bucket)).font(.caption1).weight(.semibold).foregroundStyle(.secondaryText).padding(.horizontal, .md).padding(.top, .md).padding(.bottom, .xs)
+    case let .row(group):
+      MailRow(
+        data: rowData(group, locale: "", now: Date.now),
+        strings: rowStrings(),
+        active: active == group.row.id,
+        onPress: { open(group) },
+      )
+    }
+  }
+
+  func empty() -> View {
+    if pages.isLoading {
+      ListSkeleton(count: 8)
+    } else if pages.isFailed {
+      EmptyState(String(localized: "inbox.loadErrorTitle"))
+        .illustration(UnavailableIllustration(size: EMPTY_ART))
+        .description(String(localized: "ui.message.loadErrorDescription"))
+        .action(Button(String.common(.retry)).onPress { Task { try? await pages.refetch() } })
+    } else {
+      EmptyState(String(localized: "inbox.emptyByView.title", args: ["mailbox": title]))
+        .illustration(MailboxIllustration(size: EMPTY_ART))
+        .description(String(localized: emptyDescriptionKey(source, mailboxes)))
+    }
+  }
+
+  var body: some View {
+    let groups = groupThreads(uniqueMessages(pages.pages))
+    let lines = mailListLines(groups, now: Date.now)
+    let active = openId()
+    VirtualList(lines, { entry in line(entry.item, active) })
+      .itemKey { line, _ in line.id }
+      .emptyState(empty())
+      .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
+      .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
+      .topToolbar(
+        MailListToolbar(
+          title: title,
+          subtitle: subtitle(),
+          actions: true,
+          onRefresh: { Task { try? await pages.refetch() } },
+        ),
+      )
+  }
+}

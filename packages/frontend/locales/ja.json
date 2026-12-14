@@ -1,0 +1,1201 @@
+{
+  "ai": {
+    "draftDialog": {
+      "description": "伝えたい内容を入力すると、AI が下書きを作成します。",
+      "label": "下書きの指示",
+      "placeholder": "例: 会議を丁寧に断り、代わりに来週を提案する",
+      "preview": "AI 下書きのプレビュー",
+      "title": "AI で下書き"
+    },
+    "subjectSuggestion": {
+      "apply": "件名を適用",
+      "dismiss": "閉じる",
+      "title": "件名の候補"
+    },
+    "toast": {
+      "applied": "AI で書き直しました。",
+      "failed": "AI は今これを実行できませんでした。テキストは変更されていません。",
+      "keptYourEdits": "入力が続いたため、テキストはそのままにしました。",
+      "subjectBlurBeforeApply": "件名欄を閉じてから、もう一度「件名を適用」を押してください。",
+      "subjectSuggestionStale": "下書きが変更されました。件名の候補をもう一度リクエストしてください。"
+    },
+    "toneMenu": {
+      "title": "トーンを変更…"
+    },
+    "tones": {
+      "casual": "カジュアル",
+      "formal": "フォーマル",
+      "friendly": "フレンドリー",
+      "professional": "プロフェッショナル"
+    },
+    "toolbar": {
+      "draft": "下書き",
+      "longer": "長く",
+      "polish": "推敲",
+      "shorter": "短く",
+      "suggestSubject": "件名を提案",
+      "tone": "トーン"
+    }
+  },
+  "app": {
+    "name": "Inbosh",
+    "title": "Oxy Inbosh",
+    "titleSuffix": "· Oxy"
+  },
+  "attachment": {
+    "previewAlt": "添付ファイルのプレビュー",
+    "sizeBytes": "{{value}} B",
+    "sizeKb": "{{value}} KB",
+    "sizeMb": "{{value}} MB"
+  },
+  "auth": {
+    "gate": {
+      "footer": "サインインすると、利用規約に同意し、プライバシーポリシーを承認したことになります。",
+      "subtitle": "Oxy アカウントでサインインして受信トレイを開きましょう。Alia が大事なことを要約し、メールはすべてのデバイスで同期されます。",
+      "title": "メールを、もっと穏やかに。"
+    }
+  },
+  "bundles": {
+    "rowCollapsed_one": "{{name}}、メッセージ {{count}} 件、折りたたみ",
+    "rowCollapsed_other": "{{name}}、メッセージ {{count}} 件、折りたたみ",
+    "rowExpanded_one": "{{name}}、メッセージ {{count}} 件、展開",
+    "rowExpanded_other": "{{name}}、メッセージ {{count}} 件、展開"
+  },
+  "cards": {
+    "bill": {
+      "account": "アカウント",
+      "due": "期限 {{date}}",
+      "header": "請求",
+      "overdue": "期限切れ · {{date}}",
+      "summary": "請求の詳細"
+    },
+    "event": {
+      "addToCalendar": "カレンダーに追加",
+      "addToCalendarDialog": "カレンダーに追加",
+      "defaultTitle": "イベント",
+      "exportUnavailable": "これらの日付ではカレンダーに書き出せません。",
+      "googleCalendar": "Google カレンダー",
+      "header": "イベント",
+      "organizer": "主催者: {{name}}",
+      "summary": "イベントの詳細"
+    },
+    "package": {
+      "estimated": "予定 {{date}}",
+      "header": "荷物",
+      "summary": "荷物の詳細",
+      "tracking": "追跡"
+    },
+    "purchase": {
+      "header": "購入",
+      "moreItems": "+{{count}} 件",
+      "order": "注文番号",
+      "summary": "購入の詳細"
+    },
+    "trip": {
+      "confirmation": "確認",
+      "header": "旅行",
+      "summary": "旅行の詳細"
+    }
+  },
+  "common": {
+    "and": "および",
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "confirm": "確認",
+    "continue": "続ける",
+    "delete": "削除",
+    "discard": "破棄",
+    "done": "完了",
+    "edit": "編集",
+    "error": "エラー",
+    "less": "折りたたむ",
+    "loading": "読み込み中…",
+    "more": "もっと見る",
+    "next": "次へ",
+    "no": "いいえ",
+    "notSaved": "未保存",
+    "of": "/",
+    "ok": "OK",
+    "open": "開く",
+    "or": "または",
+    "remove": "削除",
+    "retry": "再試行",
+    "save": "保存",
+    "saved": "保存済み",
+    "saving": "保存中…",
+    "search": "検索",
+    "sending": "送信中…",
+    "submit": "送信",
+    "success": "完了",
+    "undo": "元に戻す",
+    "yes": "はい"
+  },
+  "compose": {
+    "actions": {
+      "discard": "破棄",
+      "discardDraft": "下書きを破棄",
+      "moreSendOptions": "その他の送信オプション",
+      "saveDraft": "下書きを保存",
+      "scheduleSend": "送信予約",
+      "send": "送信",
+      "sendNow": "今すぐ送信",
+      "sendOptions": "送信オプション"
+    },
+    "alreadySent": {
+      "closedScheduled": "この作成内容は既に {{time}} に送信予約済みです。",
+      "closedSent": "この作成内容は既に送信済みです。",
+      "keepEditing": "編集を続ける",
+      "openDraft": "下書きを開く",
+      "prompt": "新しいメッセージとして送信しますか?",
+      "sendAsNew": "新規として送信",
+      "versionCancelled": "このメッセージの別のバージョンはキャンセルされました。",
+      "versionFailed": "このメッセージの別のバージョンは送信に失敗しました。開いて再試行してください。",
+      "versionScheduled": "このメッセージの別のバージョンが既に {{time}} に送信予約されています。",
+      "versionSent": "このメッセージの別のバージョンが既に送信されています。",
+      "view": "表示"
+    },
+    "discardDraftPrompt": {
+      "description": "下書きは削除されます。この操作は元に戻せません。",
+      "title": "この下書きを破棄しますか？"
+    },
+    "draftGone": "この下書きはすでに送信または削除されています。",
+    "draftLoadError": "この下書きを読み込めませんでした。",
+    "dropZone": "ファイルをドロップして添付",
+    "fields": {
+      "bcc": "Bcc",
+      "cc": "Cc",
+      "from": "差出人",
+      "to": "宛先"
+    },
+    "headTitleCompose": "作成 · Inbosh · Oxy",
+    "headTitleWithSubject": "{{subject}} · 作成 · Oxy",
+    "placeholders": {
+      "body": "メールを作成",
+      "subject": "件名",
+      "to": "宛先"
+    },
+    "replyParentError": "返信先のメッセージを読み込めませんでした。会話が分断されるため、この返信はまだ送信できません。",
+    "saveDraftPrompt": {
+      "description": "このメッセージを下書きとして保存しますか?",
+      "title": "下書きを保存しますか?"
+    },
+    "titleCompose": "作成",
+    "titleDraft": "下書き",
+    "titleForward": "転送",
+    "titleReply": "返信",
+    "toast": {
+      "addRecipient": "宛先を 1 件以上追加してください。",
+      "draftConflict": "この下書きは別のデバイスで変更、送信、または削除されました。あなたの内容は新しい下書きとして保存されます。",
+      "draftGoneConflict": "この下書きは別のデバイスで送信または削除されました。あなたの内容は新しい下書きとして保存されます。",
+      "draftSaved": "下書きを保存しました。",
+      "invalidEmail": "有効なメールアドレスを入力してください。",
+      "scheduleFailed": "送信予約に失敗しました。もう一度お試しください。",
+      "scheduled": "{{time}} に送信予約しました",
+      "sendFailed": "メールを送信できませんでした。もう一度お試しください。",
+      "signatureFailed": "署名を読み込めませんでした。",
+      "uploadFailed": "添付ファイルをアップロードできませんでした。"
+    }
+  },
+  "contacts": {
+    "addContact": "連絡先を追加",
+    "autoCollected": "自動収集",
+    "cancel": "キャンセル",
+    "delete": {
+      "cta": "削除",
+      "description": "この操作は取り消せません。",
+      "title": "この連絡先を削除しますか?"
+    },
+    "edit": {
+      "cancel": "キャンセル"
+    },
+    "empty": {
+      "noMatch": "検索に一致する連絡先がありません。",
+      "none": "まだ連絡先がありません。"
+    },
+    "form": {
+      "company": "会社",
+      "discard": "破棄",
+      "email": "メール *",
+      "name": "名前 *",
+      "notes": "メモ",
+      "sessionChanged": "セッションが変更されたか、準備ができていません。フォームを破棄する前にテキストをコピーしてください。"
+    },
+    "save": "保存",
+    "saveContact": "連絡先を保存",
+    "searchPlaceholder": "連絡先を検索…",
+    "starredFilter": "スター付き",
+    "toast": {
+      "created": "連絡先を作成しました。",
+      "deleted": "連絡先を削除しました。",
+      "nameEmailRequired": "名前とメールアドレスは必須です。",
+      "selectionExpired": "セッションが変更されました。連絡先をもう一度選択してください。",
+      "sessionUnavailable": "アカウントで連絡先を変更する準備ができていません。しばらくしてからもう一度お試しください。",
+      "updated": "連絡先を更新しました。"
+    }
+  },
+  "delivery": {
+    "bannerFailedDetail": "送信済みを開いて理由を確認し、再試行または編集してください。",
+    "bannerFailed_one": "{{count}} 件のメッセージを送信できませんでした",
+    "bannerFailed_other": "{{count}} 件のメッセージを送信できませんでした",
+    "bannerSendingDetail": "自動的に送信されます。送信済みで確認できます。",
+    "bannerSending_one": "{{count}} 件のメッセージが送信待ちです",
+    "bannerSending_other": "{{count}} 件のメッセージが送信待ちです",
+    "editAsNew": "新規として編集",
+    "editAsNewError": "このメッセージを新規として開けませんでした。",
+    "failed": "未配信",
+    "failedToast": "未配信: {{subject}}",
+    "nextAttempt": "次の試行: {{time}}",
+    "reason": {
+      "bounced": "送信後に受信者のメールサーバーが受け取りを拒否しました。編集して送り直してください。",
+      "cancelled": "送信はキャンセルされました。",
+      "rejected": "メールサーバーがこのメッセージを拒否しました。",
+      "relay_auth": "メールサーバーが Oxy のサインインを拒否しました。管理者が修正するまで送信できません。",
+      "relay_unavailable": "メールサーバーが応答しませんでした。Oxy が自動で再試行を続けます。",
+      "relay_unconfigured": "このサーバーでは送信が設定されていません。管理者が修正するまで送信できません。",
+      "retries_exhausted": "何度試してもメールサーバーが応答しませんでした。"
+    },
+    "retry": "再試行",
+    "retryError": "このメッセージを再試行できませんでした。",
+    "retryStarted": "もう一度送信しています。",
+    "retrying": "再試行中（{{count}}）",
+    "sending": "送信中…",
+    "view": "表示"
+  },
+  "drawer": {
+    "accountSwitcher": "アカウント切り替え",
+    "addAnotherAccount": "別のアカウントを追加",
+    "collapseSidebar": "サイドバーを折りたたむ",
+    "expandSidebar": "サイドバーを展開",
+    "labels": "ラベル",
+    "less": "折りたたむ",
+    "mailboxA11y": "{{name}}、未読 {{count}} 件",
+    "mailboxes": {
+      "Archive": "アーカイブ",
+      "Drafts": "下書き",
+      "Inbox": "受信箱",
+      "Sent": "送信済み",
+      "Snoozed": "スヌーズ中",
+      "Spam": "迷惑メール",
+      "Starred": "スター付き",
+      "Trash": "ゴミ箱"
+    },
+    "more": "もっと見る",
+    "notSignedIn": "サインインしていません",
+    "signOut": "サインアウト",
+    "signedOut": {
+      "subtitle": "メールボックス、ラベルにアクセスし、新しいメッセージを作成できます。",
+      "title": "メールを管理するにはサインインしてください"
+    },
+    "snoozed": "スヌーズ中",
+    "starred": "スター付き",
+    "subscriptions": "購読",
+    "switchAccount": "アカウントを切り替える ({{name}} としてサインイン中)",
+    "switchingAccount": "アカウントを切り替え中…"
+  },
+  "editor": {
+    "bold": "太字",
+    "bulletList": "箇条書き",
+    "clearFormatting": "書式をクリア",
+    "formatting": "テキストの書式",
+    "insertLink": "リンクを挿入",
+    "italic": "斜体",
+    "numberedList": "番号付きリスト",
+    "strikethrough": "取り消し線",
+    "underline": "下線",
+    "url": "URL"
+  },
+  "empty": {
+    "contactsDescription": "下のフォームから、よく使う宛先を追加できます。",
+    "contactsNoMatchDescription": "別の名前やメールアドレスを試してください。",
+    "contactsTitle": "連絡先はまだありません",
+    "errorDescription": "Inboshのこの部分を表示できませんでした。再試行するか、別のフォルダーを開いてください。",
+    "errorTitle": "問題が発生しました",
+    "filtersDescription": "下でルールを作成すると、受信メールを自動的に整理できます。",
+    "filtersTitle": "フィルターはまだありません",
+    "labelsDescription": "設定でラベルを作成してメールを整理できます。",
+    "labelsTitle": "ラベルはまだありません",
+    "noResultsDescription": "別の言葉を試すか、フィルターを変更してください。",
+    "nothingHere": "何もありません",
+    "searchDescription": "差出人、件名、日付、覚えている言葉でメールを検索できます。",
+    "searchErrorDescription": "検索結果を読み込めませんでした。接続を確認して、もう一度お試しください。",
+    "selectConversation": "スレッドを選択してください",
+    "selectConversationDescription": "一覧から会話を選んで、メッセージを読んだり返信したりできます。",
+    "templatesDescription": "よく書くメールをテンプレートとして保存すると、作成時に再利用できます。",
+    "templatesTitle": "テンプレートはまだありません",
+    "unreadableDescription": "メールをもう一度読み込むか、元のメールを開いて内容を確認してください。"
+  },
+  "followUpReminder": {
+    "deadline": {
+      "dueInDays": "あと {{days}} 日",
+      "dueToday": "今日が期限",
+      "dueTomorrow": "明日が期限",
+      "overdueDays": "{{days}} 日遅れ",
+      "overdueOneDay": "1 日遅れ"
+    },
+    "description": "{{recipient}} に「{{text}}」と伝えました",
+    "done": "完了",
+    "fallbackName": "誰か",
+    "pastDue": "期限を過ぎた約束",
+    "upcoming": "まもなくの約束",
+    "view": "表示"
+  },
+  "home": {
+    "brief": {
+      "empty": "まだ要約するメールがありません。",
+      "failed": "今日のブリーフを作成できませんでした。",
+      "nothingNew": "今日は新着がありません。",
+      "sections": {
+        "earlier": "未読のまま",
+        "needsYou": "対応が必要",
+        "today": "今日"
+      },
+      "sessionUnavailable": "アカウントの準備ができていません。ブリーフの操作は利用できません。",
+      "tapRetry": "タップして再試行",
+      "unavailable": "現在ブリーフを生成できません。",
+      "writing": "ブリーフを作成しています…"
+    },
+    "days": {
+      "fri": "金",
+      "mon": "月",
+      "sat": "土",
+      "sun": "日",
+      "thu": "木",
+      "tue": "火",
+      "wed": "水"
+    },
+    "feedEmpty": {
+      "subtitle": "受信箱に新しいものはありません。",
+      "title": "すべて処理済み"
+    },
+    "followUp": "フォローアップ",
+    "followUpA11y_one": "フォローアップ、メール {{count}} 件",
+    "followUpA11y_other": "フォローアップ、メール {{count}} 件",
+    "greeting": {
+      "afternoon": "こんにちは",
+      "evening": "こんばんは",
+      "morning": "おはようございます",
+      "withName": "{{greeting}}、{{name}} さん"
+    },
+    "inboxSection": "受信箱",
+    "jumpToToday": "今日へ移動",
+    "needsResponse": "要返信",
+    "needsResponseA11y_one": "要返信、メール {{count}} 件",
+    "needsResponseA11y_other": "要返信、メール {{count}} 件",
+    "nextWeek": "次の週",
+    "openMenu": "メニューを開く",
+    "previousWeek": "前の週",
+    "regenerateBrief": "ブリーフを再生成",
+    "signedOut": {
+      "subtitle": "サインインすると、今日のブリーフ、返信が必要なメール、フォローアップを表示できます。"
+    },
+    "stats": {
+      "attachments": "{{count}}",
+      "starred": "スター {{count}} 件",
+      "unread": "未読 {{count}} 件"
+    },
+    "triage": {
+      "followUpDescription": "送信したまま返信のないメール。",
+      "needsResponseDescription": "返信や対応を求める未読メール。",
+      "reasons": {
+        "awaitingReply": "まだ返信がありません",
+        "question": "質問があります",
+        "request": "対応を求めています",
+        "waiting": "返信を待っています"
+      }
+    }
+  },
+  "importance": {
+    "action": "対応が必要",
+    "fyi": "参考",
+    "important": "重要",
+    "urgent": "緊急"
+  },
+  "inbox": {
+    "aliaClientContext": "User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.",
+    "aliaSuggestions": {
+      "todaysSummary": {
+        "prompt": "今日のメールを要約してください"
+      },
+      "unread": {
+        "prompt": "注意が必要なメールはどれですか?"
+      },
+      "withAttachments": {
+        "prompt": "添付ファイルのあるメールを探して"
+      }
+    },
+    "askAlia": "Alia に質問",
+    "askAliaHint": "AI アシスタント Alia を開き、受信箱について質問できます",
+    "bundled": "まとめ表示",
+    "composeFab": "新しいメールを作成",
+    "composeFabLabel": "作成",
+    "deleteForeverDialog": {
+      "description": "選択したメッセージを完全に削除します。元に戻せません。"
+    },
+    "emptyAllCaught": "すべて確認済みです。",
+    "emptyByView": {
+      "archive": "アーカイブしたメッセージは、移動または削除するまでここに残ります。",
+      "drafts": "メッセージを書き始めて下書きに保存すると、後で続きを書けます。",
+      "folder": "メッセージをこのフォルダに移動して整理できます。",
+      "inbox": "新着メールは届き次第ここに表示されます。",
+      "label": "まとめたいメッセージにこのラベルを付けてください。",
+      "noInbox": "受信トレイを利用できません",
+      "noInboxBody": "更新して受信トレイが利用可能か確認してください。",
+      "sent": "送信したメッセージはここに表示されます。",
+      "snoozed": "スヌーズしたメッセージは、通知時刻までここに残ります。",
+      "spam": "迷惑メールに指定したメッセージはここに表示されます。",
+      "starred": "スターを付けたメッセージはここからすぐに見つけられます。",
+      "subscriptionsFailed": "購読情報を読み込めませんでした",
+      "title": "{{mailbox}}にメッセージはありません",
+      "trash": "削除したメッセージはここに表示されます。"
+    },
+    "emptyDialog": {
+      "confirm": "完全に削除",
+      "description": "このフォルダ内のすべてのメッセージを完全に削除します。元に戻せません。"
+    },
+    "emptySignIn": "メールを表示するにはサインインしてください。",
+    "emptySpam": "迷惑メールを空にする",
+    "emptyTitle": "何もありません",
+    "emptyTrash": "ゴミ箱を空にする",
+    "flat": "リスト",
+    "loadErrorTitle": "メールを読み込めませんでした",
+    "pagination": "{{from}}–{{to}} / {{total}}",
+    "refresh": "更新",
+    "remind": "リマインド",
+    "resizePanes": "パネルのサイズを変更",
+    "searchInMailbox": "{{mailbox}} を検索",
+    "sections": {
+      "earlier": "以前",
+      "pinned": "ピン留め",
+      "reminders": "リマインダー",
+      "thisMonth": "今月",
+      "thisWeek": "今週",
+      "today": "今日",
+      "yesterday": "昨日"
+    },
+    "starredTitle": "スター付き",
+    "summary": "{{total}}件のメッセージ、未読{{unread}}件",
+    "title": "受信箱",
+    "toast": {
+      "archiveUnavailable": "アーカイブフォルダが利用できません。",
+      "newEmail": "{{sender}}から新着メール",
+      "newVersionAvailable": "新しいバージョンが利用可能です — 更新してください。",
+      "trashUnavailable": "ゴミ箱フォルダが利用できません。"
+    },
+    "unreadable": {
+      "open": "開く",
+      "openRaw": "元のメッセージを開く",
+      "retry": "再試行",
+      "section": "表示できません",
+      "title": "このメッセージを表示できませんでした"
+    }
+  },
+  "inlineReply": {
+    "addRecipients": "宛先を追加",
+    "bcc": "Bcc:",
+    "cc": "Cc:",
+    "ccBccToggle": "Cc/Bcc",
+    "forwardHeader": "\n\n---------- 転送メッセージ ----------\n差出人: {{from}}\n日付: {{date}}\n件名: {{subject}}\n宛先: {{to}}\n\n",
+    "forwardTo": "転送先:",
+    "placeholder": "返信を入力…",
+    "quotedPrefix": "{{date}}、{{author}} は次のように書きました:",
+    "replyAllTo": "全員に返信:",
+    "replyTo": "返信先:",
+    "send": "送信"
+  },
+  "label": {
+    "notFound": "ラベルが見つかりません"
+  },
+  "landing": {
+    "ai": "Inbosh は、毎日のまとめの作成、長いスレッドの要約、返信の提案、下書きの手伝い、自然な言葉での質問による検索ができます。受信トレイについて Alia に質問することもできます。これらの機能は、回答を作成するためにメールの内容を Oxy に送信します。",
+    "aiTitle": "受信トレイを支える AI",
+    "intro": "Inbosh by Oxy は、ウェブと Android で使えるメールクライアントです。Oxy アカウントでサインインして、メールの閲覧・作成・整理や、あらゆるメールアドレスとのやり取りができます。",
+    "organize": "フォルダとラベルでの分類、よく使う検索の保存、メールのスヌーズ、リマインダー、テンプレートの再利用、送信予約、メーリングリストの購読状況の一括確認ができます。",
+    "organizeTitle": "メールを整理する"
+  },
+  "message": {
+    "actions": {
+      "archive": "アーカイブ",
+      "delete": "削除",
+      "downloadEml": ".eml をダウンロード",
+      "editDraft": "下書きを編集",
+      "forward": "転送",
+      "label": "ラベル",
+      "markRead": "既読にする",
+      "markUnread": "未読にする",
+      "messageActions": "メッセージ操作",
+      "more": "その他の操作",
+      "moreInline": "その他",
+      "moveToInbox": "受信トレイに移動",
+      "notSpam": "迷惑メールではない",
+      "pin": "メッセージをピン留め",
+      "print": "印刷",
+      "reply": "返信",
+      "replyAll": "全員に返信",
+      "reportSpam": "迷惑メールとして報告",
+      "restore": "元に戻す",
+      "snooze": "スヌーズ",
+      "star": "スターを付ける",
+      "unpin": "ピン留めを解除",
+      "unstar": "スターを外す"
+    },
+    "detail": {
+      "ccRecipients": "、cc: {{recipients}}",
+      "emailContent": "メールの内容",
+      "emptyMessage": "(本文なし)",
+      "messagesInConversation_one": "このスレッドのメッセージ {{count}} 件",
+      "messagesInConversation_other": "このスレッドのメッセージ {{count}} 件",
+      "noSubject": "(件名なし)",
+      "openAudio": "音声を開く",
+      "openVideo": "動画を開く",
+      "toRecipients": "宛先: {{recipients}}"
+    },
+    "draftLabel": "下書き",
+    "draftTo": "{{recipients}} 宛ての下書き",
+    "labelPicker": {
+      "empty": "ラベルはまだありません",
+      "title": "ラベル"
+    },
+    "print": {
+      "cc": "Cc:",
+      "date": "日付:",
+      "from": "差出人:",
+      "to": "宛先:"
+    },
+    "toast": {
+      "attachmentFailed": "添付ファイルをダウンロードできませんでした。",
+      "attachmentSessionUnavailable": "アカウントの準備ができていないため、添付ファイルを開けません。しばらくしてからもう一度お試しください。",
+      "downloadFailed": "メールをダウンロードできませんでした。",
+      "fileSystemUnavailable": "このデバイスではファイルシステムを利用できません。",
+      "printFailed": "メールを印刷できませんでした。",
+      "saveEmailDialog": "メールを保存",
+      "sharingUnavailable": "このデバイスでは共有できません。",
+      "spamUnavailable": "移動先の迷惑メールフォルダがありません。"
+    },
+    "unreadState": "未読"
+  },
+  "notFound": {
+    "back": "受信箱に戻る",
+    "title": "そのスレッドが見つかりません。移動、アーカイブ、または削除された可能性があります。"
+  },
+  "notifications": {
+    "push": {
+      "channel": {
+        "description": "新着メールの通知",
+        "name": "メール"
+      }
+    }
+  },
+  "reminder": {
+    "create": {
+      "placeholder": "何を思い出させますか?",
+      "presets": {
+        "laterToday": "今日のあと",
+        "nextWeek": "来週",
+        "thisWeekend": "今週末",
+        "tomorrowMorning": "明日の朝"
+      },
+      "submit": "リマインダーを作成",
+      "title": "リマインダーを作成",
+      "whenLabel": "いつ?"
+    },
+    "time": {
+      "onDate": "{{date}}、{{time}}",
+      "overdue": "期限切れ · {{date}}、{{time}}",
+      "today": "今日、{{time}}",
+      "tomorrow": "明日、{{time}}"
+    }
+  },
+  "schedule": {
+    "options": {
+      "laterToday": "今日のあと",
+      "mondayMorning": "月曜の朝",
+      "tomorrowAfternoon": "明日の午後",
+      "tomorrowMorning": "明日の朝"
+    },
+    "title": "送信予約"
+  },
+  "search": {
+    "clear": "検索をクリア",
+    "empty": {
+      "idle": "メールを検索しましょう",
+      "noResults": "結果が見つかりません"
+    },
+    "filters": {
+      "from": "差出人",
+      "fromValue": "差出人: {{value}}",
+      "hasAttachment": "添付ファイルあり"
+    },
+    "goBack": "戻る",
+    "nl": {
+      "afterValue": "{{value}} より後",
+      "aiUnavailable": "AI による絞り込みを利用できません。テキスト検索の結果を表示しています。",
+      "allEmails": "すべてのメール",
+      "beforeValue": "{{value}} より前",
+      "fromValue": "{{value}} から",
+      "inMailbox": "{{value}} 内",
+      "labelValue": "ラベル: {{value}}",
+      "read": "既読",
+      "searching": "検索中: {{filters}}",
+      "searchingFor": "「{{value}}」を検索中",
+      "starred": "スター付き",
+      "subjectContains": "件名に「{{value}}」を含む",
+      "toValue": "{{value}} 宛",
+      "understanding": "検索を解析しています…",
+      "unread": "未読",
+      "usingOperators": "検索演算子を使用",
+      "withAttachments": "添付付き"
+    },
+    "openMenu": "メニューを開く",
+    "placeholder": "メールを検索",
+    "results_one": "{{count}} 件の結果",
+    "results_other": "{{count}} 件の結果",
+    "saved": {
+      "deleteFailed": "保存した検索を削除できませんでした。",
+      "loadFailed": "保存した検索を読み込めませんでした。",
+      "offlineCached": "接続を待っています。保存した検索は最新でない可能性があります。",
+      "offlineEmpty": "保存した検索を読み込むため、接続を待っています。",
+      "refreshFailed": "保存した検索を更新できませんでした。最後に取得した一覧を表示しています。",
+      "retryPaused": "保存した検索の再読み込みを待っています。",
+      "saveFailed": "検索を保存できませんでした。"
+    },
+    "ui": {
+      "anyMailbox": "すべてのメールボックス",
+      "anyReadState": "既読と未読",
+      "clearFilters": "フィルターをクリア",
+      "dateRange": "日付範囲",
+      "deleteSaved": "保存した検索「{{name}}」を削除",
+      "filterDraftUnavailable": "アカウントまたはセッションの状態が変わりました。このフィルターの下書きを閉じて、やり直してください。",
+      "filtersDescription": "相手、日付、メッセージの詳細で検索を絞り込めます。",
+      "filtersTitle": "検索フィルター",
+      "invalidDate": "日付が無効です。検索するには日付を修正するか、日付フィルターを削除してください。",
+      "mailbox": "メールボックス",
+      "mailboxUnavailable": "利用可能な一覧にフォルダーが見つかりません。名前を確認するか、フォルダーフィルターを削除してください。",
+      "mailboxesFailed": "フォルダーを読み込めませんでした。接続を確認するか、フォルダーフィルターを削除してください。",
+      "mailboxesLoading": "フォルダーを読み込み中…",
+      "mailboxesNotReady": "フォルダーの準備ができていません。待つか、フォルダーフィルターを削除してください。",
+      "mailboxesOffline": "フォルダーの読み込みに必要な接続を待っています。",
+      "read": "既読",
+      "readState": "既読状態",
+      "recentSearches": "最近の検索",
+      "runSaved": "保存した検索「{{name}}」を実行",
+      "saveSearch": "検索を保存",
+      "saveSearchDescription": "検索に名前を付けると、同じフィルターで再実行できます。",
+      "savedDraftUnavailable": "アカウントまたはセッションが変更されました。保存する検索の下書きを閉じて、もう一度始めてください。",
+      "savedSearches": "保存した検索",
+      "searchName": "検索名",
+      "unread": "未読"
+    }
+  },
+  "selection": {
+    "allInFolderSelected": "このフォルダ内の {{count}} 件すべてを選択しました。",
+    "archive": "アーカイブ",
+    "clearFolder": "選択を解除",
+    "count": "選択中: {{count}}",
+    "delete": "削除",
+    "deleteForever": "完全に削除",
+    "loadedSelected": "このページのメッセージを選択しました。",
+    "markRead": "既読にする",
+    "select": "メッセージを選択",
+    "selectFolder": "このフォルダの {{count}} 件すべてを選択",
+    "star": "スター"
+  },
+  "sentiment": {
+    "formal": "フォーマル",
+    "frustrated": "要注意",
+    "positive": "ポジティブ",
+    "request": "対応を依頼",
+    "urgent": "緊急"
+  },
+  "settings": {
+    "head": "設定 · Inbosh · Oxy",
+    "title": "設定"
+  },
+  "shortcuts": {
+    "actions": {
+      "archive": "アーカイブ",
+      "compose": "作成",
+      "delete": "削除",
+      "forward": "転送",
+      "help": "このヘルプ",
+      "markUnread": "未読にする",
+      "nextMessage": "次のメッセージ",
+      "previousMessage": "前のメッセージ",
+      "reply": "返信",
+      "replyAll": "全員に返信",
+      "search": "検索",
+      "starUnstar": "スター / 解除"
+    },
+    "close": "閉じる",
+    "title": "キーボードショートカット"
+  },
+  "smartReply": {
+    "empty": "利用できるクイック返信はありません。",
+    "failed": "クイック返信を生成できませんでした。",
+    "generate": "AI でクイック返信を生成",
+    "generating": "クイック返信を生成中",
+    "notice": "Oxy は、限定されたメールの内容を Kaana に送信する前に、機密情報が含まれていないかを確認します。",
+    "offline": "オフラインのようです。接続してから再試行してください。",
+    "quickReplies": "クイック返信",
+    "unavailable": "アカウントの準備ができるとクイック返信を利用できます。",
+    "waiting": "再開を待っています。"
+  },
+  "snooze": {
+    "options": {
+      "laterToday": "今日のあと",
+      "nextWeek": "来週",
+      "thisWeekend": "今週末",
+      "tomorrow": "明日"
+    },
+    "time": {
+      "onDate": "{{date}}、{{time}}",
+      "today": "今日、{{time}}",
+      "tomorrow": "明日、{{time}}"
+    },
+    "title": "スヌーズ先…"
+  },
+  "stale": {
+    "dismiss": "返信リマインダーを閉じる",
+    "noReply_one": "このメールにはまだ返信していません",
+    "noReply_other": "{{count}} 日間返信していません",
+    "question_one": "未回答の質問が含まれています",
+    "question_other": "{{count}} 日前の質問が含まれています",
+    "suggestion": "簡単な返信を送ることをご検討ください"
+  },
+  "staleThread": {
+    "consider": "簡単な返信を送ることをご検討ください",
+    "reply": "返信"
+  },
+  "subscriptions": {
+    "block": "ブロック",
+    "blocked": "ブロック済み",
+    "cadence": {
+      "daily": "毎日",
+      "monthly": "毎月",
+      "occasionally": "ときどき",
+      "weekly": "毎週"
+    },
+    "delayNotice": "購読を解除しても、メッセージが届かなくなるまで数日かかる場合があります。",
+    "empty": {
+      "subtitle": "頻繁にメールを送ってくる差出人がここに表示されます。",
+      "title": "購読は見つかりません"
+    },
+    "frequency": {
+      "count_one": "直近 {{count}} 件のメール",
+      "count_other": "直近 {{count}} 件のメール",
+      "tenToTwenty": "直近 10-20 件のメール",
+      "twentyPlus": "直近 20+ 件のメール"
+    },
+    "messageCount_one": "{{count}} 件のメール",
+    "messageCount_other": "{{count}} 件のメール",
+    "readPercent": "{{percent}}% 既読",
+    "subtitle": "購読を解除しても、メッセージが届かなくなるまで数日かかる場合があります",
+    "title": "購読",
+    "toast": {
+      "blocked": "差出人をブロックしました。",
+      "requestSent": "購読解除のリクエストを送信しました。",
+      "sessionUnavailable": "アカウントで購読を更新する準備ができていません。しばらくしてからもう一度お試しください。",
+      "unconfirmed": "変更を確認できませんでした。再試行する前に購読状態を確認してください。",
+      "unsubscribed": "購読を解除しました。"
+    },
+    "unsubscribe": "購読を解除",
+    "unsubscribed": "購読解除済み"
+  },
+  "tabs": {
+    "inbox": "受信箱",
+    "search": "検索",
+    "settings": "設定"
+  },
+  "template": {
+    "insert": "テンプレートを挿入"
+  },
+  "templates": {
+    "insert": "テンプレートを挿入"
+  },
+  "threadSummary": {
+    "accountUnavailable": "アカウントの準備ができると要約を利用できます。",
+    "actionItems": "アクション項目",
+    "due": "期限: {{date}}",
+    "keyPoints": "要点",
+    "messages_one": "メッセージ {{count}} 件",
+    "messages_other": "メッセージ {{count}} 件",
+    "summarize": "要約する",
+    "title": "スレッドの要約",
+    "unavailable": "現在このスレッドを要約できません。"
+  },
+  "time": {
+    "dayAt": "{{day}}、{{time}}",
+    "overdueAt": "期限切れ · {{day}}、{{time}}",
+    "today": "今日",
+    "todayAt": "今日、{{time}}",
+    "tomorrowAt": "明日、{{time}}"
+  },
+  "ui": {
+    "drawer": {
+      "createFolder": "フォルダーを作成",
+      "createFolderButton": "フォルダーを作成",
+      "creatingFolder": "作成中…",
+      "deleteFolderDescription": "「{{name}}」が削除されます。中のメッセージはアーカイブに移動します。",
+      "deleteFolderTitle": "フォルダーを削除しますか?",
+      "folderHint": "+ をタップしてフォルダーを作成します。フォルダーを長押しすると削除できます。",
+      "folderName": "フォルダー名",
+      "folders": "フォルダー",
+      "labels": "ラベル",
+      "newFolder": "新しいフォルダー",
+      "notSignedIn": "サインインしていません",
+      "signedOutSubtitle": "メールボックス、ラベルにアクセスし、新しいメッセージを作成できます。",
+      "signedOutTitle": "メールを管理するにはサインインしてください",
+      "unread": "{{name}}、未読 {{count}} 件"
+    },
+    "error": {
+      "description": "Inbosh のこの部分を表示できませんでした。メールは安全です。",
+      "title": "問題が発生しました"
+    },
+    "event": {
+      "openFailed": "カレンダーファイルを開けませんでした。",
+      "sharingUnavailable": "共有を利用できません。代わりに「Google カレンダー」をお試しください。"
+    },
+    "layoutDirection": {
+      "restartRequired": "この言語の表示方向に切り替えるには、Inbosh を再起動してください。"
+    },
+    "me": "Me",
+    "message": {
+      "conversationMessages_one": "このスレッドのメッセージ {{count}} 件",
+      "conversationMessages_other": "このスレッドのメッセージ {{count}} 件",
+      "loadError": "このメッセージを読み込めませんでした",
+      "loadErrorDescription": "接続を確認して、もう一度お試しください。",
+      "notFound": "メッセージが見つかりません",
+      "notFoundDescription": "このメッセージは削除または移動された可能性があります。",
+      "summaryDescription": "Oxy は要約のため、限定されたスレッドの内容を Kaana に送信します。",
+      "summaryTitle": "AI でスレッドの要約を生成"
+    },
+    "mutations": {
+      "allRead": "すべてのメッセージを既読にしました。",
+      "archiveFailed": "スレッドをアーカイブできませんでした。",
+      "archived": "スレッドをアーカイブしました。",
+      "bulkFailed": "メッセージを更新できませんでした。",
+      "bulkUpdated": "メッセージを更新しました。",
+      "bundleReorderFailed": "まとめを並べ替えできませんでした。",
+      "bundleReorderPartial": "グループの順序が一部だけ更新された可能性があります。一覧を確認してください。",
+      "bundleSessionUnavailable": "アカウントの準備ができていないため、グループを更新できません。しばらくしてからもう一度お試しください。",
+      "bundleUpdateFailed": "まとめを更新できませんでした。",
+      "contactCreateFailed": "連絡先を作成できませんでした",
+      "contactDeleteFailed": "連絡先を削除できませんでした",
+      "contactUpdateFailed": "連絡先を更新できませんでした",
+      "deleteFailed": "スレッドを削除できませんでした。",
+      "deletedForever": "スレッドを完全に削除しました。",
+      "emptied": "フォルダを空にしました。",
+      "emptyFailed": "フォルダを空にできませんでした。",
+      "filterCreateFailed": "フィルターを作成できませんでした",
+      "filterDeleteFailed": "フィルターを削除できませんでした",
+      "filterUpdateFailed": "フィルターを更新できませんでした",
+      "folderMoved": "メッセージを移動しました。",
+      "labelCreateFailed": "ラベルを作成できませんでした。",
+      "labelDeleteFailed": "ラベルを削除できませんでした。",
+      "labelNameTaken": "「{{name}}」という名前のラベルはすでにあります。",
+      "labelUpdateFailed": "ラベルを更新できませんでした。",
+      "labelsFailed": "ラベルを更新できませんでした。",
+      "mailboxCreateFailed": "フォルダーを作成できませんでした。",
+      "mailboxCreated": "フォルダーを作成しました。",
+      "mailboxDeleteFailed": "フォルダーを削除できませんでした。",
+      "mailboxDeleted": "フォルダーを削除しました。",
+      "mailboxSelectionExpired": "セッションが変更されました。フォルダーをもう一度選択してください。",
+      "mailboxSessionUnavailable": "アカウントでフォルダーを変更する準備ができていません。しばらくしてからもう一度お試しください。",
+      "messageSessionUnavailable": "アカウントでこのメッセージを更新する準備ができていません。しばらくしてからもう一度お試しください。",
+      "moveFailed": "メッセージを移動できませんでした。",
+      "moved": "スレッドを移動しました。",
+      "movedToInbox": "スレッドを受信トレイに移動しました。",
+      "movedToSpam": "スレッドを迷惑メールとして報告しました。",
+      "partialMessagesFailed": "一部のメッセージが変更された可能性があります。再試行する前に更新して確認してください。",
+      "pinFailed": "固定できませんでした。",
+      "readFailed": "既読状態を更新できませんでした。",
+      "reminderCreateFailed": "リマインダーを作成できませんでした",
+      "reminderDeleteFailed": "リマインダーを削除できませんでした",
+      "reminderEditorUnavailable": "セッションが変更されたか、準備ができていません。閉じて開き直す前にテキストをコピーしてください。",
+      "reminderPendingNotice": "保存中…エディターを閉じてもリクエストはキャンセルされません。",
+      "reminderSaveUnconfirmed": "リマインダーの保存を確認できませんでした。再試行する前に確認してください。",
+      "reminderSessionUnavailable": "アカウントでリマインダーを削除する準備ができていません。しばらくしてからもう一度お試しください。",
+      "reminderUpdateFailed": "リマインダーを更新できませんでした",
+      "reminderUpdateUnavailable": "アカウントでリマインダーを変更する準備ができていません。しばらくしてからもう一度お試しください。",
+      "sendCancelled": "メッセージを取り消しました。",
+      "sending": "メッセージを送信中…",
+      "snoozeFailed": "メッセージをスヌーズできませんでした。",
+      "snoozed": "メッセージをスヌーズしました。",
+      "starFailed": "スターを更新できませんでした。",
+      "starSessionUnavailable": "アカウントでスターを更新する準備ができていません。しばらくしてからもう一度お試しください。",
+      "templateCreateFailed": "テンプレートを作成できませんでした",
+      "templateDeleteFailed": "テンプレートを削除できませんでした",
+      "templateUpdateFailed": "テンプレートを更新できませんでした",
+      "trashed": "スレッドをゴミ箱に移動しました。",
+      "undoFailed": "元に戻せませんでした。更新してメールの場所を確認してください。",
+      "unsnoozeFailed": "スヌーズを解除できませんでした。",
+      "unsnoozed": "スヌーズを解除しました。",
+      "unsubscribeFailed": "購読を解除できませんでした"
+    },
+    "settings": {
+      "about": {
+        "help": "ヘルプセンター",
+        "legal": "法的情報とサポート",
+        "linkFailed": "リンクを開けませんでした。",
+        "linkUnavailable": "この環境ではリンクを開けませんでした。",
+        "madeBy": "Oxy™ が 🌎 で ❤️ を込めて作りました。",
+        "privacy": "プライバシーポリシー",
+        "status": "システムステータス",
+        "terms": "利用規約",
+        "version": "バージョン {{version}} · {{platform}}"
+      },
+      "account": {
+        "actions": "アカウント操作",
+        "autoReply": "自動返信",
+        "autoReplyEnable": "自動返信を有効にする",
+        "discardDraft": "変更を破棄",
+        "draftSessionChanged": "セッションが変更されたか、準備ができていません。変更を破棄する前に設定をコピーしてください。",
+        "forwarding": "転送",
+        "forwardingPlaceholder": "受信メールの転送先アドレス",
+        "keepCopy": "Inbosh にコピーを残す",
+        "keepCopyDescription": "転送したメールの記録を残すためにおすすめします。",
+        "loadingSettings": "設定を読み込んでいます。変更はこの画面に残ります。",
+        "messagePlaceholder": "メッセージ — いつ戻るかをお知らせください。",
+        "saveChanges": "変更を保存",
+        "saveFailed": "設定を保存できませんでした。",
+        "sessionUnavailable": "アカウントの準備ができていないため、設定を保存できません。しばらくしてからもう一度お試しください。",
+        "settingsUnavailable": "設定を利用できません。再接続するか、この画面を開き直す前に変更内容をコピーしてください。",
+        "signOut": "サインアウト",
+        "signOutDescription": "いつでも再度サインインできます。",
+        "signOutDevice": "このデバイスからのみサインアウトします。",
+        "signOutFailed": "サインアウトできませんでした。",
+        "signOutTitle": "サインアウトしますか?",
+        "signature": "署名",
+        "signaturePlaceholder": "送信するすべてのメッセージに追加されます",
+        "signedOut": "サインアウトしました。",
+        "subjectPlaceholder": "件名",
+        "title": "アカウント",
+        "updated": "設定を更新しました。",
+        "vacation": "不在通知",
+        "vacationOff": "オフ — 受信メールは通常どおり届きます。",
+        "vacationOn": "自動で返信が送信されます。"
+      },
+      "advanced": {
+        "addFilter": "フィルターを追加",
+        "addTemplate": "テンプレートを追加",
+        "bundleHint": "まとめは関連するメールを自動でグループ化します。オン/オフを切り替えたり、受信箱での並び順を変更したりできます。",
+        "bundles": "まとめ",
+        "condition": "条件",
+        "conditions": "条件 {{conditions}} 件 · アクション {{actions}} 件",
+        "contains": "を含む",
+        "creating": "作成中…",
+        "deleteFilter": "{{name}} を削除",
+        "deleteFilterDescription": "「{{name}}」は新しいメッセージに適用されなくなります。",
+        "deleteFilterTitle": "フィルターを削除しますか?",
+        "deleteTemplate": "{{name}} を削除",
+        "deleteTemplateDescription": "「{{name}}」が保存済みテンプレートから削除されます。",
+        "deleteTemplateTitle": "テンプレートを削除しますか?",
+        "editTemplate": "{{name}} を編集",
+        "editingTemplate": "テンプレートを編集中",
+        "endsWith": "で終わる",
+        "equals": "と等しい",
+        "filterCreated": "フィルターを作成しました。",
+        "filterDeleted": "フィルターを削除しました。",
+        "filterName": "フィルター名",
+        "filters": "フィルターとルール",
+        "import": "インポート",
+        "importButton": ".eml ファイルを選択",
+        "importDescription": ".eml ファイルからメールをインポートします。インポートしたメッセージは受信箱に入り、他のメールと同様に移動やラベル付けができます。",
+        "importFailed": "インポートできませんでした。",
+        "imported_one": "{{count}} 件中 {{imported}} 件のメールをインポートしました。",
+        "imported_other": "{{count}} 件中 {{imported}} 件のメールをインポートしました。",
+        "importing": "インポート中…",
+        "largerThan": "より大きい (バイト)",
+        "moveDown": "{{name}} を下へ移動",
+        "moveUp": "{{name}} を上へ移動",
+        "noFilters": "フィルターはまだありません。フィルターを使うと、受信メッセージにアーカイブ、スター付け、既読などの操作を自動で適用できます。",
+        "notContains": "を含まない",
+        "saveChanges": "変更を保存",
+        "sizeBytes": "サイズ (バイト)",
+        "sizePlaceholder": "例: 5 MB",
+        "smallerThan": "より小さい (バイト)",
+        "startsWith": "で始まる",
+        "subjectOptional": "件名 (任意)",
+        "templateBody": "テンプレート本文",
+        "templateCreated": "テンプレートを作成しました。",
+        "templateDeleted": "テンプレートを削除しました。",
+        "templateName": "テンプレート名",
+        "templateUpdated": "テンプレートを更新しました。",
+        "templates": "テンプレート",
+        "thenAction": "の場合",
+        "value": "値",
+        "whenMessage": "メッセージの"
+      },
+      "ai": {
+        "dailyBrief": "デイリーブリーフ",
+        "priority": "優先度フラグ",
+        "priorityDescription": "デバイス上のキーワード判定で、メッセージに「緊急」「対応が必要」「重要」のフラグを付けます (本格的な AI モデルではありません)。",
+        "priorityTitle": "緊急と思われるメールを強調表示",
+        "recap": "受信箱のまとめ",
+        "recapDescription": "今日届いたメール、返信が必要な相手、後回しにできるものをまとめます。開くと、今日の受信トレイのメールの差出人・件名・短い抜粋が作成のために Oxy と Kaana に送信されます。確認コードや暗号化されたメールは含まれません。",
+        "smartReply": "スマート返信",
+        "suggestions": "ワンタップ候補",
+        "suggestionsDescription": "Oxy と Kaana が生成した、文脈に合った 3 つの返信候補をメッセージの上に表示します。",
+        "summary": "スレッドの要約",
+        "summaryDescription": "スレッドに「要約する」ボタンを表示します。ボタンを押したときにのみ、スレッドが Oxy と Kaana に送信されます。",
+        "summaryTitle": "要約を表示する",
+        "tip": "優先度フラグはデバイス上のキーワード判定で動作します。デイリーブリーフ、スマート返信、スレッドの要約は Kaana 経由の限定された Oxy 推論を使用します。「Alia に質問」は別のエージェントです。"
+      },
+      "appearance": {
+        "accentColor": "アクセントカラー",
+        "accentColorFailed": "アクセントカラーを保存できませんでした。",
+        "dark": "ダーク",
+        "light": "ライト",
+        "system": "システム",
+        "systemHint": "「システム」はデバイスの外観設定に従います。",
+        "theme": "テーマ",
+        "useTheme": "{{theme}} テーマを使用"
+      },
+      "contacts": {
+        "addContact": "連絡先を追加",
+        "adding": "追加中…",
+        "company": "会社 (任意)",
+        "delete": "{{name}} を削除",
+        "deleteDescription": "「{{name}}」が連絡先から削除されます。",
+        "deleteTitle": "連絡先を削除しますか?",
+        "edit": "{{name}} を編集",
+        "editContact": "連絡先を編集",
+        "email": "メール",
+        "empty": "連絡先はまだありません。よく送る宛先を下で追加すると、すばやく作成できます。",
+        "loadMore": "さらに連絡先を読み込む",
+        "name": "名前",
+        "noMatch": "検索に一致する連絡先がありません。",
+        "notes": "メモ (任意)",
+        "saveChanges": "変更を保存",
+        "saving": "保存中…",
+        "search": "連絡先を検索",
+        "showing": "{{total}} 件中 {{shown}} 件を表示中",
+        "star": "この連絡先にスターを付ける",
+        "your": "マイ連絡先"
+      },
+      "inbox": {
+        "comfortable": "ゆったり",
+        "compact": "コンパクト",
+        "density": "表示密度",
+        "densityHint": "一覧でのメッセージ行の詰め具合を選択します。",
+        "display": "表示",
+        "markRead": "開いたら既読にする",
+        "markReadDescription": "メッセージを開くとすぐに既読になります。",
+        "previews": "プレビューを表示",
+        "previewsDescription": "メッセージ本文の一部を表示します。",
+        "savedSearches": "保存した検索",
+        "savedSearchesEmpty": "保存した検索はまだありません。検索画面から保存できます。",
+        "sending": "送信",
+        "shortcuts": "キーボードショートカット",
+        "shortcutsDescription": "使えるショートカットをすべて表示します。",
+        "shortcutsOpen": "表示",
+        "swipeA11y": "{{label}}のスワイプ操作: {{value}}、タップして変更",
+        "swipeActions": "スワイプ操作",
+        "swipeHint": "行をタップすると、アーカイブ · 削除 · 既読にする · スヌーズ · なし が順に切り替わります。",
+        "swipeLeft": "左にスワイプ",
+        "swipeRight": "右にスワイプ",
+        "threads": "スレッドでまとめる",
+        "threadsDescription": "会話を 1 行にまとめて表示します。",
+        "undoSend": "送信の取り消し",
+        "undoSendDescription": "送信ボタンを押した後、メッセージを取り消せる時間です。",
+        "undoSendSeconds": "{{count}}秒"
+      },
+      "labels": {
+        "add": "ラベルを追加",
+        "builtIn": "組み込み",
+        "color": "色",
+        "colorLabel": "ラベルの色",
+        "colors": {
+          "blue": "ブルー",
+          "brown": "ブラウン",
+          "cyan": "シアン",
+          "gray": "グレー",
+          "green": "グリーン",
+          "orange": "オレンジ",
+          "pink": "ピンク",
+          "purple": "パープル",
+          "red": "レッド",
+          "yellow": "イエロー"
+        },
+        "create": "ラベルを作成",
+        "creating": "作成中…",
+        "delete": "{{name}} を削除",
+        "deleteDescription": "「{{name}}」は、適用されているすべてのメッセージから削除されます。",
+        "deleteTitle": "ラベルを削除しますか?",
+        "empty": "ラベルはまだありません。下で最初のラベルを作成して、メッセージを整理しましょう。",
+        "labelName": "ラベル名",
+        "newName": "新しいラベル名",
+        "pick": "{{color}} を選択",
+        "rename": "{{name}} の名前を変更",
+        "saveName": "ラベル名を保存",
+        "your": "マイラベル"
+      },
+      "landing": {
+        "mail": "メール",
+        "manageAccount": "{{name}} のアカウントを管理",
+        "personal": "個人",
+        "sections": {
+          "about": "このアプリについて",
+          "aboutDescription": "バージョン、クレジット、法的情報",
+          "account": "アカウント",
+          "accountDescription": "プロフィール、署名、復旧、サインアウト",
+          "advanced": "詳細",
+          "advancedDescription": "フィルター、テンプレート、インポート",
+          "ai": "AI 機能",
+          "aiDescription": "ブリーフ、スマート返信、分類",
+          "appearance": "外観",
+          "appearanceDescription": "テーマとアクセントカラー",
+          "contacts": "連絡先",
+          "contactsDescription": "メールを送る相手を登録して作成をすばやく",
+          "inbox": "受信箱",
+          "inboxDescription": "表示密度、閲覧、スワイプ操作",
+          "labels": "ラベル",
+          "labelsDescription": "カスタムラベルで受信箱を整理",
+          "notifications": "通知",
+          "notificationsDescription": "プッシュ通知とメール通知",
+          "privacy": "プライバシー",
+          "privacyDescription": "画像プロキシとトラッカーのブロック",
+          "storage": "ストレージ",
+          "storageDescription": "容量の使用状況と添付ファイルのキャッシュ"
+        },
+        "signInDescription": "サインインすると、メッセージ、ラベル、設定をデバイス間で同期できます。",
+        "system": "システム",
+        "welcome": "Inbosh へようこそ"
+      },
+      "manageOxyAccount": "Oxy アカウントを管理",
+      "notifications": {
+        "alerts": "通知",
+        "deviceNotice": "システムの通知許可はデバイスの設定で管理します。",
+        "digest": "デイリーメールダイジェスト",
+        "digestDescription": "未読メッセージのまとめを 1 日 1 回お届けします。",
+        "playSound": "サウンドを再生",
+        "push": "プッシュ通知",
+        "pushDescription": "新しいメッセージが届いたときに通知します。",
+        "sound": "サウンド",
+        "soundDescription": "新しいメッセージで短い通知音を鳴らします。",
+        "webNotice": "プッシュ通知は Android 版 Inbosh アプリで利用できます。ブラウザで Inbosh を開いている間は、新しいメールが届くとここに表示されます。"
+      },
+      "privacy": {
+        "alwaysOn": "常にオン",
+        "images": "外部画像",
+        "info": "これらの保護はすべてのメッセージに常に適用されます。",
+        "proxy": "画像は Oxy 経由で読み込み",
+        "proxyDescription": "メール内の画像とフォントは Oxy のプロキシが取得するため、差出人にあなたの IP アドレスや位置情報が知られることはありません。",
+        "trackers": "既知のトラッカーをブロック",
+        "trackersDescription": "既知のトラッキングサービスの画像は空白の画像に置き換えられます。",
+        "why": "差出人に伝わること",
+        "whyDescription": "画像は自動で読み込まれるため、メッセージが開封されたことは差出人に伝わる場合があります。ただし、IP アドレスや位置情報は伝わりません。"
+      },
+      "storage": {
+        "free": "空き {{value}}",
+        "local": "ローカルキャッシュ",
+        "localDescription": "オフラインでもすばやく表示できるよう、最新 100 件のメッセージをこのデバイスにキャッシュしています。添付ファイルは必要なときにダウンロードされ、自動的に削除されます。手動で管理する必要はありません。",
+        "nearlyFull": "空き容量がほとんどありません。容量の上限に達すると、メッセージが返送されるようになります。",
+        "plan": "プラン",
+        "planPlus": "Inbox Plus",
+        "usage": "メールボックスの使用量",
+        "usedOf": "{{used}} / {{limit}}"
+      }
+    }
+  }
+}

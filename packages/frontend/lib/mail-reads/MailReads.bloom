@@ -1,0 +1,46 @@
+// The person's mail reads the screens share (the Expo app's TanStack queries: `hooks/queries/queryKeys.ts`, `useMailboxes`,
+// `useLabels`), each a keyed query over the mail API, so two views reading one key read it once and a write reads it again
+// (`QueryCache.shared.invalidate`). Every key of the person's mail carries the account's id, so no view ever shows another account's
+// answer.
+
+import EmailApi
+import Session
+
+/// The mail API as the signed-in person.
+@MainActor
+public func mailApi() -> EmailApi {
+  EmailApi(client: { Session.shared.oxyClient() })
+}
+
+/// The keys (`emailKeys`), each with the account's id.
+@MainActor
+public func mailKey(_ parts: [String]) -> QueryKey {
+  var key: QueryKey = []
+  for part in parts { key.append(String.encode(part)) }
+  key.append(String.encode(Session.shared.accountId ?? ""))
+  return key
+}
+
+/// The folders (`emailKeys.mailboxes.list`).
+@MainActor
+public func mailboxesKey() -> QueryKey { mailKey(["mailboxes"]) }
+
+/// The labels (`emailKeys.labels`).
+@MainActor
+public func labelsKey() -> QueryKey { mailKey(["labels"]) }
+
+/// Whether the person's mail can be read now: someone is signed in.
+@MainActor
+public func mailReadable() -> Bool { Session.shared.signedIn && Session.shared.accountId != none }
+
+/// The folders (`useMailboxes`).
+@MainActor
+public func mailboxesQuery() -> QuerySpec<[Mailbox]> {
+  QuerySpec(key: mailboxesKey(), enabled: mailReadable()) { signal in try await mailApi().listMailboxes(cancellation: signal) }
+}
+
+/// The labels (`useLabels`).
+@MainActor
+public func labelsQuery() -> QuerySpec<[MailLabel]> {
+  QuerySpec(key: labelsKey(), enabled: mailReadable()) { signal in try await mailApi().listLabels(cancellation: signal) }
+}

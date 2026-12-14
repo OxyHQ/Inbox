@@ -1,0 +1,265 @@
+// What a mail list shows, as plain values (the Expo app's `useCurrentList`, `utils/threadGrouping.ts`, `InboxList`'s date buckets and
+// `utils/dateFormat.ts`): which messages the address reads, each message once, one row per conversation, the rows in date sections,
+// and the time a row says.
+
+import EmailApi
+import Mailboxes
+
+/// Which messages a list reads: a folder, the starred ones or a label (`useCurrentList`'s options).
+public enum MailListSource: Equatable {
+  case mailbox(String)
+  case starred
+  case label(String)
+}
+
+/// The source the address names, once the folders are known: `/` the Inbox, `/starred`, `/label/<name>`, a special view (`/sent`…)
+/// or a folder of the person's own (`/<id>`). None while the folders are not read, or for an address that names no folder.
+public func listSource(_ pathname: String, _ mailboxes: [Mailbox]) -> MailListSource? {
+  if let label = activeLabel(pathname) { return .label(label) }
+  let view = currentView(pathname)
+  if view == "starred" { return .starred }
+  // The conversation, the composer and the search keep the list of the folder before them; at `/` and under them it is the Inbox.
+  let named = view == "conversation" || view == "compose" || view == "search" || view == "subscriptions" ? "inbox" : view
+  for mailbox in mailboxes {
+    if let special = mailbox.specialUse {
+      if specialView(special) == named { return .mailbox(mailbox.id) }
+    } else if mailbox.id.lowercased() == named {
+      return .mailbox(mailbox.id)
+    }
+  }
+  return none
+}
+
+/// A source as a key's part: `mailbox:<id>`, `starred`, `label:<name>`.
+public func sourceKey(_ source: MailListSource) -> String {
+  switch source {
+  case let .mailbox(id): return "mailbox:\(id)"
+  case .starred: return "starred"
+  case let .label(name): return "label:\(name)"
+  }
+}
+
+/// The query a source reads (`listMessages`' options), a page at a time.
+public func sourceQuery(_ source: MailListSource, cursor: String?) -> MessageQuery {
+  switch source {
+  case let .mailbox(id):
+    return MessageQuery(mailboxId: id, limit: MAIL_PAGE_SIZE, cursor: cursor)
+  case .starred:
+    return MessageQuery(starred: true, limit: MAIL_PAGE_SIZE, cursor: cursor)
+  case let .label(name):
+    return MessageQuery(label: name, limit: MAIL_PAGE_SIZE, cursor: cursor)
+  }
+}
+
+/// A page's size (`PAGE_SIZE`).
+public let MAIL_PAGE_SIZE = 50
+
+/// Each message once (`useCurrentList`): pages are cursor-based, so a message that moved up the list after its page was read comes back
+/// on the next page too, and a repeated id is a repeated row.
+public func uniqueMessages(_ pages: [MessagePage]) -> [Message] {
+  var seen: Set<String> = []
+  var out: [Message] = []
+  for page in pages {
+    for message in page.messages where !seen.contains(message.id) {
+      seen.insert(message.id)
+      out.append(message)
+    }
+  }
+  return out
+}
+
+/// One conversation in a list (`ThreadGroup`): the newest message it shows as, every message it holds, and the row's own facts (the
+/// whole conversation's count, unread when any message is, pinned when any is).
+public struct ThreadGroup: Equatable, Identifiable {
+  public let row: Message
+  public let members: [Message]
+  public let threadCount: Int
+  public let unread: Bool
+  public let pinned: Bool
+
+  public var id: String { row.id }
+}
+
+/// The ids a message is related by: its thread, itself, its Message-ID, what it replies to and its references.
+func relationIds(_ message: Message) -> [String] {
+  var ids: [String] = []
+  if !message.threadId.isEmpty { ids.append("thread:\(message.threadId)") }
+  ids.append(message.id)
+  if !message.messageId.isEmpty { ids.append(message.messageId) }
+  if let parent = message.inReplyTo, !parent.isEmpty { ids.append(parent) }
+  for reference in message.references where !reference.isEmpty { ids.append(reference) }
+  return ids
+}
+
+/// The date-ordered messages as conversations, in the order each first appears (`groupThreads`): two messages are one conversation when
+/// they share a thread or one names the other. Subject alone never joins them: a false merge is worse than two rows.
+public func groupThreads(_ messages: [Message]) -> [ThreadGroup] {
+  var parent: [Int] = []
+  for index in 0..<messages.count { parent.append(index) }
+  func find(_ start: Int) -> Int {
+    var root = start
+    while parent[root] != root { root = parent[root] }
+    var at = start
+    while parent[at] != at {
+      let next = parent[at]
+      parent[at] = root
+      at = next
+    }
+    return root
+  }
+  var owner: [String: Int] = [:]
+  for index in 0..<messages.count {
+    for relation in relationIds(messages[index]) {
+      if let first = owner[relation] {
+        let a = find(first)
+        let b = find(index)
+        if a != b { parent[b] = a }
+      } else {
+        owner[relation] = index
+      }
+    }
+  }
+  var order: [Int] = []
+  var members: [Int: [Message]] = [:]
+  for index in 0..<messages.count {
+    let root = find(index)
+    if members[root] == none {
+      order.append(root)
+      members[root] = [messages[index]]
+    } else {
+      members[root] = (members[root] ?? []) + [messages[index]]
+    }
+  }
+  return order.map { root in
+    let held = members[root] ?? []
+    var newest = held[0]
+    var unread = false
+    var pinned = false
+    for message in held {
+      if !message.flags.seen { unread = true }
+      if message.flags.pinned { pinned = true }
+      if dateMillis(message.date) > dateMillis(newest.date) { newest = message }
+    }
+    return ThreadGroup(
+      row: newest,
+      members: held,
+      threadCount: max(held.count, newest.threadCount ?? 1),
+      unread: unread,
+      pinned: pinned,
+    )
+  }
+}
+
+/// Each message as a conversation of its own (the conversation view off).
+public func singleRows(_ messages: [Message]) -> [ThreadGroup] {
+  messages.map { m in
+    ThreadGroup(row: m, members: [m], threadCount: m.threadCount ?? 1, unread: !m.flags.seen, pinned: m.flags.pinned)
+  }
+}
+
+/// An ISO 8601 instant in milliseconds; 0 when it names none.
+public func dateMillis(_ iso: String) -> Double {
+  Date.parse(iso8601: iso)?.millisecondsSince1970 ?? 0.0
+}
+
+/// The calendar days from `from` to `to` in the device's time zone (`calendarDaysBetween`): 0 the same day, 1 the next.
+public func calendarDaysBetween(_ from: Date, _ to: Date) -> Int {
+  let a = Calendar.current.startOfDay(from)
+  let b = Calendar.current.startOfDay(to)
+  return Int((b.timeIntervalSince(a) / 86400.0).rounded())
+}
+
+/// The date bucket a row is listed under (`getDateCategory`): today, yesterday, this week, this month, earlier.
+public enum DateBucket: Equatable {
+  case today
+  case yesterday
+  case thisWeek
+  case thisMonth
+  case earlier
+}
+
+public func dateBucket(_ iso: String, now: Date) -> DateBucket {
+  guard let date = Date.parse(iso8601: iso) else { return .earlier }
+  let days = calendarDaysBetween(date, now)
+  if days <= 0 { return .today }
+  if days == 1 { return .yesterday }
+  if days < 7 { return .thisWeek }
+  if days < 30 { return .thisMonth }
+  return .earlier
+}
+
+/// A list's line: a section's heading, a pinned conversation's heading, or a row.
+public enum MailListLine: Equatable, Identifiable {
+  case heading(DateBucket?, Int)
+  case row(ThreadGroup)
+
+  public var id: String {
+    switch self {
+    case let .heading(bucket, index): return "heading-\(bucket.map { b in "\(b)" } ?? "pinned")-\(index)"
+    case let .row(group): return group.row.id
+    }
+  }
+}
+
+/// The rows in sections (`InboxList`'s `pushGroup`): the pinned conversations first under Pinned, then each run of one date bucket
+/// under its heading, every row a line of its own (a bucket is never one mounted item).
+public func mailListLines(_ groups: [ThreadGroup], now: Date) -> [MailListLine] {
+  var lines: [MailListLine] = []
+  let pinned = groups.filter { g in g.pinned }
+  if !pinned.isEmpty {
+    lines.append(.heading(none, 0))
+    for group in pinned { lines.append(.row(group)) }
+  }
+  var current: DateBucket? = none
+  var index = 0
+  for group in groups where !group.pinned {
+    let bucket = dateBucket(group.row.date, now: now)
+    if current != bucket {
+      index += 1
+      lines.append(.heading(bucket, index))
+      current = bucket
+    }
+    lines.append(.row(group))
+  }
+  return lines
+}
+
+/// The time a row says (`formatRowTime`): the hour today, "Yesterday", the weekday this week, the month and day this year, else with the
+/// year.
+public func rowTime(_ iso: String, yesterday: String, locale: String, now: Date) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  let days = calendarDaysBetween(date, now)
+  if days <= 0 { return date.formatted(.dateTime.hour().minute(.twoDigits), locale: locale) }
+  if days == 1 { return yesterday }
+  if days < 7 { return date.formatted(.dateTime.weekday(), locale: locale) }
+  if date.components().year == now.components().year { return date.formatted(.dateTime.month().day(), locale: locale) }
+  return date.formatted(.dateTime.month().day().year(), locale: locale)
+}
+
+/// Who a row names (`getSenderName`): the sender, or for a draft who it is going to.
+public func rowSender(_ message: Message, draftTo: (String) -> String, draftLabel: String) -> String {
+  if message.flags.draft {
+    let names = (message.to + message.cc).map { a in addressName(a) }.joined(separator: ", ")
+    return names.isEmpty ? draftLabel : draftTo(names)
+  }
+  return addressName(message.from)
+}
+
+/// An address's name: its display name, else the part before `@`.
+public func addressName(_ address: EmailAddress) -> String {
+  if !address.name.isEmpty { return address.name }
+  return address.address.components(separatedBy: "@").first ?? address.address
+}
+
+/// A row's preview (`getPreview`): the text's words, whitespace collapsed, the first 120 characters.
+public func rowPreview(_ message: Message) -> String {
+  let spaced = (message.text ?? "").replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\u{D}", with: " ").replacingOccurrences(of: "\t", with: " ")
+  let words = spaced.components(separatedBy: " ").filter { w in !w.isEmpty }
+  let line = words.joined(separator: " ")
+  return line.count > 120 ? String(line.prefix(120)) : line
+}
+
+/// The files of a message (`fileAttachments`): an inline body image is not one.
+public func fileAttachments(_ message: Message) -> [Attachment] {
+  message.attachments.filter { a in !(a.isInline && (a.contentId ?? "") != "") }
+}

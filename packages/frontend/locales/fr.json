@@ -1,0 +1,1201 @@
+{
+  "ai": {
+    "draftDialog": {
+      "description": "Décris ce que tu veux dire, et l'IA le rédigera pour toi.",
+      "label": "Instructions de rédaction",
+      "placeholder": "ex. Décline poliment la réunion et propose plutôt la semaine prochaine",
+      "preview": "Aperçu du brouillon IA",
+      "title": "Rédiger avec l'IA"
+    },
+    "subjectSuggestion": {
+      "apply": "Appliquer l’objet",
+      "dismiss": "Ignorer",
+      "title": "Objet suggéré"
+    },
+    "toast": {
+      "applied": "Réécrit par l'IA.",
+      "failed": "L'IA n'a pas pu le faire pour l'instant. Ton texte n'a pas changé.",
+      "keptYourEdits": "Tu as continué à écrire, ton texte a donc été conservé.",
+      "subjectBlurBeforeApply": "Fermez le champ objet, puis appuyez à nouveau sur Appliquer l’objet.",
+      "subjectSuggestionStale": "Votre brouillon a changé. Demandez une nouvelle suggestion d’objet."
+    },
+    "toneMenu": {
+      "title": "Changer le ton vers…"
+    },
+    "tones": {
+      "casual": "Décontracté",
+      "formal": "Formel",
+      "friendly": "Amical",
+      "professional": "Professionnel"
+    },
+    "toolbar": {
+      "draft": "Rédiger",
+      "longer": "Plus long",
+      "polish": "Affiner",
+      "shorter": "Plus court",
+      "suggestSubject": "Suggérer un objet",
+      "tone": "Ton"
+    }
+  },
+  "app": {
+    "name": "Inbosh",
+    "title": "Inbosh par Oxy",
+    "titleSuffix": "· Oxy"
+  },
+  "attachment": {
+    "previewAlt": "Aperçu de la pièce jointe",
+    "sizeBytes": "{{value}} o",
+    "sizeKb": "{{value}} Ko",
+    "sizeMb": "{{value}} Mo"
+  },
+  "auth": {
+    "gate": {
+      "footer": "En te connectant, tu acceptes nos Conditions et reconnais notre Politique de confidentialité.",
+      "subtitle": "Connectez-vous avec votre compte Oxy pour ouvrir votre boîte de réception. Alia résume l'essentiel et vos e-mails restent synchronisés sur tous vos appareils.",
+      "title": "Enfin un e-mail serein."
+    }
+  },
+  "bundles": {
+    "rowCollapsed_one": "{{name}}, {{count}} message, réduit",
+    "rowCollapsed_other": "{{name}}, {{count}} messages, réduit",
+    "rowExpanded_one": "{{name}}, {{count}} message, développé",
+    "rowExpanded_other": "{{name}}, {{count}} messages, développé"
+  },
+  "cards": {
+    "bill": {
+      "account": "Compte",
+      "due": "Échéance {{date}}",
+      "header": "Facture",
+      "overdue": "En retard · {{date}}",
+      "summary": "Détails de la facture"
+    },
+    "event": {
+      "addToCalendar": "Ajouter au calendrier",
+      "addToCalendarDialog": "Ajouter au calendrier",
+      "defaultTitle": "Événement",
+      "exportUnavailable": "L’export vers le calendrier est indisponible pour ces dates.",
+      "googleCalendar": "Google Agenda",
+      "header": "Événement",
+      "organizer": "Organisateur : {{name}}",
+      "summary": "Détails de l'événement"
+    },
+    "package": {
+      "estimated": "Prévu le {{date}}",
+      "header": "Colis",
+      "summary": "Détails du colis",
+      "tracking": "Suivi"
+    },
+    "purchase": {
+      "header": "Achat",
+      "moreItems": "+{{count}} de plus",
+      "order": "Commande n°",
+      "summary": "Détails de l'achat"
+    },
+    "trip": {
+      "confirmation": "Confirmation",
+      "header": "Voyage",
+      "summary": "Détails du voyage"
+    }
+  },
+  "common": {
+    "and": "et",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "confirm": "Confirmer",
+    "continue": "Continuer",
+    "delete": "Supprimer",
+    "discard": "Abandonner",
+    "done": "Terminé",
+    "edit": "Modifier",
+    "error": "Erreur",
+    "less": "Moins",
+    "loading": "Chargement…",
+    "more": "Plus",
+    "next": "Suivant",
+    "no": "Non",
+    "notSaved": "Non enregistré",
+    "of": "sur",
+    "ok": "OK",
+    "open": "Ouvrir",
+    "or": "ou",
+    "remove": "Retirer",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "saving": "Enregistrement…",
+    "search": "Rechercher",
+    "sending": "Envoi…",
+    "submit": "Envoyer",
+    "success": "Terminé",
+    "undo": "Annuler",
+    "yes": "Oui"
+  },
+  "compose": {
+    "actions": {
+      "discard": "Abandonner",
+      "discardDraft": "Supprimer le brouillon",
+      "moreSendOptions": "Plus d'options d'envoi",
+      "saveDraft": "Enregistrer le brouillon",
+      "scheduleSend": "Planifier l'envoi",
+      "send": "Envoyer",
+      "sendNow": "Envoyer maintenant",
+      "sendOptions": "Options d'envoi"
+    },
+    "alreadySent": {
+      "closedScheduled": "Déjà planifié depuis cette rédaction pour le {{time}}.",
+      "closedSent": "Déjà envoyé depuis cette rédaction.",
+      "keepEditing": "Continuer la rédaction",
+      "openDraft": "Ouvrir le brouillon",
+      "prompt": "Envoyer ceci comme un nouveau message ?",
+      "sendAsNew": "Envoyer comme nouveau",
+      "versionCancelled": "Une version de ce message a été annulée.",
+      "versionFailed": "L'envoi d'une version de ce message a échoué. Ouvre-la pour réessayer.",
+      "versionScheduled": "Une version de ce message est déjà planifiée pour le {{time}}.",
+      "versionSent": "Une version de ce message a déjà été envoyée.",
+      "view": "Voir"
+    },
+    "discardDraftPrompt": {
+      "description": "Le brouillon sera supprimé. Cette action est irréversible.",
+      "title": "Supprimer ce brouillon ?"
+    },
+    "draftGone": "Ce brouillon a déjà été envoyé ou supprimé.",
+    "draftLoadError": "Impossible de charger ce brouillon.",
+    "dropZone": "Dépose les fichiers à joindre",
+    "fields": {
+      "bcc": "Cci",
+      "cc": "Cc",
+      "from": "De",
+      "to": "À"
+    },
+    "headTitleCompose": "Rédiger · Inbosh · Oxy",
+    "headTitleWithSubject": "{{subject}} · Rédiger · Oxy",
+    "placeholders": {
+      "body": "Rédige le courriel",
+      "subject": "Objet",
+      "to": "Destinataires"
+    },
+    "replyParentError": "Impossible de charger le message auquel tu réponds : cette réponse ne peut pas encore être envoyée sans casser la conversation.",
+    "saveDraftPrompt": {
+      "description": "Veux-tu enregistrer ce message comme brouillon ?",
+      "title": "Enregistrer le brouillon ?"
+    },
+    "titleCompose": "Rédiger",
+    "titleDraft": "Brouillon",
+    "titleForward": "Transférer",
+    "titleReply": "Répondre",
+    "toast": {
+      "addRecipient": "Ajoute au moins un destinataire.",
+      "draftConflict": "Ce brouillon a été modifié sur un autre appareil, ou y a été envoyé ou supprimé. Ta version sera enregistrée comme nouveau brouillon.",
+      "draftGoneConflict": "Ce brouillon a été envoyé ou supprimé sur un autre appareil. Ta version sera enregistrée comme nouveau brouillon.",
+      "draftSaved": "Brouillon enregistré.",
+      "invalidEmail": "Saisis une adresse électronique valide.",
+      "scheduleFailed": "Impossible de planifier le courriel. Réessaie.",
+      "scheduled": "Courriel planifié pour le {{time}}",
+      "sendFailed": "Impossible d'envoyer le courriel. Réessaie.",
+      "signatureFailed": "Échec du chargement de la signature.",
+      "uploadFailed": "Échec du téléversement de la pièce jointe."
+    }
+  },
+  "contacts": {
+    "addContact": "Ajouter un contact",
+    "autoCollected": "Collecté automatiquement",
+    "cancel": "Annuler",
+    "delete": {
+      "cta": "Supprimer",
+      "description": "Cette action est irréversible.",
+      "title": "Supprimer ce contact ?"
+    },
+    "edit": {
+      "cancel": "Annuler"
+    },
+    "empty": {
+      "noMatch": "Aucun contact ne correspond à ta recherche.",
+      "none": "Pas encore de contacts."
+    },
+    "form": {
+      "company": "Entreprise",
+      "discard": "Abandonner",
+      "email": "Courriel *",
+      "name": "Nom *",
+      "notes": "Notes",
+      "sessionChanged": "Votre session a changé ou n’est pas prête. Copiez votre texte avant d’abandonner ce formulaire."
+    },
+    "save": "Enregistrer",
+    "saveContact": "Enregistrer le contact",
+    "searchPlaceholder": "Rechercher des contacts…",
+    "starredFilter": "Favoris",
+    "toast": {
+      "created": "Contact créé.",
+      "deleted": "Contact supprimé.",
+      "nameEmailRequired": "Nom et courriel sont requis.",
+      "selectionExpired": "Votre session a changé. Sélectionnez à nouveau le contact.",
+      "sessionUnavailable": "Votre compte n’est pas encore prêt à modifier les contacts. Réessayez dans un instant.",
+      "updated": "Contact mis à jour."
+    }
+  },
+  "delivery": {
+    "bannerFailedDetail": "Ouvrez Envoyés pour voir pourquoi, puis réessayez ou modifiez-le.",
+    "bannerFailed_one": "{{count}} message n'a pas pu être envoyé",
+    "bannerFailed_other": "{{count}} messages n'ont pas pu être envoyés",
+    "bannerSendingDetail": "Ils partiront tout seuls. Ouvrez Envoyés pour les suivre.",
+    "bannerSending_one": "{{count}} message en attente d’envoi",
+    "bannerSending_other": "{{count}} messages en attente d’envoi",
+    "editAsNew": "Modifier comme nouveau",
+    "editAsNewError": "Impossible d'ouvrir ce message comme un nouveau.",
+    "failed": "Non distribué",
+    "failedToast": "Non distribué : {{subject}}",
+    "nextAttempt": "Prochain essai à {{time}}",
+    "reason": {
+      "bounced": "Le serveur de messagerie d'un destinataire l'a refusé après l'envoi. Modifiez-le pour le renvoyer.",
+      "cancelled": "L'envoi a été annulé.",
+      "rejected": "Le serveur de messagerie a refusé ce message.",
+      "relay_auth": "Le serveur de messagerie a refusé la connexion d'Oxy. Rien ne partira tant qu'un administrateur ne l'aura pas corrigé.",
+      "relay_unavailable": "Le serveur de messagerie n'a pas répondu. Oxy continue d'essayer tout seul.",
+      "relay_unconfigured": "L'envoi n'est pas configuré sur ce serveur. Rien ne partira tant qu'un administrateur ne l'aura pas corrigé.",
+      "retries_exhausted": "Le serveur de messagerie n'a pas répondu après plusieurs essais."
+    },
+    "retry": "Réessayer",
+    "retryError": "Impossible de réessayer ce message.",
+    "retryStarted": "Nouvel envoi en cours.",
+    "retrying": "Nouvel essai ({{count}})",
+    "sending": "Envoi…",
+    "view": "Voir"
+  },
+  "drawer": {
+    "accountSwitcher": "Sélecteur de compte",
+    "addAnotherAccount": "Ajouter un autre compte",
+    "collapseSidebar": "Réduire la barre latérale",
+    "expandSidebar": "Développer la barre latérale",
+    "labels": "Libellés",
+    "less": "Moins",
+    "mailboxA11y": "{{name}}, {{count}} non lus",
+    "mailboxes": {
+      "Archive": "Archives",
+      "Drafts": "Brouillons",
+      "Inbox": "Boîte de réception",
+      "Sent": "Envoyés",
+      "Snoozed": "Reportés",
+      "Spam": "Indésirables",
+      "Starred": "Favoris",
+      "Trash": "Corbeille"
+    },
+    "more": "Plus",
+    "notSignedIn": "Non connecté",
+    "signOut": "Se déconnecter",
+    "signedOut": {
+      "subtitle": "Accède à tes boîtes, à tes libellés et rédige de nouveaux messages.",
+      "title": "Connecte-toi pour gérer ton courrier"
+    },
+    "snoozed": "Reportés",
+    "starred": "Favoris",
+    "subscriptions": "Abonnements",
+    "switchAccount": "Changer de compte, connecté en tant que {{name}}",
+    "switchingAccount": "Changement de compte…"
+  },
+  "editor": {
+    "bold": "Gras",
+    "bulletList": "Liste à puces",
+    "clearFormatting": "Effacer la mise en forme",
+    "formatting": "Mise en forme du texte",
+    "insertLink": "Insérer un lien",
+    "italic": "Italique",
+    "numberedList": "Liste numérotée",
+    "strikethrough": "Barré",
+    "underline": "Souligné",
+    "url": "URL"
+  },
+  "empty": {
+    "contactsDescription": "Ajoute tes destinataires habituels avec le formulaire ci-dessous.",
+    "contactsNoMatchDescription": "Essaie un autre nom ou une autre adresse e-mail.",
+    "contactsTitle": "Aucun contact pour le moment",
+    "errorDescription": "Cette partie d’Inbosh n’a pas pu être affichée. Réessaie ou ouvre un autre dossier.",
+    "errorTitle": "Une erreur est survenue",
+    "filtersDescription": "Crée une règle ci-dessous pour organiser automatiquement les messages entrants.",
+    "filtersTitle": "Aucun filtre pour le moment",
+    "labelsDescription": "Crée des libellés dans les paramètres pour organiser tes messages.",
+    "labelsTitle": "Aucun libellé pour le moment",
+    "noResultsDescription": "Essaie d’autres mots ou ajuste les filtres pour trouver ce que tu cherches.",
+    "nothingHere": "Rien ici",
+    "searchDescription": "Retrouve des messages par expéditeur, objet, date ou mots-clés.",
+    "searchErrorDescription": "Impossible de charger les résultats. Vérifie ta connexion et réessaie.",
+    "selectConversation": "Sélectionne une conversation",
+    "selectConversationDescription": "Choisis une conversation dans la liste pour lire ses messages et répondre.",
+    "templatesDescription": "Enregistre les messages fréquents comme modèles pour les réutiliser lors de la rédaction.",
+    "templatesTitle": "Aucun modèle pour le moment",
+    "unreadableDescription": "Réessaie de charger ce message ou ouvre l’original pour lire son contenu."
+  },
+  "followUpReminder": {
+    "deadline": {
+      "dueInDays": "Échéance dans {{days}} jours",
+      "dueToday": "Échéance aujourd'hui",
+      "dueTomorrow": "Échéance demain",
+      "overdueDays": "En retard de {{days}} jours",
+      "overdueOneDay": "En retard de 1 jour"
+    },
+    "description": "Tu as dit « {{text}} » à {{recipient}}",
+    "done": "Terminé",
+    "fallbackName": "quelqu'un",
+    "pastDue": "Engagement en retard",
+    "upcoming": "Engagement à venir",
+    "view": "Voir"
+  },
+  "home": {
+    "brief": {
+      "empty": "Aucun courriel à résumer pour le moment.",
+      "failed": "Impossible d'écrire le résumé d'aujourd'hui.",
+      "nothingNew": "Rien de nouveau aujourd'hui.",
+      "sections": {
+        "earlier": "Toujours non lus",
+        "needsYou": "Attend ta réponse",
+        "today": "Aujourd'hui"
+      },
+      "sessionUnavailable": "Votre compte n’est pas prêt. Les actions du résumé ne sont pas disponibles.",
+      "tapRetry": "Appuie pour réessayer.",
+      "unavailable": "Impossible de générer le résumé pour le moment.",
+      "writing": "Rédaction de ton résumé…"
+    },
+    "days": {
+      "fri": "VEN",
+      "mon": "LUN",
+      "sat": "SAM",
+      "sun": "DIM",
+      "thu": "JEU",
+      "tue": "MAR",
+      "wed": "MER"
+    },
+    "feedEmpty": {
+      "subtitle": "Rien de nouveau dans ta boîte.",
+      "title": "Tout est à jour"
+    },
+    "followUp": "À relancer",
+    "followUpA11y_one": "À relancer, {{count}} courriel",
+    "followUpA11y_other": "À relancer, {{count}} courriels",
+    "greeting": {
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir",
+      "morning": "Bonjour",
+      "withName": "{{greeting}}, {{name}}"
+    },
+    "inboxSection": "Boîte",
+    "jumpToToday": "Aller à aujourd'hui",
+    "needsResponse": "Réponse requise",
+    "needsResponseA11y_one": "Réponse requise, {{count}} courriel",
+    "needsResponseA11y_other": "Réponse requise, {{count}} courriels",
+    "nextWeek": "Semaine suivante",
+    "openMenu": "Ouvrir le menu",
+    "previousWeek": "Semaine précédente",
+    "regenerateBrief": "Régénérer le résumé",
+    "signedOut": {
+      "subtitle": "Connecte-toi pour voir ton résumé quotidien, les courriels qui attendent une réponse et les relances en cours."
+    },
+    "stats": {
+      "attachments": "{{count}}",
+      "starred": "{{count}} favoris",
+      "unread": "{{count}} non lus"
+    },
+    "triage": {
+      "followUpDescription": "Courriels envoyés restés sans réponse.",
+      "needsResponseDescription": "Courriels non lus qui attendent quelque chose de vous.",
+      "reasons": {
+        "awaitingReply": "Pas encore de réponse",
+        "question": "Pose une question",
+        "request": "Vous demande de faire quelque chose",
+        "waiting": "Attend votre réponse"
+      }
+    }
+  },
+  "importance": {
+    "action": "Action requise",
+    "fyi": "Pour info",
+    "important": "Important",
+    "urgent": "Urgent"
+  },
+  "inbox": {
+    "aliaClientContext": "User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.",
+    "aliaSuggestions": {
+      "todaysSummary": {
+        "prompt": "Résume mes courriels d'aujourd'hui"
+      },
+      "unread": {
+        "prompt": "Quels courriels nécessitent mon attention ?"
+      },
+      "withAttachments": {
+        "prompt": "Trouve les courriels avec pièces jointes"
+      }
+    },
+    "askAlia": "Demander à Alia",
+    "askAliaHint": "Ouvre l'assistant IA Alia pour poser des questions sur ta boîte",
+    "bundled": "Groupés",
+    "composeFab": "Rédiger un nouveau courriel",
+    "composeFabLabel": "Rédiger",
+    "deleteForeverDialog": {
+      "description": "Supprime définitivement les messages sélectionnés. Cette action est irréversible."
+    },
+    "emptyAllCaught": "Tout est à jour.",
+    "emptyByView": {
+      "archive": "Les messages archivés restent ici jusqu’à ce que vous les déplaciez ou les supprimiez.",
+      "drafts": "Écrivez un message et enregistrez-le comme brouillon pour le terminer plus tard.",
+      "folder": "Déplacez des messages dans ce dossier pour organiser votre courrier.",
+      "inbox": "Les nouveaux messages s’afficheront ici à leur arrivée.",
+      "label": "Ajoutez ce libellé aux messages que vous souhaitez regrouper ici.",
+      "noInbox": "Boîte de réception indisponible",
+      "noInboxBody": "Actualisez pour vérifier si votre boîte de réception est prête.",
+      "sent": "Les messages que vous envoyez s’afficheront ici.",
+      "snoozed": "Les messages mis en attente restent ici jusqu’au rappel.",
+      "spam": "Les messages signalés comme indésirables s’afficheront ici.",
+      "starred": "Ajoutez une étoile à un message pour le retrouver rapidement ici.",
+      "subscriptionsFailed": "Impossible de charger les abonnements",
+      "title": "{{mailbox}} ne contient aucun message",
+      "trash": "Les messages supprimés s’afficheront ici."
+    },
+    "emptyDialog": {
+      "confirm": "Supprimer définitivement",
+      "description": "Supprime définitivement tous les messages de ce dossier. Cette action est irréversible."
+    },
+    "emptySignIn": "Connecte-toi pour accéder à ton courrier.",
+    "emptySpam": "Vider les spams",
+    "emptyTitle": "Rien ici",
+    "emptyTrash": "Vider la corbeille",
+    "flat": "Liste",
+    "loadErrorTitle": "Impossible de charger tes e-mails",
+    "pagination": "{{from}}–{{to}} sur {{total}}",
+    "refresh": "Actualiser",
+    "remind": "Rappeler",
+    "resizePanes": "Redimensionner les panneaux",
+    "searchInMailbox": "Rechercher dans {{mailbox}}",
+    "sections": {
+      "earlier": "Plus anciens",
+      "pinned": "Épinglés",
+      "reminders": "Rappels",
+      "thisMonth": "Ce mois-ci",
+      "thisWeek": "Cette semaine",
+      "today": "Aujourd'hui",
+      "yesterday": "Hier"
+    },
+    "starredTitle": "Favoris",
+    "summary": "{{total}} messages, {{unread}} non lus",
+    "title": "Boîte",
+    "toast": {
+      "archiveUnavailable": "Dossier Archives indisponible.",
+      "newEmail": "Nouvel e-mail de {{sender}}",
+      "newVersionAvailable": "Nouvelle version disponible — actualise pour mettre à jour.",
+      "trashUnavailable": "Dossier Corbeille indisponible."
+    },
+    "unreadable": {
+      "open": "Ouvrir",
+      "openRaw": "Ouvrir l'original",
+      "retry": "Réessayer",
+      "section": "Affichage impossible",
+      "title": "Ce message n'a pas pu être affiché"
+    }
+  },
+  "inlineReply": {
+    "addRecipients": "Ajouter des destinataires",
+    "bcc": "Cci :",
+    "cc": "Cc :",
+    "ccBccToggle": "Cc/Cci",
+    "forwardHeader": "\n\n---------- Message transféré ----------\nDe : {{from}}\nDate : {{date}}\nObjet : {{subject}}\nÀ : {{to}}\n\n",
+    "forwardTo": "Transférer à :",
+    "placeholder": "Écris ta réponse…",
+    "quotedPrefix": "Le {{date}}, {{author}} a écrit :",
+    "replyAllTo": "Répondre à tous à :",
+    "replyTo": "Répondre à :",
+    "send": "Envoyer"
+  },
+  "label": {
+    "notFound": "Libellé introuvable"
+  },
+  "landing": {
+    "ai": "Inbosh peut rédiger un point quotidien, résumer un long fil, suggérer des réponses, vous aider à écrire un message et lancer une recherche à partir d’une question en langage courant. Vous pouvez aussi interroger Alia sur votre boîte de réception. Ces fonctions envoient du contenu de vos e-mails à Oxy pour produire une réponse.",
+    "aiTitle": "L’aide de l’IA pour votre boîte de réception",
+    "intro": "Inbosh d’Oxy est un client de messagerie pour le web et Android. Connectez-vous avec votre compte Oxy pour lire, écrire et organiser vos e-mails, et échanger des messages avec n’importe quelle adresse e-mail.",
+    "organize": "Triez vos e-mails avec des dossiers et des libellés, enregistrez vos recherches fréquentes, mettez des messages en attente, créez des rappels, réutilisez des modèles, programmez l’envoi d’un message et passez en revue vos abonnements aux listes de diffusion au même endroit.",
+    "organizeTitle": "Gardez vos e-mails en ordre"
+  },
+  "message": {
+    "actions": {
+      "archive": "Archiver",
+      "delete": "Supprimer",
+      "downloadEml": "Télécharger .eml",
+      "editDraft": "Modifier le brouillon",
+      "forward": "Transférer",
+      "label": "Libellé",
+      "markRead": "Marquer comme lu",
+      "markUnread": "Marquer comme non lu",
+      "messageActions": "Actions du message",
+      "more": "Plus d'actions",
+      "moreInline": "Plus",
+      "moveToInbox": "Déplacer vers la boîte de réception",
+      "notSpam": "Pas du spam",
+      "pin": "Épingler le message",
+      "print": "Imprimer",
+      "reply": "Répondre",
+      "replyAll": "Répondre à tous",
+      "reportSpam": "Signaler comme spam",
+      "restore": "Restaurer",
+      "snooze": "Reporter",
+      "star": "Mettre en favori",
+      "unpin": "Désépingler le message",
+      "unstar": "Retirer des favoris"
+    },
+    "detail": {
+      "ccRecipients": ", cc : {{recipients}}",
+      "emailContent": "Contenu du courriel",
+      "emptyMessage": "(message vide)",
+      "messagesInConversation_one": "{{count}} message dans cette conversation",
+      "messagesInConversation_other": "{{count}} messages dans cette conversation",
+      "noSubject": "(sans objet)",
+      "openAudio": "Ouvrir l'audio",
+      "openVideo": "Ouvrir la vidéo",
+      "toRecipients": "à {{recipients}}"
+    },
+    "draftLabel": "Brouillon",
+    "draftTo": "Brouillon pour {{recipients}}",
+    "labelPicker": {
+      "empty": "Pas encore de libellés",
+      "title": "Libellés"
+    },
+    "print": {
+      "cc": "Cc :",
+      "date": "Date :",
+      "from": "De :",
+      "to": "À :"
+    },
+    "toast": {
+      "attachmentFailed": "Échec du téléchargement de la pièce jointe.",
+      "attachmentSessionUnavailable": "Votre compte n’est pas encore prêt à ouvrir les pièces jointes. Réessayez bientôt.",
+      "downloadFailed": "Échec du téléchargement.",
+      "fileSystemUnavailable": "Système de fichiers indisponible sur cet appareil.",
+      "printFailed": "Échec de l'impression.",
+      "saveEmailDialog": "Enregistrer le courriel",
+      "sharingUnavailable": "Partage indisponible sur cet appareil.",
+      "spamUnavailable": "Aucun dossier Spam vers lequel le déplacer."
+    },
+    "unreadState": "Non lu"
+  },
+  "notFound": {
+    "back": "Retour à la boîte",
+    "title": "Cette conversation est introuvable. Elle a peut-être été déplacée, archivée ou supprimée."
+  },
+  "notifications": {
+    "push": {
+      "channel": {
+        "description": "Notifications de nouveaux e-mails",
+        "name": "E-mail"
+      }
+    }
+  },
+  "reminder": {
+    "create": {
+      "placeholder": "De quoi veux-tu te souvenir ?",
+      "presets": {
+        "laterToday": "Plus tard aujourd'hui",
+        "nextWeek": "La semaine prochaine",
+        "thisWeekend": "Ce week-end",
+        "tomorrowMorning": "Demain matin"
+      },
+      "submit": "Créer le rappel",
+      "title": "Créer un rappel",
+      "whenLabel": "Quand ?"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "overdue": "En retard · {{date}}, {{time}}",
+      "today": "Aujourd'hui, {{time}}",
+      "tomorrow": "Demain, {{time}}"
+    }
+  },
+  "schedule": {
+    "options": {
+      "laterToday": "Plus tard aujourd'hui",
+      "mondayMorning": "Lundi matin",
+      "tomorrowAfternoon": "Demain après-midi",
+      "tomorrowMorning": "Demain matin"
+    },
+    "title": "Planifier l'envoi"
+  },
+  "search": {
+    "clear": "Effacer la recherche",
+    "empty": {
+      "idle": "Recherche dans tes courriels",
+      "noResults": "Aucun résultat"
+    },
+    "filters": {
+      "from": "De",
+      "fromValue": "De : {{value}}",
+      "hasAttachment": "Avec pièce jointe"
+    },
+    "goBack": "Retour",
+    "nl": {
+      "afterValue": "après {{value}}",
+      "aiUnavailable": "L’affinage par IA est indisponible. Les résultats textuels sont affichés.",
+      "allEmails": "tous les courriels",
+      "beforeValue": "avant {{value}}",
+      "fromValue": "de {{value}}",
+      "inMailbox": "dans {{value}}",
+      "labelValue": "libellé {{value}}",
+      "read": "lus",
+      "searching": "Recherche : {{filters}}",
+      "searchingFor": "Recherche de « {{value}} »",
+      "starred": "favoris",
+      "subjectContains": "objet contient « {{value}} »",
+      "toValue": "à {{value}}",
+      "understanding": "Compréhension de la recherche…",
+      "unread": "non lus",
+      "usingOperators": "Avec des opérateurs de recherche",
+      "withAttachments": "avec pièces jointes"
+    },
+    "openMenu": "Ouvrir le menu",
+    "placeholder": "Rechercher dans le courrier",
+    "results_one": "{{count}} résultat",
+    "results_other": "{{count}} résultats",
+    "saved": {
+      "deleteFailed": "Impossible de supprimer la recherche enregistrée.",
+      "loadFailed": "Impossible de charger les recherches enregistrées.",
+      "offlineCached": "En attente d’une connexion. Les recherches enregistrées peuvent être obsolètes.",
+      "offlineEmpty": "En attente d’une connexion pour charger les recherches enregistrées.",
+      "refreshFailed": "Impossible d’actualiser les recherches enregistrées. La dernière liste disponible est affichée.",
+      "retryPaused": "En attente d’une nouvelle tentative de chargement des recherches enregistrées.",
+      "saveFailed": "Impossible d'enregistrer la recherche."
+    },
+    "ui": {
+      "anyMailbox": "Toutes les boîtes",
+      "anyReadState": "Lus et non lus",
+      "clearFilters": "Effacer les filtres",
+      "dateRange": "Période",
+      "deleteSaved": "Supprimer la recherche enregistrée {{name}}",
+      "filterDraftUnavailable": "Le contexte du compte ou de la session a changé. Fermez ce brouillon de filtres pour recommencer.",
+      "filtersDescription": "Affine la recherche par personne, date ou détails du message.",
+      "filtersTitle": "Filtres de recherche",
+      "invalidDate": "Cette date est invalide. Corrigez-la ou supprimez le filtre de date pour rechercher.",
+      "mailbox": "Boîte mail",
+      "mailboxUnavailable": "Le dossier ne figure pas dans la liste disponible. Vérifiez son nom ou supprimez le filtre de dossier.",
+      "mailboxesFailed": "Impossible de charger les dossiers. Vérifiez la connexion ou supprimez le filtre de dossier.",
+      "mailboxesLoading": "Chargement des dossiers…",
+      "mailboxesNotReady": "Les dossiers ne sont pas encore prêts. Patientez ou supprimez le filtre de dossier.",
+      "mailboxesOffline": "En attente d’une connexion pour charger les dossiers.",
+      "read": "Lus",
+      "readState": "État de lecture",
+      "recentSearches": "Recherches récentes",
+      "runSaved": "Lancer la recherche enregistrée {{name}}",
+      "saveSearch": "Enregistrer la recherche",
+      "saveSearchDescription": "Nomme cette recherche pour la relancer avec les mêmes filtres.",
+      "savedDraftUnavailable": "Le compte ou la session a changé. Fermez ce brouillon de recherche pour recommencer.",
+      "savedSearches": "Recherches enregistrées",
+      "searchName": "Nom de la recherche",
+      "unread": "Non lus"
+    }
+  },
+  "selection": {
+    "allInFolderSelected": "Les {{count}} messages de ce dossier sont sélectionnés.",
+    "archive": "Archiver",
+    "clearFolder": "Effacer la sélection",
+    "count": "Sélection : {{count}}",
+    "delete": "Supprimer",
+    "deleteForever": "Supprimer définitivement",
+    "loadedSelected": "Les messages de cette page sont sélectionnés.",
+    "markRead": "Marquer comme lu",
+    "select": "Sélectionner le message",
+    "selectFolder": "Sélectionner les {{count}} de ce dossier",
+    "star": "Mettre en favori"
+  },
+  "sentiment": {
+    "formal": "Formel",
+    "frustrated": "Demande de l'attention",
+    "positive": "Positif",
+    "request": "Action demandée",
+    "urgent": "Urgent"
+  },
+  "settings": {
+    "head": "Paramètres · Inbosh · Oxy",
+    "title": "Paramètres"
+  },
+  "shortcuts": {
+    "actions": {
+      "archive": "Archiver",
+      "compose": "Rédiger",
+      "delete": "Supprimer",
+      "forward": "Transférer",
+      "help": "Cette aide",
+      "markUnread": "Marquer comme non lu",
+      "nextMessage": "Message suivant",
+      "previousMessage": "Message précédent",
+      "reply": "Répondre",
+      "replyAll": "Répondre à tous",
+      "search": "Rechercher",
+      "starUnstar": "Favori / retirer favori"
+    },
+    "close": "Fermer",
+    "title": "Raccourcis clavier"
+  },
+  "smartReply": {
+    "empty": "Aucune réponse rapide disponible.",
+    "failed": "Impossible de générer des réponses rapides.",
+    "generate": "Générer des réponses rapides avec l'IA",
+    "generating": "Génération des réponses rapides",
+    "notice": "Oxy vérifie l'absence de contenu sensible avant d'envoyer un contexte de courriel limité à Kaana.",
+    "offline": "Vous semblez hors ligne. Connectez-vous pour réessayer.",
+    "quickReplies": "Réponses rapides",
+    "unavailable": "Les réponses rapides seront disponibles lorsque votre compte sera prêt.",
+    "waiting": "En attente de reprise."
+  },
+  "snooze": {
+    "options": {
+      "laterToday": "Plus tard aujourd'hui",
+      "nextWeek": "La semaine prochaine",
+      "thisWeekend": "Ce week-end",
+      "tomorrow": "Demain"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "today": "Aujourd'hui, {{time}}",
+      "tomorrow": "Demain, {{time}}"
+    },
+    "title": "Reporter à…"
+  },
+  "stale": {
+    "dismiss": "Ignorer le rappel de réponse",
+    "noReply_one": "Tu n'as pas encore répondu à ce courriel",
+    "noReply_other": "Tu n'as pas répondu depuis {{count}} jours",
+    "question_one": "Ce courriel contient une question à laquelle tu n'as pas répondu",
+    "question_other": "Ce courriel contient une question posée il y a {{count}} jours",
+    "suggestion": "Envisage une réponse rapide"
+  },
+  "staleThread": {
+    "consider": "Envisage une réponse rapide",
+    "reply": "Répondre"
+  },
+  "subscriptions": {
+    "block": "Bloquer",
+    "blocked": "Bloqué",
+    "cadence": {
+      "daily": "quotidien",
+      "monthly": "mensuel",
+      "occasionally": "occasionnel",
+      "weekly": "hebdomadaire"
+    },
+    "delayNotice": "Après ton désabonnement, il peut falloir quelques jours avant de ne plus recevoir de messages.",
+    "empty": {
+      "subtitle": "Les expéditeurs qui t'écrivent souvent apparaîtront ici.",
+      "title": "Aucun abonnement trouvé"
+    },
+    "frequency": {
+      "count_one": "{{count}} courriel récent",
+      "count_other": "{{count}} courriels récents",
+      "tenToTwenty": "10-20 courriels récents",
+      "twentyPlus": "20+ courriels récents"
+    },
+    "messageCount_one": "{{count}} courriel",
+    "messageCount_other": "{{count}} courriels",
+    "readPercent": "{{percent}} % lus",
+    "subtitle": "Après désabonnement, il peut falloir quelques jours avant de cesser de recevoir des messages",
+    "title": "Abonnements",
+    "toast": {
+      "blocked": "Expéditeur bloqué.",
+      "requestSent": "Demande de désabonnement envoyée.",
+      "sessionUnavailable": "Votre compte n’est pas encore prêt à modifier les abonnements. Réessayez dans quelques instants.",
+      "unconfirmed": "Impossible de confirmer la modification. Vérifiez l’abonnement avant de réessayer.",
+      "unsubscribed": "Désabonné."
+    },
+    "unsubscribe": "Se désabonner",
+    "unsubscribed": "Désabonné"
+  },
+  "tabs": {
+    "inbox": "Boîte",
+    "search": "Recherche",
+    "settings": "Paramètres"
+  },
+  "template": {
+    "insert": "Insérer un modèle"
+  },
+  "templates": {
+    "insert": "Insérer un modèle"
+  },
+  "threadSummary": {
+    "accountUnavailable": "Les résumés seront disponibles lorsque votre compte sera prêt.",
+    "actionItems": "Actions à faire",
+    "due": "Échéance : {{date}}",
+    "keyPoints": "Points clés",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
+    "summarize": "Résumer",
+    "title": "Résumé de la conversation",
+    "unavailable": "Impossible de résumer cette conversation pour le moment."
+  },
+  "time": {
+    "dayAt": "{{day}}, {{time}}",
+    "overdueAt": "En retard · {{day}}, {{time}}",
+    "today": "Aujourd'hui",
+    "todayAt": "Aujourd'hui, {{time}}",
+    "tomorrowAt": "Demain, {{time}}"
+  },
+  "ui": {
+    "drawer": {
+      "createFolder": "Créer un dossier",
+      "createFolderButton": "Créer le dossier",
+      "creatingFolder": "Création…",
+      "deleteFolderDescription": "« {{name}} » sera supprimé. Les messages qu'il contient seront déplacés dans Archives.",
+      "deleteFolderTitle": "Supprimer le dossier ?",
+      "folderHint": "Appuie sur + pour créer un dossier. Appuie longuement sur un dossier pour le supprimer.",
+      "folderName": "Nom du dossier",
+      "folders": "Dossiers",
+      "labels": "Libellés",
+      "newFolder": "Nouveau dossier",
+      "notSignedIn": "Non connecté",
+      "signedOutSubtitle": "Accède à tes boîtes, à tes libellés et rédige de nouveaux messages.",
+      "signedOutTitle": "Connecte-toi pour gérer ton courrier",
+      "unread": "{{name}}, {{count}} non lus"
+    },
+    "error": {
+      "description": "Cette partie d'Inbosh n'a pas pu s'afficher. Tes e-mails sont en sécurité.",
+      "title": "Une erreur s'est produite"
+    },
+    "event": {
+      "openFailed": "Impossible d'ouvrir le fichier de calendrier.",
+      "sharingUnavailable": "Le partage est indisponible. Essaie plutôt « Google Agenda »."
+    },
+    "layoutDirection": {
+      "restartRequired": "Redémarre Inbosh pour adapter le sens de l'affichage à cette langue."
+    },
+    "me": "Me",
+    "message": {
+      "conversationMessages_one": "{{count}} message dans cette conversation",
+      "conversationMessages_other": "{{count}} messages dans cette conversation",
+      "loadError": "Impossible de charger ce message",
+      "loadErrorDescription": "Vérifie ta connexion et réessaie.",
+      "notFound": "Message introuvable",
+      "notFoundDescription": "Ce message a peut-être été supprimé ou déplacé.",
+      "summaryDescription": "Oxy envoie un contexte de conversation limité à Kaana pour le résumer.",
+      "summaryTitle": "Générer un résumé IA de la conversation"
+    },
+    "mutations": {
+      "allRead": "Tous les messages sont marqués comme lus.",
+      "archiveFailed": "Impossible d'archiver la conversation.",
+      "archived": "Conversation archivée.",
+      "bulkFailed": "Impossible de mettre à jour les messages.",
+      "bulkUpdated": "Messages mis à jour.",
+      "bundleReorderFailed": "Impossible de réorganiser le groupe.",
+      "bundleReorderPartial": "L’ordre des groupes a peut-être été modifié partiellement. Vérifiez la liste.",
+      "bundleSessionUnavailable": "Votre compte n’est pas encore prêt à modifier les groupes. Réessayez dans un instant.",
+      "bundleUpdateFailed": "Impossible de mettre à jour le groupe.",
+      "contactCreateFailed": "Impossible de créer le contact",
+      "contactDeleteFailed": "Impossible de supprimer le contact",
+      "contactUpdateFailed": "Impossible de mettre à jour le contact",
+      "deleteFailed": "Impossible de supprimer la conversation.",
+      "deletedForever": "Conversation supprimée définitivement.",
+      "emptied": "Dossier vidé.",
+      "emptyFailed": "Impossible de vider le dossier.",
+      "filterCreateFailed": "Impossible de créer le filtre",
+      "filterDeleteFailed": "Impossible de supprimer le filtre",
+      "filterUpdateFailed": "Impossible de mettre à jour le filtre",
+      "folderMoved": "Messages déplacés.",
+      "labelCreateFailed": "Impossible de créer le libellé.",
+      "labelDeleteFailed": "Impossible de supprimer le libellé.",
+      "labelNameTaken": "Un libellé nommé « {{name}} » existe déjà.",
+      "labelUpdateFailed": "Impossible de mettre à jour le libellé.",
+      "labelsFailed": "Impossible de mettre à jour les libellés.",
+      "mailboxCreateFailed": "Impossible de créer le dossier.",
+      "mailboxCreated": "Dossier créé.",
+      "mailboxDeleteFailed": "Impossible de supprimer le dossier.",
+      "mailboxDeleted": "Dossier supprimé.",
+      "mailboxSelectionExpired": "Votre session a changé. Sélectionnez à nouveau le dossier.",
+      "mailboxSessionUnavailable": "Votre compte n’est pas encore prêt à modifier les dossiers. Réessayez dans un instant.",
+      "messageSessionUnavailable": "Votre compte n’est pas encore prêt à modifier ce message. Réessayez dans quelques instants.",
+      "moveFailed": "Impossible de déplacer les messages.",
+      "moved": "Conversation déplacée.",
+      "movedToInbox": "Conversation déplacée dans la boîte de réception.",
+      "movedToSpam": "Conversation signalée comme spam.",
+      "partialMessagesFailed": "Certains messages ont peut-être changé. Actualisez pour vérifier avant de réessayer.",
+      "pinFailed": "Impossible d'épingler.",
+      "readFailed": "Impossible de mettre à jour l'état de lecture.",
+      "reminderCreateFailed": "Impossible de créer le rappel",
+      "reminderDeleteFailed": "Impossible de supprimer le rappel",
+      "reminderEditorUnavailable": "Votre session a changé ou n’est pas prête. Copiez votre texte avant de fermer et rouvrir ce rappel.",
+      "reminderPendingNotice": "Enregistrement… Fermer cet éditeur n’annulera pas la demande.",
+      "reminderSaveUnconfirmed": "Impossible de confirmer l’enregistrement du rappel. Vérifiez avant de réessayer.",
+      "reminderSessionUnavailable": "Votre compte n’est pas encore prêt à supprimer les rappels. Réessayez dans un instant.",
+      "reminderUpdateFailed": "Impossible de mettre à jour le rappel",
+      "reminderUpdateUnavailable": "Votre compte n’est pas encore prêt à modifier les rappels. Réessayez dans un instant.",
+      "sendCancelled": "Message annulé.",
+      "sending": "Envoi du message…",
+      "snoozeFailed": "Impossible de mettre le message en attente.",
+      "snoozed": "Message mis en attente.",
+      "starFailed": "Impossible de mettre à jour l'étoile.",
+      "starSessionUnavailable": "Votre compte n’est pas encore prêt à modifier l’étoile. Réessayez dans quelques instants.",
+      "templateCreateFailed": "Impossible de créer le modèle",
+      "templateDeleteFailed": "Impossible de supprimer le modèle",
+      "templateUpdateFailed": "Impossible de mettre à jour le modèle",
+      "trashed": "Conversation placée dans la corbeille.",
+      "undoFailed": "Impossible d'annuler. Actualise pour voir où se trouvent tes messages.",
+      "unsnoozeFailed": "Impossible d'annuler la mise en attente.",
+      "unsnoozed": "Mise en attente annulée.",
+      "unsubscribeFailed": "Impossible de se désabonner"
+    },
+    "settings": {
+      "about": {
+        "help": "Centre d'aide",
+        "legal": "Mentions légales et assistance",
+        "linkFailed": "Échec de l'ouverture du lien.",
+        "linkUnavailable": "Impossible d'ouvrir le lien dans cet environnement.",
+        "madeBy": "Fait avec ❤️ sur la 🌎 par Oxy™.",
+        "privacy": "Politique de confidentialité",
+        "status": "État du système",
+        "terms": "Conditions d'utilisation",
+        "version": "Version {{version}} · {{platform}}"
+      },
+      "account": {
+        "actions": "Actions du compte",
+        "autoReply": "Réponse automatique",
+        "autoReplyEnable": "Activer la réponse automatique",
+        "discardDraft": "Abandonner les modifications",
+        "draftSessionChanged": "Votre session a changé ou n’est pas prête. Copiez ces paramètres avant d’abandonner les modifications.",
+        "forwarding": "Transfert",
+        "forwardingPlaceholder": "Transférer le courrier entrant à l'adresse",
+        "keepCopy": "Conserver une copie dans la boîte de réception",
+        "keepCopyDescription": "Recommandé pour garder une trace des courriels transférés.",
+        "loadingSettings": "Chargement des paramètres. Vos modifications restent sur cet écran.",
+        "messagePlaceholder": "Message — indique quand tu seras de retour.",
+        "saveChanges": "Enregistrer les modifications",
+        "saveFailed": "Impossible d'enregistrer les paramètres.",
+        "sessionUnavailable": "Votre compte n’est pas encore prêt à enregistrer les paramètres. Réessayez dans un instant.",
+        "settingsUnavailable": "Les paramètres sont indisponibles. Reconnectez-vous ou copiez vos modifications avant de rouvrir cet écran.",
+        "signOut": "Se déconnecter",
+        "signOutDescription": "Tu peux te reconnecter à tout moment.",
+        "signOutDevice": "Tu seras déconnecté de cet appareil uniquement.",
+        "signOutFailed": "Échec de la déconnexion.",
+        "signOutTitle": "Se déconnecter ?",
+        "signature": "Signature",
+        "signaturePlaceholder": "Ajoutée à chaque message envoyé",
+        "signedOut": "Déconnecté.",
+        "subjectPlaceholder": "Objet",
+        "title": "Compte",
+        "updated": "Paramètres mis à jour.",
+        "vacation": "Répondeur d'absence",
+        "vacationOff": "Désactivé — le courrier entrant arrive normalement.",
+        "vacationOn": "Les réponses sont envoyées automatiquement."
+      },
+      "advanced": {
+        "addFilter": "Ajouter un filtre",
+        "addTemplate": "Ajouter un modèle",
+        "bundleHint": "Les groupes rassemblent automatiquement les courriels liés. Active-les et choisis leur ordre d'affichage dans ta boîte.",
+        "bundles": "Groupes",
+        "condition": "Condition",
+        "conditions": "{{conditions}} condition(s) · {{actions}} action(s)",
+        "contains": "contient",
+        "creating": "Création…",
+        "deleteFilter": "Supprimer {{name}}",
+        "deleteFilterDescription": "« {{name}} » ne s'appliquera plus aux nouveaux messages.",
+        "deleteFilterTitle": "Supprimer le filtre ?",
+        "deleteTemplate": "Supprimer {{name}}",
+        "deleteTemplateDescription": "« {{name}} » sera retiré de tes modèles enregistrés.",
+        "deleteTemplateTitle": "Supprimer le modèle ?",
+        "editTemplate": "Modifier {{name}}",
+        "editingTemplate": "Modification du modèle",
+        "endsWith": "se termine par",
+        "equals": "est égal à",
+        "filterCreated": "Filtre créé.",
+        "filterDeleted": "Filtre supprimé.",
+        "filterName": "Nom du filtre",
+        "filters": "Filtres et règles",
+        "import": "Importation",
+        "importButton": "Choisir des fichiers .eml",
+        "importDescription": "Importe des courriels depuis des fichiers .eml. Les messages importés arrivent dans ta boîte de réception et peuvent être déplacés ou libellés comme n'importe quel autre courriel.",
+        "importFailed": "Échec de l'importation.",
+        "imported_one": "Courriel importé : {{imported}} sur {{count}}.",
+        "imported_other": "Courriels importés : {{imported}} sur {{count}}.",
+        "importing": "Importation…",
+        "largerThan": "supérieur à (octets)",
+        "moveDown": "Descendre {{name}}",
+        "moveUp": "Monter {{name}}",
+        "noFilters": "Pas encore de filtres. Les filtres appliquent automatiquement aux messages entrants des actions comme archiver, mettre en favori ou marquer comme lu.",
+        "notContains": "ne contient pas",
+        "saveChanges": "Enregistrer les modifications",
+        "sizeBytes": "Taille en octets",
+        "sizePlaceholder": "ex. 5 Mo",
+        "smallerThan": "inférieur à (octets)",
+        "startsWith": "commence par",
+        "subjectOptional": "Objet (facultatif)",
+        "templateBody": "Corps du modèle",
+        "templateCreated": "Modèle créé.",
+        "templateDeleted": "Modèle supprimé.",
+        "templateName": "Nom du modèle",
+        "templateUpdated": "Modèle mis à jour.",
+        "templates": "Modèles",
+        "thenAction": "alors",
+        "value": "Valeur",
+        "whenMessage": "Quand, dans un message, le champ"
+      },
+      "ai": {
+        "dailyBrief": "Résumé quotidien",
+        "priority": "Indicateurs de priorité",
+        "priorityDescription": "Signale les messages comme Urgent, Action requise ou Important grâce à des heuristiques de mots-clés sur l'appareil — pas un vrai modèle d'IA.",
+        "priorityTitle": "Mettre en avant les courriels probablement urgents",
+        "recap": "Récap de la boîte",
+        "recapDescription": "Ce qui est arrivé aujourd'hui, qui attend une réponse et ce qui peut attendre. À l'ouverture, l'expéditeur, l'objet et un court extrait des messages du jour de la boîte de réception sont envoyés à Oxy et Kaana pour le rédiger ; les codes et les messages chiffrés sont exclus.",
+        "smartReply": "Réponses rapides",
+        "suggestions": "Suggestions en un geste",
+        "suggestionsDescription": "Trois suggestions de réponse contextuelles au-dessus du message, générées via Oxy et Kaana.",
+        "summary": "Résumé de conversation",
+        "summaryDescription": "Affiche un bouton Résumer sur les conversations. Une conversation n'est envoyée à Oxy et Kaana que lorsque tu appuies dessus.",
+        "summaryTitle": "Proposer un résumé",
+        "tip": "Les indicateurs de priorité fonctionnent sur l'appareil à partir d'heuristiques de mots-clés. Le résumé quotidien, les réponses rapides et les résumés de conversation utilisent une inférence Oxy limitée via Kaana ; Demander à Alia reste l'agent distinct."
+      },
+      "appearance": {
+        "accentColor": "Couleur d'accent",
+        "accentColorFailed": "Impossible d'enregistrer la couleur d'accent.",
+        "dark": "Sombre",
+        "light": "Clair",
+        "system": "Système",
+        "systemHint": "Système suit le réglage d'apparence de ton appareil.",
+        "theme": "Thème",
+        "useTheme": "Utiliser le thème {{theme}}"
+      },
+      "contacts": {
+        "addContact": "Ajouter un contact",
+        "adding": "Ajout…",
+        "company": "Entreprise (facultatif)",
+        "delete": "Supprimer {{name}}",
+        "deleteDescription": "« {{name}} » sera retiré de tes contacts.",
+        "deleteTitle": "Supprimer le contact ?",
+        "edit": "Modifier {{name}}",
+        "editContact": "Modifier le contact",
+        "email": "Courriel",
+        "empty": "Pas encore de contacts. Ajoute ci-dessous tes destinataires fréquents pour rédiger plus vite.",
+        "loadMore": "Charger plus de contacts",
+        "name": "Nom",
+        "noMatch": "Aucun contact ne correspond à ta recherche.",
+        "notes": "Notes (facultatif)",
+        "saveChanges": "Enregistrer les modifications",
+        "saving": "Enregistrement…",
+        "search": "Rechercher des contacts",
+        "showing": "{{shown}} sur {{total}} affichés",
+        "star": "Mettre ce contact en favori",
+        "your": "Tes contacts"
+      },
+      "inbox": {
+        "comfortable": "Confortable",
+        "compact": "Compacte",
+        "density": "Densité des messages",
+        "densityHint": "Choisis l'espacement des lignes de messages dans la liste.",
+        "display": "Affichage",
+        "markRead": "Marquer comme lu à l'ouverture",
+        "markReadDescription": "Les messages sont marqués comme lus dès que tu les ouvres.",
+        "previews": "Afficher les aperçus",
+        "previewsDescription": "Un court extrait du corps du message.",
+        "savedSearches": "Recherches enregistrées",
+        "savedSearchesEmpty": "Aucune recherche enregistrée pour l'instant. Enregistrez-en une depuis l'écran de recherche.",
+        "sending": "Envoi",
+        "shortcuts": "Raccourcis clavier",
+        "shortcutsDescription": "Voir tous les raccourcis disponibles.",
+        "shortcutsOpen": "Afficher",
+        "swipeA11y": "Action de balayage {{label}} : {{value}}, appuie pour changer",
+        "swipeActions": "Actions de balayage",
+        "swipeHint": "Appuie sur une ligne pour alterner entre Archiver · Supprimer · Marquer comme lu · Reporter · Aucune.",
+        "swipeLeft": "Balayer vers la gauche",
+        "swipeRight": "Balayer vers la droite",
+        "threads": "Regrouper par conversation",
+        "threadsDescription": "Afficher les conversations sur une seule ligne.",
+        "undoSend": "Annuler l'envoi",
+        "undoSendDescription": "Combien de temps vous pouvez rappeler un message après avoir appuyé sur Envoyer.",
+        "undoSendSeconds": "{{count}} secondes"
+      },
+      "labels": {
+        "add": "Ajouter un libellé",
+        "builtIn": "Intégré",
+        "color": "Couleur",
+        "colorLabel": "Couleur du libellé",
+        "colors": {
+          "blue": "Bleu",
+          "brown": "Marron",
+          "cyan": "Cyan",
+          "gray": "Gris",
+          "green": "Vert",
+          "orange": "Orange",
+          "pink": "Rose",
+          "purple": "Violet",
+          "red": "Rouge",
+          "yellow": "Jaune"
+        },
+        "create": "Créer un libellé",
+        "creating": "Création…",
+        "delete": "Supprimer {{name}}",
+        "deleteDescription": "« {{name}} » sera retiré de tous les messages auxquels il est appliqué.",
+        "deleteTitle": "Supprimer le libellé ?",
+        "empty": "Pas encore de libellés. Crée le premier ci-dessous pour organiser tes messages.",
+        "labelName": "Nom du libellé",
+        "newName": "Nom du nouveau libellé",
+        "pick": "Choisir {{color}}",
+        "rename": "Renommer {{name}}",
+        "saveName": "Enregistrer le nom du libellé",
+        "your": "Tes libellés"
+      },
+      "landing": {
+        "mail": "Courrier",
+        "manageAccount": "Gérer le compte de {{name}}",
+        "personal": "Personnel",
+        "sections": {
+          "about": "À propos",
+          "aboutDescription": "Version, crédits et mentions légales",
+          "account": "Compte",
+          "accountDescription": "Profil, signature, récupération et déconnexion",
+          "advanced": "Avancé",
+          "advancedDescription": "Filtres, modèles et importation",
+          "ai": "Fonctions IA",
+          "aiDescription": "Résumé, réponses rapides et catégorisation",
+          "appearance": "Apparence",
+          "appearanceDescription": "Thème et couleur d'accent",
+          "contacts": "Contacts",
+          "contactsDescription": "Les personnes à qui tu écris, pour rédiger plus vite",
+          "inbox": "Boîte de réception",
+          "inboxDescription": "Densité, lecture et actions de balayage",
+          "labels": "Libellés",
+          "labelsDescription": "Organise ta boîte avec des libellés personnalisés",
+          "notifications": "Notifications",
+          "notificationsDescription": "Alertes push et e-mail",
+          "privacy": "Confidentialité",
+          "privacyDescription": "Proxy d'images et blocage des traqueurs",
+          "storage": "Stockage",
+          "storageDescription": "Utilisation du quota et cache des pièces jointes"
+        },
+        "signInDescription": "Connecte-toi pour synchroniser tes messages, libellés et préférences sur tous tes appareils.",
+        "system": "Système",
+        "welcome": "Bienvenue dans Inbosh"
+      },
+      "manageOxyAccount": "Gérer le compte Oxy",
+      "notifications": {
+        "alerts": "Alertes",
+        "deviceNotice": "Les autorisations de notification du système se gèrent dans les réglages de l'appareil.",
+        "digest": "Récapitulatif quotidien par e-mail",
+        "digestDescription": "Un résumé des messages non lus, une fois par jour.",
+        "playSound": "Jouer un son",
+        "push": "Notifications push",
+        "pushDescription": "Sois averti de l'arrivée de nouveaux messages.",
+        "sound": "Son",
+        "soundDescription": "Un court carillon à chaque nouveau message.",
+        "webNotice": "Les notifications push sont disponibles dans l'app Inbosh pour Android. Tant qu'Inbosh est ouvert dans ton navigateur, les nouveaux courriels s'affichent ici dès leur arrivée."
+      },
+      "privacy": {
+        "alwaysOn": "Toujours actif",
+        "images": "Images distantes",
+        "info": "Ces protections s'appliquent à chaque message et sont toujours actives.",
+        "proxy": "Les images passent par Oxy",
+        "proxyDescription": "Les images et polices de tes courriels sont récupérées par le proxy d'Oxy : les expéditeurs ne voient jamais ton adresse IP ni ta localisation.",
+        "trackers": "Traqueurs connus bloqués",
+        "trackersDescription": "Les images provenant de services de pistage connus sont remplacées par une image vide.",
+        "why": "Ce que les expéditeurs peuvent encore voir",
+        "whyDescription": "Les images se chargent automatiquement : un expéditeur peut donc savoir qu'un message a été ouvert, mais pas ton adresse IP ni ta localisation."
+      },
+      "storage": {
+        "free": "{{value}} libres",
+        "local": "Cache local",
+        "localDescription": "Les 100 messages les plus récents sont mis en cache sur cet appareil pour un accès hors ligne rapide. Les pièces jointes sont téléchargées à la demande et nettoyées automatiquement — il n'y a rien à gérer manuellement pour l'instant.",
+        "nearlyFull": "Tu manques presque d'espace. Les messages seront rejetés une fois le quota atteint.",
+        "plan": "Offre",
+        "planPlus": "Inbox Plus",
+        "usage": "Utilisation de la boîte",
+        "usedOf": "{{used}} sur {{limit}}"
+      }
+    }
+  }
+}

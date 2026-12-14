@@ -1,0 +1,1253 @@
+{
+  "ai": {
+    "draftDialog": {
+      "description": "صِف ما تريد قوله، وسيكتب الذكاء الاصطناعي المسودة لك.",
+      "label": "تعليمات المسودة",
+      "placeholder": "مثلًا: اعتذر عن الاجتماع بلطف واقترح الأسبوع القادم بدلًا منه",
+      "preview": "معاينة مسودة الذكاء الاصطناعي",
+      "title": "صياغة بالذكاء الاصطناعي"
+    },
+    "subjectSuggestion": {
+      "apply": "تطبيق الموضوع",
+      "dismiss": "تجاهل",
+      "title": "الموضوع المقترح"
+    },
+    "toast": {
+      "applied": "أُعيدت الكتابة بالذكاء الاصطناعي.",
+      "failed": "تعذّر على الذكاء الاصطناعي تنفيذ ذلك الآن. لم يتغيّر نصك.",
+      "keptYourEdits": "واصلت الكتابة، لذا تُرك نصك كما هو.",
+      "subjectBlurBeforeApply": "أغلق حقل الموضوع ثم اضغط تطبيق الموضوع مرة أخرى.",
+      "subjectSuggestionStale": "تغيرت المسودة. اطلب اقتراح موضوع جديدًا."
+    },
+    "toneMenu": {
+      "title": "تغيير الأسلوب إلى…"
+    },
+    "tones": {
+      "casual": "غير رسمي",
+      "formal": "رسمي",
+      "friendly": "ودّي",
+      "professional": "مهني"
+    },
+    "toolbar": {
+      "draft": "مسودة",
+      "longer": "أطول",
+      "polish": "تحسين",
+      "shorter": "أقصر",
+      "suggestSubject": "اقترح موضوعًا",
+      "tone": "الأسلوب"
+    }
+  },
+  "app": {
+    "name": "Inbosh",
+    "title": "Inbosh من Oxy",
+    "titleSuffix": "· Oxy"
+  },
+  "attachment": {
+    "previewAlt": "معاينة المرفق",
+    "sizeBytes": "{{value}} بايت",
+    "sizeKb": "{{value}} ك.ب",
+    "sizeMb": "{{value}} م.ب"
+  },
+  "auth": {
+    "gate": {
+      "footer": "بتسجيل الدخول، فإنك توافق على شروطنا وتقرّ بسياسة الخصوصية لدينا.",
+      "subtitle": "سجّل الدخول بحساب Oxy لفتح صندوق الوارد. تلخّص Alia ما يهم، ويبقى بريدك متزامنًا على جميع أجهزتك.",
+      "title": "البريد، أخيرًا بهدوء."
+    }
+  },
+  "bundles": {
+    "rowCollapsed_few": "{{name}}، {{count}} رسائل، مطوية",
+    "rowCollapsed_many": "{{name}}، {{count}} رسالة، مطوية",
+    "rowCollapsed_one": "{{name}}، رسالة واحدة، مطوية",
+    "rowCollapsed_other": "{{name}}، {{count}} رسالة، مطوية",
+    "rowCollapsed_two": "{{name}}، رسالتان، مطوية",
+    "rowCollapsed_zero": "{{name}}، {{count}} رسالة، مطوية",
+    "rowExpanded_few": "{{name}}، {{count}} رسائل، موسّعة",
+    "rowExpanded_many": "{{name}}، {{count}} رسالة، موسّعة",
+    "rowExpanded_one": "{{name}}، رسالة واحدة، موسّعة",
+    "rowExpanded_other": "{{name}}، {{count}} رسالة، موسّعة",
+    "rowExpanded_two": "{{name}}، رسالتان، موسّعة",
+    "rowExpanded_zero": "{{name}}، {{count}} رسالة، موسّعة"
+  },
+  "cards": {
+    "bill": {
+      "account": "الحساب",
+      "due": "موعد الاستحقاق {{date}}",
+      "header": "فاتورة",
+      "overdue": "متأخرة · {{date}}",
+      "summary": "تفاصيل الفاتورة"
+    },
+    "event": {
+      "addToCalendar": "إضافة إلى التقويم",
+      "addToCalendarDialog": "إضافة إلى التقويم",
+      "defaultTitle": "فعالية",
+      "exportUnavailable": "لا يمكن التصدير إلى التقويم لهذه التواريخ.",
+      "googleCalendar": "Google Calendar",
+      "header": "فعالية",
+      "organizer": "المنظِّم: {{name}}",
+      "summary": "تفاصيل الفعالية"
+    },
+    "package": {
+      "estimated": "متوقّع {{date}}",
+      "header": "طرد",
+      "summary": "تفاصيل الطرد",
+      "tracking": "التتبّع"
+    },
+    "purchase": {
+      "header": "شراء",
+      "moreItems": "+{{count}} أخرى",
+      "order": "طلب رقم",
+      "summary": "تفاصيل الشراء"
+    },
+    "trip": {
+      "confirmation": "التأكيد",
+      "header": "رحلة",
+      "summary": "تفاصيل الرحلة"
+    }
+  },
+  "common": {
+    "and": "و",
+    "back": "رجوع",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "confirm": "تأكيد",
+    "continue": "متابعة",
+    "delete": "حذف",
+    "discard": "تجاهل",
+    "done": "تم",
+    "edit": "تعديل",
+    "error": "خطأ",
+    "less": "أقل",
+    "loading": "جارٍ التحميل…",
+    "more": "المزيد",
+    "next": "التالي",
+    "no": "لا",
+    "notSaved": "لم يُحفظ",
+    "of": "من",
+    "ok": "حسناً",
+    "open": "فتح",
+    "or": "أو",
+    "remove": "إزالة",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ",
+    "saved": "تم الحفظ",
+    "saving": "جارٍ الحفظ…",
+    "search": "بحث",
+    "sending": "جارٍ الإرسال…",
+    "submit": "إرسال",
+    "success": "تم",
+    "undo": "تراجع",
+    "yes": "نعم"
+  },
+  "compose": {
+    "actions": {
+      "discard": "تجاهل",
+      "discardDraft": "تجاهل المسودة",
+      "moreSendOptions": "مزيد من خيارات الإرسال",
+      "saveDraft": "حفظ كمسودة",
+      "scheduleSend": "جدولة الإرسال",
+      "send": "إرسال",
+      "sendNow": "إرسال الآن",
+      "sendOptions": "خيارات الإرسال"
+    },
+    "alreadySent": {
+      "closedScheduled": "تمت جدولة هذه المسودة من قبل في {{time}}.",
+      "closedSent": "تم الإرسال من هذه المسودة من قبل.",
+      "keepEditing": "متابعة التحرير",
+      "openDraft": "فتح المسودة",
+      "prompt": "هل تريد إرسال هذه كرسالة جديدة؟",
+      "sendAsNew": "إرسال كرسالة جديدة",
+      "versionCancelled": "تم إلغاء نسخة من هذه الرسالة.",
+      "versionFailed": "تعذّر إرسال نسخة من هذه الرسالة. افتحها لإعادة المحاولة.",
+      "versionScheduled": "توجد نسخة من هذه الرسالة مجدولة في {{time}}.",
+      "versionSent": "تم إرسال نسخة من هذه الرسالة من قبل.",
+      "view": "عرض"
+    },
+    "discardDraftPrompt": {
+      "description": "سيتم حذف المسودة. لا يمكن التراجع عن ذلك.",
+      "title": "تجاهل هذه المسودة؟"
+    },
+    "draftGone": "تم إرسال هذه المسودة أو حذفها بالفعل.",
+    "draftLoadError": "تعذّر تحميل هذه المسودة.",
+    "dropZone": "أفلت الملفات هنا للإرفاق",
+    "fields": {
+      "bcc": "نسخة مخفية",
+      "cc": "نسخة",
+      "from": "من",
+      "to": "إلى"
+    },
+    "headTitleCompose": "كتابة · Inbosh · Oxy",
+    "headTitleWithSubject": "{{subject}} · كتابة · Oxy",
+    "placeholders": {
+      "body": "اكتب الرسالة",
+      "subject": "الموضوع",
+      "to": "المستلمون"
+    },
+    "replyParentError": "تعذّر تحميل الرسالة التي تردّ عليها، لذا لا يمكن إرسال هذا الرد بعد دون فصله عن المحادثة.",
+    "saveDraftPrompt": {
+      "description": "هل تريد حفظ هذه الرسالة كمسودة؟",
+      "title": "حفظ المسودة؟"
+    },
+    "titleCompose": "كتابة",
+    "titleDraft": "مسودة",
+    "titleForward": "إعادة توجيه",
+    "titleReply": "رد",
+    "toast": {
+      "addRecipient": "أضف مستلمًا واحدًا على الأقل.",
+      "draftConflict": "تم تغيير هذه المسودة أو إرسالها أو حذفها على جهاز آخر. سيتم حفظ نسختك كمسودة جديدة.",
+      "draftGoneConflict": "تم إرسال هذه المسودة أو حذفها على جهاز آخر. سيتم حفظ نسختك كمسودة جديدة.",
+      "draftSaved": "تم حفظ المسودة.",
+      "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا.",
+      "scheduleFailed": "تعذّر جدولة الرسالة. حاول مرة أخرى.",
+      "scheduled": "الرسالة مجدولة في {{time}}",
+      "sendFailed": "تعذّر إرسال الرسالة. حاول مرة أخرى.",
+      "signatureFailed": "تعذّر تحميل التوقيع.",
+      "uploadFailed": "تعذّر رفع المرفق."
+    }
+  },
+  "contacts": {
+    "addContact": "إضافة جهة اتصال",
+    "autoCollected": "تم جمعها تلقائياً",
+    "cancel": "إلغاء",
+    "delete": {
+      "cta": "حذف",
+      "description": "لا يمكن التراجع عن هذا الإجراء.",
+      "title": "حذف جهة الاتصال هذه؟"
+    },
+    "edit": {
+      "cancel": "إلغاء"
+    },
+    "empty": {
+      "noMatch": "لا توجد جهات اتصال تطابق البحث.",
+      "none": "لا توجد جهات اتصال بعد."
+    },
+    "form": {
+      "company": "الشركة",
+      "discard": "تجاهل",
+      "email": "البريد الإلكتروني *",
+      "name": "الاسم *",
+      "notes": "ملاحظات",
+      "sessionChanged": "تغيّرت جلستك أو لم تجهز بعد. انسخ النص قبل تجاهل النموذج."
+    },
+    "save": "حفظ",
+    "saveContact": "حفظ جهة الاتصال",
+    "searchPlaceholder": "البحث في جهات الاتصال…",
+    "starredFilter": "المميّزة",
+    "toast": {
+      "created": "تم إنشاء جهة الاتصال.",
+      "deleted": "تم حذف جهة الاتصال.",
+      "nameEmailRequired": "الاسم والبريد الإلكتروني مطلوبان.",
+      "selectionExpired": "تغيّرت جلستك. اختر جهة الاتصال مرة أخرى.",
+      "sessionUnavailable": "حسابك غير جاهز لتعديل جهات الاتصال بعد. يُرجى المحاولة مرة أخرى بعد قليل.",
+      "updated": "تم تحديث جهة الاتصال."
+    }
+  },
+  "delivery": {
+    "bannerFailedDetail": "افتح المرسلة لمعرفة السبب، ثم أعد المحاولة أو عدّلها.",
+    "bannerFailed_one": "تعذّر إرسال رسالة واحدة",
+    "bannerFailed_other": "تعذّر إرسال {{count}} رسائل",
+    "bannerSendingDetail": "ستُرسل تلقائيًا. افتح المرسلة للمتابعة.",
+    "bannerSending_one": "رسالة واحدة بانتظار الإرسال",
+    "bannerSending_other": "{{count}} رسائل بانتظار الإرسال",
+    "editAsNew": "تعديل كرسالة جديدة",
+    "editAsNewError": "تعذّر فتح هذه الرسالة كرسالة جديدة.",
+    "failed": "لم يُسلَّم",
+    "failedToast": "لم يُسلَّم: {{subject}}",
+    "nextAttempt": "المحاولة التالية في {{time}}",
+    "reason": {
+      "bounced": "رفض خادم البريد لدى أحد المستلمين الرسالة بعد إرسالها. عدّلها لإرسالها مرة أخرى.",
+      "cancelled": "أُلغي الإرسال.",
+      "rejected": "رفض خادم البريد هذه الرسالة.",
+      "relay_auth": "رفض خادم البريد تسجيل دخول Oxy. لن يُرسل شيء حتى يصلحه المسؤول.",
+      "relay_unavailable": "لم يستجب خادم البريد. يواصل Oxy المحاولة تلقائيًا.",
+      "relay_unconfigured": "الإرسال غير مُعدّ على هذا الخادم. لن يُرسل شيء حتى يصلحه المسؤول.",
+      "retries_exhausted": "لم يستجب خادم البريد بعد عدة محاولات."
+    },
+    "retry": "إعادة المحاولة",
+    "retryError": "تعذّرت إعادة محاولة هذه الرسالة.",
+    "retryStarted": "جارٍ إرسالها مرة أخرى.",
+    "retrying": "إعادة المحاولة ({{count}})",
+    "sending": "جارٍ الإرسال…",
+    "view": "عرض"
+  },
+  "drawer": {
+    "accountSwitcher": "مبدّل الحسابات",
+    "addAnotherAccount": "إضافة حساب آخر",
+    "collapseSidebar": "طي الشريط الجانبي",
+    "expandSidebar": "توسيع الشريط الجانبي",
+    "labels": "التصنيفات",
+    "less": "أقل",
+    "mailboxA11y": "{{name}}، {{count}} غير مقروءة",
+    "mailboxes": {
+      "Archive": "الأرشيف",
+      "Drafts": "المسوّدات",
+      "Inbox": "البريد الوارد",
+      "Sent": "المرسلة",
+      "Snoozed": "مؤجَّلة",
+      "Spam": "البريد المزعج",
+      "Starred": "المميّزة",
+      "Trash": "المهملات"
+    },
+    "more": "المزيد",
+    "notSignedIn": "لم يتم تسجيل الدخول",
+    "signOut": "تسجيل الخروج",
+    "signedOut": {
+      "subtitle": "استعرض صناديق البريد والتصنيفات وأنشئ رسائل جديدة.",
+      "title": "سجّل الدخول لإدارة بريدك"
+    },
+    "snoozed": "مؤجَّلة",
+    "starred": "المميّزة",
+    "subscriptions": "الاشتراكات",
+    "switchAccount": "تبديل الحساب، مسجّل دخول كـ {{name}}",
+    "switchingAccount": "جارٍ تبديل الحساب…"
+  },
+  "editor": {
+    "bold": "غامق",
+    "bulletList": "قائمة نقطية",
+    "clearFormatting": "مسح التنسيق",
+    "formatting": "تنسيق النص",
+    "insertLink": "إدراج رابط",
+    "italic": "مائل",
+    "numberedList": "قائمة مرقّمة",
+    "strikethrough": "يتوسطه خط",
+    "underline": "تسطير",
+    "url": "URL"
+  },
+  "empty": {
+    "contactsDescription": "أضف المستلمين الذين تراسلهم كثيرًا باستخدام النموذج أدناه.",
+    "contactsNoMatchDescription": "جرّب اسمًا أو عنوان بريد إلكتروني آخر.",
+    "contactsTitle": "لا توجد جهات اتصال بعد",
+    "errorDescription": "تعذر عرض هذا الجزء من Inbosh. حاول مرة أخرى أو افتح مجلدًا آخر.",
+    "errorTitle": "حدث خطأ ما",
+    "filtersDescription": "أنشئ قاعدة أدناه لتنظيم البريد الوارد تلقائيًا.",
+    "filtersTitle": "لا توجد عوامل تصفية بعد",
+    "labelsDescription": "أنشئ تصنيفات في الإعدادات لتنظيم رسائلك.",
+    "labelsTitle": "لا توجد تصنيفات بعد",
+    "noResultsDescription": "جرّب كلمات أخرى أو عدّل عوامل التصفية للعثور على ما تبحث عنه.",
+    "nothingHere": "لا شيء هنا",
+    "searchDescription": "ابحث عن الرسائل حسب المرسل أو الموضوع أو التاريخ أو الكلمات التي تتذكرها.",
+    "searchErrorDescription": "تعذر تحميل نتائج البحث. تحقق من اتصالك وحاول مرة أخرى.",
+    "selectConversation": "اختر محادثة",
+    "selectConversationDescription": "اختر محادثة من القائمة لقراءة رسائلها والرد عليها.",
+    "templatesDescription": "احفظ الرسائل التي تكتبها كثيرًا كقوالب لإعادة استخدامها عند كتابة الرسائل.",
+    "templatesTitle": "لا توجد قوالب بعد",
+    "unreadableDescription": "حاول تحميل هذه الرسالة مرة أخرى، أو افتح الأصل لقراءة محتواها."
+  },
+  "followUpReminder": {
+    "deadline": {
+      "dueInDays": "الموعد خلال {{days}} أيام",
+      "dueToday": "الموعد اليوم",
+      "dueTomorrow": "الموعد غدًا",
+      "overdueDays": "متأخّر بـ {{days}} أيام",
+      "overdueOneDay": "متأخّر بيوم واحد"
+    },
+    "description": "لقد قلت \"{{text}}\" لـ {{recipient}}",
+    "done": "تم",
+    "fallbackName": "شخص ما",
+    "pastDue": "التزام فات موعده",
+    "upcoming": "التزام قادم",
+    "view": "عرض"
+  },
+  "home": {
+    "brief": {
+      "empty": "لا توجد رسائل للتلخيص بعد.",
+      "failed": "تعذّر كتابة ملخّص اليوم.",
+      "nothingNew": "لا جديد اليوم.",
+      "sections": {
+        "earlier": "ما زال غير مقروء",
+        "needsYou": "بانتظارك",
+        "today": "اليوم"
+      },
+      "sessionUnavailable": "حسابك غير جاهز. إجراءات الملخص غير متاحة.",
+      "tapRetry": "اضغط لإعادة المحاولة.",
+      "unavailable": "تعذّر إنشاء الملخّص الآن.",
+      "writing": "جارٍ كتابة ملخّصك…"
+    },
+    "days": {
+      "fri": "الجمعة",
+      "mon": "الإثنين",
+      "sat": "السبت",
+      "sun": "الأحد",
+      "thu": "الخميس",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء"
+    },
+    "feedEmpty": {
+      "subtitle": "لا جديد في بريدك.",
+      "title": "تم تحديث كل شيء"
+    },
+    "followUp": "متابعة",
+    "followUpA11y_few": "متابعة، {{count}} رسائل",
+    "followUpA11y_many": "متابعة، {{count}} رسالة",
+    "followUpA11y_one": "متابعة، {{count}} رسالة",
+    "followUpA11y_other": "متابعة، {{count}} رسالة",
+    "followUpA11y_two": "متابعة، رسالتان",
+    "followUpA11y_zero": "متابعة، {{count}} رسالة",
+    "greeting": {
+      "afternoon": "مساء الخير",
+      "evening": "مساء الخير",
+      "morning": "صباح الخير",
+      "withName": "{{greeting}}، {{name}}"
+    },
+    "inboxSection": "البريد الوارد",
+    "jumpToToday": "الانتقال إلى اليوم",
+    "needsResponse": "يحتاج إلى رد",
+    "needsResponseA11y_few": "يحتاج إلى رد، {{count}} رسائل",
+    "needsResponseA11y_many": "يحتاج إلى رد، {{count}} رسالة",
+    "needsResponseA11y_one": "يحتاج إلى رد، {{count}} رسالة",
+    "needsResponseA11y_other": "يحتاج إلى رد، {{count}} رسالة",
+    "needsResponseA11y_two": "يحتاج إلى رد، رسالتان",
+    "needsResponseA11y_zero": "يحتاج إلى رد، {{count}} رسالة",
+    "nextWeek": "الأسبوع التالي",
+    "openMenu": "فتح القائمة",
+    "previousWeek": "الأسبوع السابق",
+    "regenerateBrief": "إعادة إنشاء الملخّص",
+    "signedOut": {
+      "subtitle": "سجّل الدخول لرؤية ملخّصك اليومي والرسائل التي تحتاج إلى رد والمتابعات."
+    },
+    "stats": {
+      "attachments": "{{count}}",
+      "starred": "{{count}} مميّزة",
+      "unread": "{{count}} غير مقروءة"
+    },
+    "triage": {
+      "followUpDescription": "رسائل أرسلتها ولم يصلك رد عليها بعد.",
+      "needsResponseDescription": "رسائل غير مقروءة تطلب منك شيئًا.",
+      "reasons": {
+        "awaitingReply": "لا رد بعد",
+        "question": "يطرح سؤالًا",
+        "request": "يطلب منك القيام بشيء",
+        "waiting": "ينتظر ردك"
+      }
+    }
+  },
+  "importance": {
+    "action": "يتطلّب إجراءً",
+    "fyi": "للعلم",
+    "important": "مهم",
+    "urgent": "عاجل"
+  },
+  "inbox": {
+    "aliaClientContext": "User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.",
+    "aliaSuggestions": {
+      "todaysSummary": {
+        "prompt": "لخّص رسائلي اليوم"
+      },
+      "unread": {
+        "prompt": "أيّ الرسائل تحتاج إلى اهتمامي؟"
+      },
+      "withAttachments": {
+        "prompt": "ابحث عن الرسائل التي تحتوي على مرفقات"
+      }
+    },
+    "askAlia": "اسأل Alia",
+    "askAliaHint": "يفتح المساعد الذكي Alia لطرح أسئلة حول بريدك",
+    "bundled": "مجمّعة",
+    "composeFab": "كتابة رسالة جديدة",
+    "composeFabLabel": "كتابة",
+    "deleteForeverDialog": {
+      "description": "سيتم حذف الرسائل المحددة نهائيًا. لا يمكن التراجع عن ذلك."
+    },
+    "emptyAllCaught": "لقد قرأت كل شيء.",
+    "emptyByView": {
+      "archive": "تبقى الرسائل المؤرشفة هنا حتى تنقلها أو تحذفها.",
+      "drafts": "ابدأ كتابة رسالة واحفظها كمسودة لإكمالها لاحقًا.",
+      "folder": "انقل الرسائل إلى هذا المجلد لتنظيم بريدك.",
+      "inbox": "ستظهر الرسائل الجديدة هنا عند وصولها.",
+      "label": "أضف هذه التسمية إلى الرسائل التي تريد جمعها هنا.",
+      "noInbox": "البريد الوارد غير متاح",
+      "noInboxBody": "حدّث الصفحة للتحقق من جاهزية البريد الوارد.",
+      "sent": "ستظهر الرسائل التي ترسلها هنا.",
+      "snoozed": "تبقى الرسائل المؤجلة هنا حتى موعد التذكير.",
+      "spam": "ستظهر هنا الرسائل التي تصنّفها كبريد غير مرغوب فيه.",
+      "starred": "ضع نجمة على رسالة لتجدها بسرعة هنا.",
+      "subscriptionsFailed": "تعذر تحميل الاشتراكات",
+      "title": "لا توجد رسائل في {{mailbox}}",
+      "trash": "ستظهر الرسائل المحذوفة هنا."
+    },
+    "emptyDialog": {
+      "confirm": "حذف نهائي",
+      "description": "سيتم حذف جميع الرسائل في هذا المجلد نهائيًا. لا يمكن التراجع عن ذلك."
+    },
+    "emptySignIn": "سجّل الدخول للوصول إلى بريدك.",
+    "emptySpam": "إفراغ الرسائل غير المرغوبة",
+    "emptyTitle": "لا شيء هنا",
+    "emptyTrash": "إفراغ سلة المهملات",
+    "flat": "قائمة",
+    "loadErrorTitle": "تعذّر تحميل بريدك",
+    "pagination": "{{from}}–{{to}} من {{total}}",
+    "refresh": "تحديث",
+    "remind": "تذكير",
+    "resizePanes": "تغيير حجم الأجزاء",
+    "searchInMailbox": "البحث في {{mailbox}}",
+    "sections": {
+      "earlier": "سابقاً",
+      "pinned": "المثبَّتة",
+      "reminders": "التذكيرات",
+      "thisMonth": "هذا الشهر",
+      "thisWeek": "هذا الأسبوع",
+      "today": "اليوم",
+      "yesterday": "أمس"
+    },
+    "starredTitle": "المميّزة",
+    "summary": "{{total}} رسالة، {{unread}} غير مقروءة",
+    "title": "البريد الوارد",
+    "toast": {
+      "archiveUnavailable": "مجلد الأرشيف غير متاح.",
+      "newEmail": "رسالة جديدة من {{sender}}",
+      "newVersionAvailable": "تتوفّر نسخة جديدة — أعد التحميل للتحديث.",
+      "trashUnavailable": "مجلد المهملات غير متاح."
+    },
+    "unreadable": {
+      "open": "فتح",
+      "openRaw": "فتح المصدر الأصلي",
+      "retry": "إعادة المحاولة",
+      "section": "تعذّر العرض",
+      "title": "تعذّر عرض هذه الرسالة"
+    }
+  },
+  "inlineReply": {
+    "addRecipients": "إضافة مستلمين",
+    "bcc": "نسخة مخفية:",
+    "cc": "نسخة:",
+    "ccBccToggle": "نسخة/نسخة مخفية",
+    "forwardHeader": "\n\n---------- رسالة معادة التوجيه ----------\nمن: {{from}}\nالتاريخ: {{date}}\nالموضوع: {{subject}}\nإلى: {{to}}\n\n",
+    "forwardTo": "إعادة توجيه إلى:",
+    "placeholder": "اكتب ردك…",
+    "quotedPrefix": "في {{date}}، كتب {{author}}:",
+    "replyAllTo": "الرد على الجميع إلى:",
+    "replyTo": "الرد إلى:",
+    "send": "إرسال"
+  },
+  "label": {
+    "notFound": "لم يتم العثور على التصنيف"
+  },
+  "landing": {
+    "ai": "يمكن لـ Inbosh كتابة موجز يومي، وتلخيص محادثة طويلة، واقتراح ردود، ومساعدتك في صياغة رسالة، والبحث بسؤال بلغة طبيعية. ويمكنك أيضًا سؤال Alia عن بريدك الوارد. ترسل هذه الميزات محتوى البريد إلى Oxy لإنتاج الإجابة.",
+    "aiTitle": "مساعدة الذكاء الاصطناعي في بريدك الوارد",
+    "intro": "Inbosh by Oxy هو تطبيق بريد إلكتروني للويب وأندرويد. سجّل الدخول بحساب Oxy لقراءة بريدك وكتابته وتنظيمه، ولتبادل الرسائل مع أي عنوان بريد إلكتروني.",
+    "organize": "رتّب البريد بالمجلدات والتصنيفات، واحفظ عمليات البحث المتكررة، وأجّل الرسائل، واضبط التذكيرات، وأعد استخدام القوالب، وجدوِل إرسال رسالة لاحقًا، وراجع اشتراكاتك في القوائم البريدية في مكان واحد.",
+    "organizeTitle": "حافظ على ترتيب بريدك"
+  },
+  "message": {
+    "actions": {
+      "archive": "أرشفة",
+      "delete": "حذف",
+      "downloadEml": "تنزيل .eml",
+      "editDraft": "تعديل المسودة",
+      "forward": "إعادة توجيه",
+      "label": "تصنيف",
+      "markRead": "تحديد كمقروءة",
+      "markUnread": "تحديد كغير مقروءة",
+      "messageActions": "إجراءات الرسالة",
+      "more": "مزيد من الإجراءات",
+      "moreInline": "المزيد",
+      "moveToInbox": "نقل إلى البريد الوارد",
+      "notSpam": "ليست رسالة غير مرغوبة",
+      "pin": "تثبيت الرسالة",
+      "print": "طباعة",
+      "reply": "رد",
+      "replyAll": "الرد على الجميع",
+      "reportSpam": "الإبلاغ كبريد مزعج",
+      "restore": "استعادة",
+      "snooze": "تأجيل",
+      "star": "تمييز الرسالة",
+      "unpin": "إلغاء التثبيت",
+      "unstar": "إزالة التمييز"
+    },
+    "detail": {
+      "ccRecipients": "، نسخة: {{recipients}}",
+      "emailContent": "محتوى الرسالة",
+      "emptyMessage": "(رسالة فارغة)",
+      "messagesInConversation_few": "{{count}} رسائل في هذه المحادثة",
+      "messagesInConversation_many": "{{count}} رسالة في هذه المحادثة",
+      "messagesInConversation_one": "{{count}} رسالة في هذه المحادثة",
+      "messagesInConversation_other": "{{count}} رسالة في هذه المحادثة",
+      "messagesInConversation_two": "رسالتان في هذه المحادثة",
+      "messagesInConversation_zero": "{{count}} رسالة في هذه المحادثة",
+      "noSubject": "(بدون موضوع)",
+      "openAudio": "فتح الملف الصوتي",
+      "openVideo": "فتح الفيديو",
+      "toRecipients": "إلى {{recipients}}"
+    },
+    "draftLabel": "مسودة",
+    "draftTo": "مسودة إلى {{recipients}}",
+    "labelPicker": {
+      "empty": "لا توجد تصنيفات بعد",
+      "title": "التصنيفات"
+    },
+    "print": {
+      "cc": "نسخة:",
+      "date": "التاريخ:",
+      "from": "من:",
+      "to": "إلى:"
+    },
+    "toast": {
+      "attachmentFailed": "تعذّر تنزيل المرفق.",
+      "attachmentSessionUnavailable": "حسابك غير جاهز بعد لفتح المرفقات. يُرجى المحاولة مرة أخرى بعد قليل.",
+      "downloadFailed": "فشل تنزيل الرسالة.",
+      "fileSystemUnavailable": "نظام الملفات غير متاح على هذا الجهاز.",
+      "printFailed": "فشلت طباعة الرسالة.",
+      "saveEmailDialog": "حفظ الرسالة",
+      "sharingUnavailable": "المشاركة غير متاحة على هذا الجهاز.",
+      "spamUnavailable": "لا يوجد مجلد للرسائل غير المرغوب فيها لنقلها إليه."
+    },
+    "unreadState": "غير مقروءة"
+  },
+  "notFound": {
+    "back": "العودة إلى البريد الوارد",
+    "title": "تعذّر العثور على هذه المحادثة. ربما تم نقلها أو أرشفتها أو حذفها."
+  },
+  "notifications": {
+    "push": {
+      "channel": {
+        "description": "إشعارات البريد الجديد",
+        "name": "البريد"
+      }
+    }
+  },
+  "reminder": {
+    "create": {
+      "placeholder": "بماذا تريد أن نذكّرك؟",
+      "presets": {
+        "laterToday": "لاحقًا اليوم",
+        "nextWeek": "الأسبوع القادم",
+        "thisWeekend": "نهاية الأسبوع",
+        "tomorrowMorning": "صباح الغد"
+      },
+      "submit": "إنشاء تذكير",
+      "title": "إنشاء تذكير",
+      "whenLabel": "متى؟"
+    },
+    "time": {
+      "onDate": "{{date}}، {{time}}",
+      "overdue": "فات موعده · {{date}}، {{time}}",
+      "today": "اليوم، {{time}}",
+      "tomorrow": "غدًا، {{time}}"
+    }
+  },
+  "schedule": {
+    "options": {
+      "laterToday": "لاحقًا اليوم",
+      "mondayMorning": "صباح الإثنين",
+      "tomorrowAfternoon": "بعد ظهر الغد",
+      "tomorrowMorning": "صباح الغد"
+    },
+    "title": "جدولة الإرسال"
+  },
+  "search": {
+    "clear": "مسح البحث",
+    "empty": {
+      "idle": "ابحث في بريدك",
+      "noResults": "لم يتم العثور على نتائج"
+    },
+    "filters": {
+      "from": "من",
+      "fromValue": "من: {{value}}",
+      "hasAttachment": "يحتوي على مرفق"
+    },
+    "goBack": "رجوع",
+    "nl": {
+      "afterValue": "بعد {{value}}",
+      "aiUnavailable": "تحسين البحث بالذكاء الاصطناعي غير متاح. يتم عرض نتائج النص.",
+      "allEmails": "جميع الرسائل",
+      "beforeValue": "قبل {{value}}",
+      "fromValue": "من {{value}}",
+      "inMailbox": "في {{value}}",
+      "labelValue": "التصنيف {{value}}",
+      "read": "المقروءة",
+      "searching": "البحث: {{filters}}",
+      "searchingFor": "جارٍ البحث عن \"{{value}}\"",
+      "starred": "المميّزة",
+      "subjectContains": "الموضوع يحتوي على \"{{value}}\"",
+      "toValue": "إلى {{value}}",
+      "understanding": "جارٍ فهم البحث…",
+      "unread": "غير المقروءة",
+      "usingOperators": "باستخدام عوامل البحث",
+      "withAttachments": "مع مرفقات"
+    },
+    "openMenu": "فتح القائمة",
+    "placeholder": "البحث في البريد",
+    "results_few": "{{count}} نتائج",
+    "results_many": "{{count}} نتيجة",
+    "results_one": "{{count}} نتيجة",
+    "results_other": "{{count}} نتيجة",
+    "results_two": "نتيجتان",
+    "results_zero": "{{count}} نتيجة",
+    "saved": {
+      "deleteFailed": "تعذّر حذف البحث المحفوظ.",
+      "loadFailed": "تعذّر تحميل عمليات البحث المحفوظة.",
+      "offlineCached": "في انتظار الاتصال. قد لا تكون عمليات البحث المحفوظة محدّثة.",
+      "offlineEmpty": "في انتظار الاتصال لتحميل عمليات البحث المحفوظة.",
+      "refreshFailed": "تعذّر تحديث عمليات البحث المحفوظة. تُعرض آخر قائمة متاحة.",
+      "retryPaused": "في انتظار إعادة محاولة تحميل عمليات البحث المحفوظة.",
+      "saveFailed": "تعذّر حفظ البحث."
+    },
+    "ui": {
+      "anyMailbox": "كل صناديق البريد",
+      "anyReadState": "المقروءة وغير المقروءة",
+      "clearFilters": "مسح عوامل التصفية",
+      "dateRange": "نطاق التاريخ",
+      "deleteSaved": "حذف البحث المحفوظ {{name}}",
+      "filterDraftUnavailable": "تغيّر سياق الحساب أو الجلسة. أغلق مسودة المرشحات للبدء من جديد.",
+      "filtersDescription": "ضيّق البحث حسب الأشخاص أو التواريخ أو تفاصيل الرسائل.",
+      "filtersTitle": "عوامل تصفية البحث",
+      "invalidDate": "هذا التاريخ غير صالح. صححه أو أزل مرشح التاريخ للبحث.",
+      "mailbox": "صندوق البريد",
+      "mailboxUnavailable": "المجلد غير موجود في القائمة المتاحة. تحقق من اسمه أو أزل مرشح المجلد.",
+      "mailboxesFailed": "تعذّر تحميل المجلدات. تحقق من الاتصال أو أزل مرشح المجلد.",
+      "mailboxesLoading": "جارٍ تحميل المجلدات…",
+      "mailboxesNotReady": "المجلدات غير جاهزة بعد. انتظر أو أزل مرشح المجلد.",
+      "mailboxesOffline": "في انتظار الاتصال لتحميل المجلدات.",
+      "read": "مقروءة",
+      "readState": "حالة القراءة",
+      "recentSearches": "عمليات البحث الأخيرة",
+      "runSaved": "تشغيل البحث المحفوظ {{name}}",
+      "saveSearch": "حفظ البحث",
+      "saveSearchDescription": "سمِّ هذا البحث لتشغيله مرة أخرى بعوامل التصفية نفسها.",
+      "savedDraftUnavailable": "تغيّر الحساب أو سياق الجلسة. أغلق مسودة البحث المحفوظ للبدء من جديد.",
+      "savedSearches": "عمليات البحث المحفوظة",
+      "searchName": "اسم البحث",
+      "unread": "غير مقروءة"
+    }
+  },
+  "selection": {
+    "allInFolderSelected": "تم تحديد جميع الرسائل البالغ عددها {{count}} في هذا المجلد.",
+    "archive": "أرشفة",
+    "clearFolder": "إلغاء التحديد",
+    "count": "المحدد: {{count}}",
+    "delete": "حذف",
+    "deleteForever": "حذف نهائي",
+    "loadedSelected": "تم تحديد رسائل هذه الصفحة.",
+    "markRead": "تحديد كمقروءة",
+    "select": "تحديد الرسالة",
+    "selectFolder": "تحديد كل الرسائل ({{count}}) في هذا المجلد",
+    "star": "تمييز"
+  },
+  "sentiment": {
+    "formal": "رسمي",
+    "frustrated": "يحتاج إلى اهتمام",
+    "positive": "إيجابي",
+    "request": "مطلوب إجراء",
+    "urgent": "عاجل"
+  },
+  "settings": {
+    "head": "الإعدادات · Inbosh · Oxy",
+    "title": "الإعدادات"
+  },
+  "shortcuts": {
+    "actions": {
+      "archive": "أرشفة",
+      "compose": "كتابة",
+      "delete": "حذف",
+      "forward": "إعادة توجيه",
+      "help": "هذه المساعدة",
+      "markUnread": "تحديد كغير مقروءة",
+      "nextMessage": "الرسالة التالية",
+      "previousMessage": "الرسالة السابقة",
+      "reply": "رد",
+      "replyAll": "الرد على الجميع",
+      "search": "بحث",
+      "starUnstar": "تمييز / إزالة"
+    },
+    "close": "إغلاق",
+    "title": "اختصارات لوحة المفاتيح"
+  },
+  "smartReply": {
+    "empty": "لا توجد ردود سريعة متاحة.",
+    "failed": "تعذر إنشاء ردود سريعة.",
+    "generate": "إنشاء ردود سريعة بالذكاء الاصطناعي",
+    "generating": "جارٍ إنشاء ردود سريعة",
+    "notice": "يتحقق Oxy من المحتوى الحساس قبل إرسال سياق محدود من الرسالة إلى Kaana.",
+    "offline": "يبدو أنك غير متصل. اتصل لإعادة المحاولة.",
+    "quickReplies": "ردود سريعة",
+    "unavailable": "ستتوفر الردود السريعة عندما يصبح حسابك جاهزًا.",
+    "waiting": "في انتظار المتابعة."
+  },
+  "snooze": {
+    "options": {
+      "laterToday": "لاحقًا اليوم",
+      "nextWeek": "الأسبوع القادم",
+      "thisWeekend": "نهاية الأسبوع",
+      "tomorrow": "غدًا"
+    },
+    "time": {
+      "onDate": "{{date}}، {{time}}",
+      "today": "اليوم، {{time}}",
+      "tomorrow": "غدًا، {{time}}"
+    },
+    "title": "تأجيل حتى…"
+  },
+  "stale": {
+    "dismiss": "تجاهل تذكير الرد",
+    "noReply_few": "لم تردّ منذ {{count}} أيام",
+    "noReply_many": "لم تردّ منذ {{count}} يومًا",
+    "noReply_one": "لم تردّ على هذه الرسالة بعد",
+    "noReply_other": "لم تردّ منذ {{count}} يوم",
+    "noReply_two": "لم تردّ منذ يومين",
+    "noReply_zero": "لم تردّ على هذه الرسالة بعد",
+    "question_few": "في هذه الرسالة سؤال منذ {{count}} أيام",
+    "question_many": "في هذه الرسالة سؤال منذ {{count}} يومًا",
+    "question_one": "في هذه الرسالة سؤال لم تُجب عنه",
+    "question_other": "في هذه الرسالة سؤال منذ {{count}} يوم",
+    "question_two": "في هذه الرسالة سؤال منذ يومين",
+    "question_zero": "في هذه الرسالة سؤال لم تُجب عنه",
+    "suggestion": "فكّر في إرسال رد سريع"
+  },
+  "staleThread": {
+    "consider": "فكّر في إرسال رد سريع",
+    "reply": "رد"
+  },
+  "subscriptions": {
+    "block": "حظر",
+    "blocked": "محظور",
+    "cadence": {
+      "daily": "يوميًا",
+      "monthly": "شهريًا",
+      "occasionally": "أحيانًا",
+      "weekly": "أسبوعيًا"
+    },
+    "delayNotice": "بعد إلغاء الاشتراك، قد يستغرق الأمر بضعة أيام للتوقف عن استلام الرسائل.",
+    "empty": {
+      "subtitle": "سيظهر هنا المرسلون الذين يراسلونك بشكل متكرر.",
+      "title": "لم يتم العثور على اشتراكات"
+    },
+    "frequency": {
+      "count_few": "{{count}} رسائل مؤخراً",
+      "count_many": "{{count}} رسالة مؤخراً",
+      "count_one": "{{count}} رسالة مؤخراً",
+      "count_other": "{{count}} رسالة مؤخراً",
+      "count_two": "رسالتان مؤخراً",
+      "count_zero": "{{count}} رسالة مؤخراً",
+      "tenToTwenty": "10-20 رسالة مؤخراً",
+      "twentyPlus": "أكثر من 20 رسالة مؤخراً"
+    },
+    "messageCount_few": "{{count}} رسائل",
+    "messageCount_many": "{{count}} رسالة",
+    "messageCount_one": "رسالة واحدة",
+    "messageCount_other": "{{count}} رسالة",
+    "messageCount_two": "رسالتان",
+    "messageCount_zero": "لا رسائل",
+    "readPercent": "{{percent}}% مقروءة",
+    "subtitle": "بعد إلغاء الاشتراك، قد يستغرق الأمر بضعة أيام للتوقف عن استلام الرسائل",
+    "title": "الاشتراكات",
+    "toast": {
+      "blocked": "تم حظر المرسل.",
+      "requestSent": "تم إرسال طلب إلغاء الاشتراك.",
+      "sessionUnavailable": "حسابك غير جاهز لتحديث الاشتراكات بعد. يرجى المحاولة مرة أخرى بعد قليل.",
+      "unconfirmed": "تعذّر تأكيد التغيير. تحقق من الاشتراك قبل إعادة المحاولة.",
+      "unsubscribed": "تم إلغاء الاشتراك."
+    },
+    "unsubscribe": "إلغاء الاشتراك",
+    "unsubscribed": "تم إلغاء الاشتراك"
+  },
+  "tabs": {
+    "inbox": "البريد الوارد",
+    "search": "بحث",
+    "settings": "الإعدادات"
+  },
+  "template": {
+    "insert": "إدراج قالب"
+  },
+  "templates": {
+    "insert": "إدراج قالب"
+  },
+  "threadSummary": {
+    "accountUnavailable": "ستتوفر الملخصات عندما يصبح حسابك جاهزًا.",
+    "actionItems": "بنود التنفيذ",
+    "due": "الموعد: {{date}}",
+    "keyPoints": "النقاط الرئيسية",
+    "messages_few": "{{count}} رسائل",
+    "messages_many": "{{count}} رسالة",
+    "messages_one": "{{count}} رسالة",
+    "messages_other": "{{count}} رسالة",
+    "messages_two": "رسالتان",
+    "messages_zero": "{{count}} رسالة",
+    "summarize": "تلخيص",
+    "title": "ملخّص المحادثة",
+    "unavailable": "تعذّر تلخيص هذه المحادثة الآن."
+  },
+  "time": {
+    "dayAt": "{{day}}، {{time}}",
+    "overdueAt": "فات موعده · {{day}}، {{time}}",
+    "today": "اليوم",
+    "todayAt": "اليوم، {{time}}",
+    "tomorrowAt": "غدًا، {{time}}"
+  },
+  "ui": {
+    "drawer": {
+      "createFolder": "إنشاء مجلد",
+      "createFolderButton": "إنشاء مجلد",
+      "creatingFolder": "جارٍ الإنشاء…",
+      "deleteFolderDescription": "سيُحذف \"{{name}}\". ستُنقل الرسائل الموجودة فيه إلى الأرشيف.",
+      "deleteFolderTitle": "حذف المجلد؟",
+      "folderHint": "اضغط + لإنشاء مجلد. اضغط مطولًا على مجلد لحذفه.",
+      "folderName": "اسم المجلد",
+      "folders": "المجلدات",
+      "labels": "التصنيفات",
+      "newFolder": "مجلد جديد",
+      "notSignedIn": "لم يتم تسجيل الدخول",
+      "signedOutSubtitle": "استعرض صناديق البريد والتصنيفات وأنشئ رسائل جديدة.",
+      "signedOutTitle": "سجّل الدخول لإدارة بريدك",
+      "unread": "{{name}}، {{count}} غير مقروءة"
+    },
+    "error": {
+      "description": "تعذّر عرض هذا الجزء من Inbosh. بريدك في أمان.",
+      "title": "حدث خطأ ما"
+    },
+    "event": {
+      "openFailed": "تعذّر فتح ملف التقويم.",
+      "sharingUnavailable": "المشاركة غير متاحة. جرّب \"Google Calendar\" بدلًا منها."
+    },
+    "layoutDirection": {
+      "restartRequired": "أعد تشغيل Inbosh لتبديل اتجاه الواجهة بما يناسب هذه اللغة."
+    },
+    "me": "Me",
+    "message": {
+      "conversationMessages_few": "{{count}} رسائل في هذه المحادثة",
+      "conversationMessages_many": "{{count}} رسالة في هذه المحادثة",
+      "conversationMessages_one": "رسالة واحدة في هذه المحادثة",
+      "conversationMessages_other": "{{count}} رسالة في هذه المحادثة",
+      "conversationMessages_two": "رسالتان في هذه المحادثة",
+      "conversationMessages_zero": "{{count}} رسالة في هذه المحادثة",
+      "loadError": "تعذّر تحميل هذه الرسالة",
+      "loadErrorDescription": "تحقق من اتصالك وحاول مرة أخرى.",
+      "notFound": "لم يتم العثور على الرسالة",
+      "notFoundDescription": "ربما حُذفت هذه الرسالة أو نُقلت.",
+      "summaryDescription": "يرسل Oxy سياقًا محدودًا من المحادثة إلى Kaana لتلخيصها.",
+      "summaryTitle": "إنشاء ملخّص للمحادثة بالذكاء الاصطناعي"
+    },
+    "mutations": {
+      "allRead": "تم تعليم جميع الرسائل كمقروءة.",
+      "archiveFailed": "تعذّرت أرشفة المحادثة.",
+      "archived": "تمت أرشفة المحادثة.",
+      "bulkFailed": "تعذّر تحديث الرسائل.",
+      "bulkUpdated": "تم تحديث الرسائل.",
+      "bundleReorderFailed": "تعذّرت إعادة ترتيب المجموعة.",
+      "bundleReorderPartial": "ربما تغير ترتيب المجموعات جزئيًا فقط. تحقق من القائمة.",
+      "bundleSessionUnavailable": "حسابك غير جاهز بعد لتحديث المجموعات. يرجى المحاولة مجددًا بعد قليل.",
+      "bundleUpdateFailed": "تعذّر تحديث المجموعة.",
+      "contactCreateFailed": "تعذّر إنشاء جهة الاتصال",
+      "contactDeleteFailed": "تعذّر حذف جهة الاتصال",
+      "contactUpdateFailed": "تعذّر تحديث جهة الاتصال",
+      "deleteFailed": "تعذّر حذف المحادثة.",
+      "deletedForever": "حُذفت المحادثة نهائيًا.",
+      "emptied": "تم إفراغ المجلد.",
+      "emptyFailed": "تعذّر إفراغ المجلد.",
+      "filterCreateFailed": "تعذّر إنشاء عامل التصفية",
+      "filterDeleteFailed": "تعذّر حذف عامل التصفية",
+      "filterUpdateFailed": "تعذّر تحديث عامل التصفية",
+      "folderMoved": "تم نقل الرسائل.",
+      "labelCreateFailed": "تعذّر إنشاء التصنيف.",
+      "labelDeleteFailed": "تعذّر حذف التصنيف.",
+      "labelNameTaken": "يوجد تصنيف باسم \"{{name}}\" بالفعل.",
+      "labelUpdateFailed": "تعذّر تحديث التصنيف.",
+      "labelsFailed": "تعذّر تحديث التصنيفات.",
+      "mailboxCreateFailed": "تعذّر إنشاء المجلد.",
+      "mailboxCreated": "تم إنشاء المجلد.",
+      "mailboxDeleteFailed": "تعذّر حذف المجلد.",
+      "mailboxDeleted": "تم حذف المجلد.",
+      "mailboxSelectionExpired": "تغيّرت جلستك. اختر المجلد مرة أخرى.",
+      "mailboxSessionUnavailable": "حسابك غير جاهز لتعديل المجلدات بعد. يُرجى المحاولة مرة أخرى بعد قليل.",
+      "messageSessionUnavailable": "حسابك غير جاهز لتحديث هذه الرسالة بعد. يرجى المحاولة مرة أخرى بعد قليل.",
+      "moveFailed": "تعذّر نقل الرسائل.",
+      "moved": "نُقلت المحادثة.",
+      "movedToInbox": "نُقلت المحادثة إلى البريد الوارد.",
+      "movedToSpam": "وُضعت علامة رسائل غير مرغوب فيها على المحادثة.",
+      "partialMessagesFailed": "قد تكون بعض الرسائل قد تغيّرت. حدّث الصفحة وتحقق منها قبل إعادة المحاولة.",
+      "pinFailed": "تعذّر التثبيت.",
+      "readFailed": "تعذّر تحديث حالة القراءة.",
+      "reminderCreateFailed": "تعذّر إنشاء التذكير",
+      "reminderDeleteFailed": "تعذّر حذف التذكير",
+      "reminderEditorUnavailable": "تغيّرت جلستك أو لم تجهز بعد. انسخ النص قبل إغلاق التذكير وفتحه مجددًا.",
+      "reminderPendingNotice": "جارٍ الحفظ… لن يؤدي إغلاق هذا المحرر إلى إلغاء الطلب.",
+      "reminderSaveUnconfirmed": "تعذّر تأكيد حفظ التذكير. تحقّق قبل إعادة المحاولة.",
+      "reminderSessionUnavailable": "حسابك غير جاهز لحذف التذكيرات بعد. يُرجى المحاولة مرة أخرى بعد قليل.",
+      "reminderUpdateFailed": "تعذّر تحديث التذكير",
+      "reminderUpdateUnavailable": "حسابك غير جاهز لتعديل التذكيرات بعد. يُرجى المحاولة مرة أخرى بعد قليل.",
+      "sendCancelled": "أُلغيت الرسالة.",
+      "sending": "جارٍ إرسال الرسالة…",
+      "snoozeFailed": "تعذّر تأجيل الرسالة.",
+      "snoozed": "تم تأجيل الرسالة.",
+      "starFailed": "تعذّر تحديث النجمة.",
+      "starSessionUnavailable": "حسابك غير جاهز لتحديث النجمة بعد. يرجى المحاولة مرة أخرى بعد قليل.",
+      "templateCreateFailed": "تعذّر إنشاء القالب",
+      "templateDeleteFailed": "تعذّر حذف القالب",
+      "templateUpdateFailed": "تعذّر تحديث القالب",
+      "trashed": "نُقلت المحادثة إلى المهملات.",
+      "undoFailed": "تعذّر التراجع. حدِّث الصفحة لمعرفة مكان بريدك.",
+      "unsnoozeFailed": "تعذّرت إزالة التأجيل.",
+      "unsnoozed": "أُزيل التأجيل.",
+      "unsubscribeFailed": "تعذّر إلغاء الاشتراك"
+    },
+    "settings": {
+      "about": {
+        "help": "مركز المساعدة",
+        "legal": "الشؤون القانونية والدعم",
+        "linkFailed": "تعذّر فتح الرابط.",
+        "linkUnavailable": "تعذّر فتح الرابط في هذه البيئة.",
+        "madeBy": "صُنع بـ ❤️ في 🌎 بواسطة Oxy™.",
+        "privacy": "سياسة الخصوصية",
+        "status": "حالة النظام",
+        "terms": "شروط الخدمة",
+        "version": "الإصدار {{version}} · {{platform}}"
+      },
+      "account": {
+        "actions": "إجراءات الحساب",
+        "autoReply": "الرد التلقائي",
+        "autoReplyEnable": "تفعيل الرد التلقائي",
+        "discardDraft": "تجاهل التغييرات",
+        "draftSessionChanged": "تغيرت جلستك أو أنها غير جاهزة. انسخ الإعدادات قبل تجاهل التغييرات.",
+        "forwarding": "إعادة التوجيه",
+        "forwardingPlaceholder": "عنوان لإعادة توجيه البريد الوارد إليه",
+        "keepCopy": "الاحتفاظ بنسخة في البريد الوارد",
+        "keepCopyDescription": "يُنصح به لتحتفظ بسجل للبريد المُعاد توجيهه.",
+        "loadingSettings": "جارٍ تحميل الإعدادات. تبقى تعديلاتك على هذه الشاشة.",
+        "messagePlaceholder": "الرسالة — وضّح متى ستعود.",
+        "saveChanges": "حفظ التغييرات",
+        "saveFailed": "تعذّر حفظ الإعدادات.",
+        "sessionUnavailable": "حسابك غير جاهز بعد لحفظ الإعدادات. يرجى المحاولة مجددًا بعد قليل.",
+        "settingsUnavailable": "الإعدادات غير متاحة. أعد الاتصال أو انسخ تعديلاتك قبل إعادة فتح هذه الشاشة.",
+        "signOut": "تسجيل الخروج",
+        "signOutDescription": "يمكنك تسجيل الدخول مجددًا في أي وقت.",
+        "signOutDevice": "سيتم تسجيل خروجك من هذا الجهاز فقط.",
+        "signOutFailed": "تعذّر تسجيل الخروج.",
+        "signOutTitle": "تسجيل الخروج؟",
+        "signature": "التوقيع",
+        "signaturePlaceholder": "يُضاف إلى كل رسالة صادرة",
+        "signedOut": "تم تسجيل الخروج.",
+        "subjectPlaceholder": "الموضوع",
+        "title": "الحساب",
+        "updated": "تم تحديث الإعدادات.",
+        "vacation": "الرد التلقائي أثناء الإجازة",
+        "vacationOff": "متوقف — يصل البريد الوارد كالمعتاد.",
+        "vacationOn": "تُرسل الردود تلقائيًا."
+      },
+      "advanced": {
+        "addFilter": "إضافة عامل تصفية",
+        "addTemplate": "إضافة قالب",
+        "bundleHint": "تجمع المجموعات البريد المترابط تلقائيًا. فعّلها وأعد ترتيب ظهورها في بريدك الوارد.",
+        "bundles": "المجموعات",
+        "condition": "الشرط",
+        "conditions": "الشروط: {{conditions}} · الإجراءات: {{actions}}",
+        "contains": "يحتوي على",
+        "creating": "جارٍ الإنشاء…",
+        "deleteFilter": "حذف {{name}}",
+        "deleteFilterDescription": "لن يعمل \"{{name}}\" بعد الآن على الرسائل الجديدة.",
+        "deleteFilterTitle": "حذف عامل التصفية؟",
+        "deleteTemplate": "حذف {{name}}",
+        "deleteTemplateDescription": "ستتم إزالة \"{{name}}\" من قوالبك المحفوظة.",
+        "deleteTemplateTitle": "حذف القالب؟",
+        "editTemplate": "تعديل {{name}}",
+        "editingTemplate": "تعديل القالب",
+        "endsWith": "ينتهي بـ",
+        "equals": "يساوي",
+        "filterCreated": "تم إنشاء عامل التصفية.",
+        "filterDeleted": "تم حذف عامل التصفية.",
+        "filterName": "اسم عامل التصفية",
+        "filters": "عوامل التصفية والقواعد",
+        "import": "استيراد",
+        "importButton": "اختيار ملفات .eml",
+        "importDescription": "استورد الرسائل من ملفات .eml. تصل الرسائل المستوردة إلى البريد الوارد ويمكن نقلها أو تصنيفها كأي بريد آخر.",
+        "importFailed": "فشل الاستيراد.",
+        "imported_few": "تم استيراد {{imported}} من {{count}} رسائل.",
+        "imported_many": "تم استيراد {{imported}} من {{count}} رسالة.",
+        "imported_one": "تم استيراد {{imported}} من رسالة واحدة.",
+        "imported_other": "تم استيراد {{imported}} من {{count}} رسالة.",
+        "imported_two": "تم استيراد {{imported}} من رسالتين.",
+        "imported_zero": "لا توجد رسائل لاستيرادها.",
+        "importing": "جارٍ الاستيراد…",
+        "largerThan": "أكبر من (بايت)",
+        "moveDown": "نقل {{name}} لأسفل",
+        "moveUp": "نقل {{name}} لأعلى",
+        "noFilters": "لا توجد عوامل تصفية بعد. تطبّق عوامل التصفية تلقائيًا إجراءات مثل الأرشفة أو التمييز أو التحديد كمقروءة على الرسائل الواردة.",
+        "notContains": "لا يحتوي على",
+        "saveChanges": "حفظ التغييرات",
+        "sizeBytes": "الحجم بالبايت",
+        "sizePlaceholder": "مثلًا 5 MB",
+        "smallerThan": "أصغر من (بايت)",
+        "startsWith": "يبدأ بـ",
+        "subjectOptional": "الموضوع (اختياري)",
+        "templateBody": "نص القالب",
+        "templateCreated": "تم إنشاء القالب.",
+        "templateDeleted": "تم حذف القالب.",
+        "templateName": "اسم القالب",
+        "templateUpdated": "تم تحديث القالب.",
+        "templates": "القوالب",
+        "thenAction": "ثم",
+        "value": "القيمة",
+        "whenMessage": "عندما يكون حقل الرسالة"
+      },
+      "ai": {
+        "dailyBrief": "الملخّص اليومي",
+        "priority": "علامات الأولوية",
+        "priorityDescription": "تمييز الرسائل كعاجلة أو تتطلّب إجراءً أو مهمة باستخدام كلمات مفتاحية على الجهاز — وليس نموذج ذكاء اصطناعي كاملًا.",
+        "priorityTitle": "إبراز البريد العاجل المحتمل",
+        "recap": "ملخّص البريد الوارد",
+        "recapDescription": "ما وصل اليوم، ومن ينتظر ردك، وما يمكنه الانتظار. عند فتحه يُرسَل المرسِل والموضوع ومقتطف قصير من رسائل اليوم في البريد الوارد إلى Oxy وKaana لكتابته؛ وتُستبعد الرموز والرسائل المشفّرة.",
+        "smartReply": "الرد الذكي",
+        "suggestions": "اقتراحات بنقرة واحدة",
+        "suggestionsDescription": "ثلاثة ردود مقترحة حسب السياق فوق الرسالة، تُنشأ عبر Oxy و Kaana.",
+        "summary": "ملخّص المحادثة",
+        "summaryDescription": "يُظهر زر \"تلخيص\" في المحادثات. لا تُرسل المحادثة إلى Oxy و Kaana إلا عند الضغط عليه.",
+        "summaryTitle": "عرض ملخّص",
+        "tip": "تعمل علامات الأولوية على الجهاز بالاعتماد على الكلمات المفتاحية. يستخدم الملخّص اليومي والرد الذكي وملخّصات المحادثات استدلالًا محدودًا من Oxy عبر Kaana؛ ويبقى \"اسأل Alia\" وكيلًا منفصلًا."
+      },
+      "appearance": {
+        "accentColor": "لون التمييز",
+        "accentColorFailed": "تعذّر حفظ لون التمييز.",
+        "dark": "داكن",
+        "light": "فاتح",
+        "system": "النظام",
+        "systemHint": "يتبع خيار \"النظام\" إعداد المظهر في جهازك.",
+        "theme": "السمة",
+        "useTheme": "استخدام السمة {{theme}}"
+      },
+      "contacts": {
+        "addContact": "إضافة جهة اتصال",
+        "adding": "جارٍ الإضافة…",
+        "company": "الشركة (اختياري)",
+        "delete": "حذف {{name}}",
+        "deleteDescription": "ستتم إزالة \"{{name}}\" من جهات اتصالك.",
+        "deleteTitle": "حذف جهة الاتصال؟",
+        "edit": "تعديل {{name}}",
+        "editContact": "تعديل جهة الاتصال",
+        "email": "البريد الإلكتروني",
+        "empty": "لا توجد جهات اتصال بعد. أضف أدناه المستلمين الذين تراسلهم كثيرًا لكتابة أسرع.",
+        "loadMore": "تحميل المزيد من جهات الاتصال",
+        "name": "الاسم",
+        "noMatch": "لا توجد جهات اتصال تطابق البحث.",
+        "notes": "ملاحظات (اختياري)",
+        "saveChanges": "حفظ التغييرات",
+        "saving": "جارٍ الحفظ…",
+        "search": "البحث في جهات الاتصال",
+        "showing": "يُعرض {{shown}} من {{total}}",
+        "star": "تمييز جهة الاتصال هذه",
+        "your": "جهات اتصالك"
+      },
+      "inbox": {
+        "comfortable": "مريحة",
+        "compact": "مضغوطة",
+        "density": "كثافة الرسائل",
+        "densityHint": "اختر مدى تقارب صفوف الرسائل في القائمة.",
+        "display": "العرض",
+        "markRead": "التحديد كمقروءة عند الفتح",
+        "markReadDescription": "تُحدَّد الرسائل كمقروءة بمجرد فتحها.",
+        "previews": "إظهار المعاينات",
+        "previewsDescription": "مقتطف قصير من نص الرسالة.",
+        "savedSearches": "عمليات البحث المحفوظة",
+        "savedSearchesEmpty": "لا توجد عمليات بحث محفوظة بعد. احفظ واحدة من شاشة البحث.",
+        "sending": "الإرسال",
+        "shortcuts": "اختصارات لوحة المفاتيح",
+        "shortcutsDescription": "اعرض جميع الاختصارات المتاحة.",
+        "shortcutsOpen": "عرض",
+        "swipeA11y": "إجراء {{label}}: {{value}}، اضغط للتغيير",
+        "swipeActions": "إجراءات السحب",
+        "swipeHint": "اضغط على صف للتنقل بين: أرشفة · حذف · تحديد كمقروءة · تأجيل · لا شيء.",
+        "swipeLeft": "السحب لليسار",
+        "swipeRight": "السحب لليمين",
+        "threads": "التجميع حسب المحادثة",
+        "threadsDescription": "عرض كل محادثة في صف واحد.",
+        "undoSend": "التراجع عن الإرسال",
+        "undoSendDescription": "المدة التي يمكنك فيها استرجاع الرسالة بعد الضغط على إرسال.",
+        "undoSendSeconds": "{{count}} ثوانٍ"
+      },
+      "labels": {
+        "add": "إضافة تصنيف",
+        "builtIn": "مدمج",
+        "color": "اللون",
+        "colorLabel": "لون التصنيف",
+        "colors": {
+          "blue": "أزرق",
+          "brown": "بني",
+          "cyan": "سماوي",
+          "gray": "رمادي",
+          "green": "أخضر",
+          "orange": "برتقالي",
+          "pink": "وردي",
+          "purple": "بنفسجي",
+          "red": "أحمر",
+          "yellow": "أصفر"
+        },
+        "create": "إنشاء تصنيف",
+        "creating": "جارٍ الإنشاء…",
+        "delete": "حذف {{name}}",
+        "deleteDescription": "ستتم إزالة \"{{name}}\" من كل الرسائل المطبَّق عليها.",
+        "deleteTitle": "حذف التصنيف؟",
+        "empty": "لا توجد تصنيفات بعد. أنشئ أول تصنيف أدناه لتنظيم رسائلك.",
+        "labelName": "اسم التصنيف",
+        "newName": "اسم التصنيف الجديد",
+        "pick": "اختيار {{color}}",
+        "rename": "إعادة تسمية {{name}}",
+        "saveName": "حفظ اسم التصنيف",
+        "your": "تصنيفاتك"
+      },
+      "landing": {
+        "mail": "البريد",
+        "manageAccount": "إدارة حساب {{name}}",
+        "personal": "شخصي",
+        "sections": {
+          "about": "حول",
+          "aboutDescription": "الإصدار والشكر والمعلومات القانونية",
+          "account": "الحساب",
+          "accountDescription": "الملف الشخصي والتوقيع والاسترداد وتسجيل الخروج",
+          "advanced": "متقدم",
+          "advancedDescription": "عوامل التصفية والقوالب والاستيراد",
+          "ai": "ميزات الذكاء الاصطناعي",
+          "aiDescription": "الملخّص والرد الذكي والفرز التلقائي",
+          "appearance": "المظهر",
+          "appearanceDescription": "السمة ولون التمييز",
+          "contacts": "جهات الاتصال",
+          "contactsDescription": "من تراسلهم، لكتابة أسرع",
+          "inbox": "البريد الوارد",
+          "inboxDescription": "الكثافة والقراءة وإجراءات السحب",
+          "labels": "التصنيفات",
+          "labelsDescription": "نظّم بريدك بتصنيفات مخصّصة",
+          "notifications": "الإشعارات",
+          "notificationsDescription": "الإشعارات الفورية وتنبيهات البريد",
+          "privacy": "الخصوصية",
+          "privacyDescription": "وكيل الصور وحظر أدوات التتبّع",
+          "storage": "التخزين",
+          "storageDescription": "استخدام الحصة وذاكرة المرفقات المؤقتة"
+        },
+        "signInDescription": "سجّل الدخول لمزامنة رسائلك وتصنيفاتك وتفضيلاتك عبر أجهزتك.",
+        "system": "النظام",
+        "welcome": "مرحبًا بك في Inbosh"
+      },
+      "manageOxyAccount": "إدارة حساب Oxy",
+      "notifications": {
+        "alerts": "التنبيهات",
+        "deviceNotice": "تُدار أذونات إشعارات النظام من إعدادات جهازك.",
+        "digest": "ملخّص يومي بالبريد",
+        "digestDescription": "ملخّص للرسائل غير المقروءة، مرة يوميًا.",
+        "playSound": "تشغيل الصوت",
+        "push": "الإشعارات الفورية",
+        "pushDescription": "احصل على إشعار عند وصول رسائل جديدة.",
+        "sound": "الصوت",
+        "soundDescription": "نغمة قصيرة عند وصول رسائل جديدة.",
+        "webNotice": "تتوفر الإشعارات الفورية في تطبيق Inbosh لنظام Android. وما دام Inbosh مفتوحًا في متصفحك، ستظهر الرسائل الجديدة هنا فور وصولها."
+      },
+      "privacy": {
+        "alwaysOn": "مفعّلة دائمًا",
+        "images": "الصور الخارجية",
+        "info": "تنطبق وسائل الحماية هذه على كل رسالة وهي مفعّلة دائمًا.",
+        "proxy": "تُحمَّل الصور عبر Oxy",
+        "proxyDescription": "يجلب وكيل Oxy الصور والخطوط الموجودة في بريدك، لذلك لا يرى المرسلون أبدًا عنوان IP الخاص بك أو موقعك.",
+        "trackers": "حظر أدوات التتبّع المعروفة",
+        "trackersDescription": "تُستبدل الصور الواردة من خدمات التتبّع المعروفة بصورة فارغة.",
+        "why": "ما يمكن للمرسلين رؤيته رغم ذلك",
+        "whyDescription": "تُحمَّل الصور تلقائيًا، لذلك قد يعرف المرسل أن الرسالة فُتحت، لكنه لا يعرف عنوان IP الخاص بك أو موقعك."
+      },
+      "storage": {
+        "free": "{{value}} متاحة",
+        "local": "ذاكرة التخزين المؤقت المحلية",
+        "localDescription": "تُخزَّن أحدث 100 رسالة مؤقتًا على هذا الجهاز للوصول السريع دون اتصال. تُنزَّل المرفقات عند الطلب وتُنظَّف تلقائيًا — لا شيء يلزم إدارته يدويًا حاليًا.",
+        "nearlyFull": "مساحتك على وشك النفاد. ستبدأ الرسائل بالارتداد عند امتلاء الحصة.",
+        "plan": "الخطة",
+        "planPlus": "Inbox Plus",
+        "usage": "استخدام صندوق البريد",
+        "usedOf": "{{used}} من {{limit}}"
+      }
+    }
+  }
+}

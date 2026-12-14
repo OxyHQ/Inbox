@@ -1,0 +1,106 @@
+// The folders as the app names and orders them (the Expo app's `constants/mailbox.ts` and `MailboxShell`'s grouping): the special
+// ones by their IMAP special-use attribute, each with its address (`/` for the Inbox, `/sent`, `/drafts`…), and the person's own
+// folders addressed by their id (`/<id>`).
+
+import EmailApi
+
+/// The IMAP special-use attributes the server stores (`SPECIAL_USE`).
+public let SPECIAL_INBOX = "\\Inbox"
+public let SPECIAL_SENT = "\\Sent"
+public let SPECIAL_DRAFTS = "\\Drafts"
+public let SPECIAL_TRASH = "\\Trash"
+public let SPECIAL_SPAM = "\\Junk"
+public let SPECIAL_ARCHIVE = "\\Archive"
+public let SPECIAL_SNOOZED = "\\Snoozed"
+
+/// The order the sidebar lists the special folders in.
+func specialOrder(_ specialUse: String) -> Int {
+  let order = [SPECIAL_INBOX, SPECIAL_SENT, SPECIAL_DRAFTS, SPECIAL_SNOOZED, SPECIAL_SPAM, SPECIAL_TRASH, SPECIAL_ARCHIVE]
+  return order.firstIndex(of: specialUse) ?? 99
+}
+
+/// The address segment of a special folder (`/sent`, `/drafts`…); `inbox` for the Inbox, whose address is `/`. None for an attribute
+/// the app has no view for.
+public func specialView(_ specialUse: String) -> String? {
+  let views: [String: String] = [
+    SPECIAL_INBOX: "inbox",
+    SPECIAL_SENT: "sent",
+    SPECIAL_DRAFTS: "drafts",
+    SPECIAL_TRASH: "trash",
+    SPECIAL_SPAM: "spam",
+    SPECIAL_ARCHIVE: "archive",
+    SPECIAL_SNOOZED: "snoozed",
+  ]
+  return views[specialUse]
+}
+
+/// The key of a special folder's name in the catalog (`drawer.mailboxes.<name>`): the attribute without its backslash, and Spam for
+/// `\Junk` (RFC 6154's spam folder), which the app calls Spam everywhere else.
+public func mailboxNameKey(_ mailbox: Mailbox) -> String {
+  let raw = mailboxRawName(mailbox)
+  return "drawer.mailboxes.\(raw == "Junk" ? "Spam" : raw)"
+}
+
+/// A folder's name before translation: its attribute without the backslash, else its own name.
+public func mailboxRawName(_ mailbox: Mailbox) -> String {
+  guard let special = mailbox.specialUse else { return mailbox.name }
+  var raw = special
+  while raw.hasPrefix("\\") { raw = String(raw.dropFirst(1)) }
+  return raw
+}
+
+/// The folders as the sidebar groups them.
+public struct MailboxGroups: Equatable {
+  /// Inbox, Sent and Drafts.
+  public let primary: [Mailbox]
+  public let snoozed: Mailbox?
+  /// Spam, Trash and Archive, behind "More".
+  public let secondary: [Mailbox]
+  /// The person's own folders, by name.
+  public let custom: [Mailbox]
+}
+
+/// The person's folders grouped and ordered for the sidebar.
+public func mailboxGroups(_ mailboxes: [Mailbox]) -> MailboxGroups {
+  var special: [Mailbox] = []
+  var custom: [Mailbox] = []
+  for mailbox in mailboxes {
+    if mailbox.specialUse != none { special.append(mailbox) } else { custom.append(mailbox) }
+  }
+  let sorted = special.sorted { a, b in specialOrder(a.specialUse ?? "") < specialOrder(b.specialUse ?? "") }
+  var primary: [Mailbox] = []
+  var snoozed: Mailbox? = none
+  var secondary: [Mailbox] = []
+  for mailbox in sorted {
+    let use = mailbox.specialUse ?? ""
+    if use == SPECIAL_INBOX || use == SPECIAL_SENT || use == SPECIAL_DRAFTS {
+      primary.append(mailbox)
+    } else if use == SPECIAL_SNOOZED {
+      if snoozed == none { snoozed = mailbox }
+    } else {
+      secondary.append(mailbox)
+    }
+  }
+  return MailboxGroups(
+    primary: primary,
+    snoozed: snoozed,
+    secondary: secondary,
+    custom: custom.sorted { a, b in a.name.compare(b.name) < 0 },
+  )
+}
+
+/// What the address names (`MailboxShell`'s `currentView`): `inbox` at `/`, the segment of `/<view>` (a special view, `starred` or
+/// a folder's id), or `label` under `/label/<name>`.
+public func currentView(_ pathname: String) -> String {
+  let segments = pathname.components(separatedBy: "/").filter { s in !s.isEmpty }
+  guard let first = segments.first else { return "inbox" }
+  if first.lowercased() == "label" { return "label" }
+  return first.lowercased()
+}
+
+/// The label an address names (`/label/<name>`, lowercased), or none.
+public func activeLabel(_ pathname: String) -> String? {
+  let segments = pathname.components(separatedBy: "/").filter { s in !s.isEmpty }
+  if segments.count >= 2 && segments[0].lowercased() == "label" { return segments[1].lowercased() }
+  return none
+}

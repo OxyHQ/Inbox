@@ -1,0 +1,40 @@
+import EmailApi
+import Mailboxes
+
+func box(_ id: String, _ name: String, _ special: String?) -> Mailbox {
+  Mailbox(id: id, name: name, path: name, specialUse: special, totalMessages: 0, unseenMessages: 0, size: 0.0)
+}
+
+test("the sidebar groups the special folders in order and the own ones by name") {
+  let groups = mailboxGroups([
+    box("t", "Trash", SPECIAL_TRASH),
+    box("z", "Zeta", none),
+    box("d", "Drafts", SPECIAL_DRAFTS),
+    box("i", "INBOX", SPECIAL_INBOX),
+    box("s", "Snoozed", SPECIAL_SNOOZED),
+    box("a", "alpha", none),
+    box("j", "Junk", SPECIAL_SPAM),
+    box("o", "Sent", SPECIAL_SENT),
+  ])
+  #expect(groups.primary.map { $0.id } == ["i", "o", "d"])
+  #expect(groups.snoozed?.id == "s")
+  #expect(groups.secondary.map { $0.id } == ["j", "t"])
+  #expect(groups.custom.map { $0.id } == ["a", "z"])
+}
+
+test("Junk is called Spam") {
+  #expect(mailboxNameKey(box("j", "Junk", SPECIAL_SPAM)) == "drawer.mailboxes.Spam")
+  #expect(mailboxNameKey(box("i", "INBOX", SPECIAL_INBOX)) == "drawer.mailboxes.Inbox")
+  #expect(mailboxRawName(box("f", "Receipts", none)) == "Receipts")
+}
+
+test("the address names the view") {
+  #expect(currentView("/") == "inbox")
+  #expect(currentView("/sent") == "sent")
+  #expect(currentView("/Drafts") == "drafts")
+  #expect(currentView("/label/Work") == "label")
+  #expect(activeLabel("/label/Work") == "work")
+  #expect(activeLabel("/sent") == none)
+  #expect(specialView(SPECIAL_INBOX) == "inbox")
+  #expect(specialView("\\Unknown") == none)
+}

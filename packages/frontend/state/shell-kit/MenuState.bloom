@@ -1,0 +1,28 @@
+// The menu (the sidebar, docked from `lg` and the reveal drawer below it): whether the drawer is open, whether the docked sidebar is
+// folded to its rail and whether "More" shows the secondary mailboxes (the Expo app's `useEmailStore`: `sidebarCollapsed`,
+// `moreExpanded`, neither kept between launches). One observable store: the menu button of a screen opens the drawer, the sidebar
+// drawn once over the whole app (components/shell) reads it.
+
+import Sidebar
+
+@Observable
+public final class MenuState {
+  /// The app's one menu.
+  public static let shared = MenuState()
+
+  /// The narrow window's drawer is open.
+  public private(set) var open: Bool = false
+  /// "More" is open: the sidebar lists Spam, Trash and Archive after it.
+  public private(set) var moreExpanded: Bool = false
+
+  public init() {}
+
+  public func show() { open = true }
+
+  public func hide() { open = false }
+
+  public func toggleMore() { moreExpanded = !moreExpanded }
+}
+
+/// The docked sidebar's fold (the Expo app's `sidebarCollapsed`): one model the shell's column and the sidebar both read.
+public let inboxSidebarState = SidebarState(collapsed: false)

@@ -1,0 +1,15 @@
+import Mailbox
+
+/// A folder (`/sent`, `/drafts`, `/trash`, `/spam`, `/archive`, `/starred`, `/snoozed`, or one of the person's own by its id): the list
+/// panel reads it from the address. The Inbox is `/`, so `/inbox` goes there.
+struct MailboxScreen: View {
+  let folder: String
+
+  var body: some View {
+    if folder.lowercased() == "inbox" {
+      Redirect(to: "/")
+    } else {
+      MessageDetailEmpty()
+    }
+  }
+}

@@ -1,23 +1,4 @@
 [install]
-# Bun's default "isolated" linker does NOT hoist. The original reason for this
-# line, app-preset's Tailwind `base.css` finding the SDKs' class names through
-# relative `@source` globs, left with NativeWind and Tailwind (2026-11-26). It
-# stays because the app has not been proven under the isolated layout since:
-# `createOxyMetroConfig`'s nodeModulesPaths ([projectRoot/node_modules,
-# repoRoot/node_modules]) assume a hoisted tree, and the two required peers below
-# are reached by hoisting. Changing it needs the tests, the web export and an
-# Android build on an isolated install (docs/agent-rules.md).
-linker = "hoisted"
-
-# NOTE: `peer = false` is deliberately NOT set here, though OxyHQServices sets it
-# at its root. In the monorepo two REQUIRED peers reach this app only because
-# some OTHER workspace package declares them —
-# @react-native-community/netinfo + react-native-qrcode-svg (@oxy.so/services,
-# neither in peerDependenciesMeta, so both are hard requirements; expo-symbols
-# was a third until Bloom 15 dropped it). This repo has
-# no other package. Both are now declared explicitly in
-# packages/frontend/package.json as well; letting bun install peers is the belt
-# to that braces.
 
 # Supply-chain quarantine: refuse to RESOLVE anything published in the last week.
 # Resolution-only, so an already-locked fresh package installs fine. A step that
@@ -100,14 +81,3 @@ minimumReleaseAgeExcludes = [
   "@vibbr.co/sdk",
   "create-oxy-app",
 ]
-
-[test]
-# The suite is JEST (see packages/frontend/jest.config.js). `bun test` — bun's
-# own runner, one word away from `bun run test` — ignores that config entirely
-# and half-runs the suite, reporting a plausible smaller number rather than an
-# error. This preload aborts such a run. `bun run test` is unaffected: [test]
-# applies only to `bun test`.
-#
-# bunfig resolves from cwd and bun never walks up, so the guard is declared BOTH
-# here (for `bun test` at the repo root) and in packages/frontend/bunfig.toml.
-preload = ["./packages/frontend/scripts/refuse-bun-test.ts"]

@@ -1,60 +1,51 @@
 # Inbosh
 
-Email client at inbo.sh: Expo Router app, web (Cloudflare Worker `oxy-inbox`) + Android.
+Email client at inbo.sh, web and Android. Branch `bloom`: the app is being ported to Bloom (`packages/frontend`, pure `.bloom`, no React Native or Expo); `main` keeps the Expo app and deploys production until `bloom` fully works and merges ([plan](./docs/bloom-app.md)).
 
 ## Commands
 
 ```bash
-bun install
-bun run dev          # Expo start (web: bun run web, android: bun run android)
-bun run test         # jest + worker tests
-bun run lint         # Biome + Expo ESLint (lint:fix to write)
-bun run typecheck
-bun run build        # expo export, web
+bun install                                      # Biome only; the app has no JS deps
+bun run lint                                     # Biome; CI: bunx biome ci .
+bun run test                                     # the scripts' own tests
+cd packages/frontend && bloom check --platform web,android && bloom test
+cd packages/frontend && bloom dev web --port <free port>   # never 4317/4350
 ```
+
+`bloom.json` reads Bloom, oxy (and Gemies) beside this repo (`../../../Bloom/ui`); in a worktree, link them beside it.
 
 ## Map
 
-- `packages/frontend/`: the app; `packages/frontend/wrangler.toml`: the Worker
-- `docs/`: design notes; reasons for the rules below: `docs/agent-rules.md`
+- `packages/frontend`: `bloom.json`, `app/` (file routes), `components/`, `lib/`, `state/` (a folder is a module, tests `*.test.bloom` beside), `assets/`, `locales/` (i18next JSON).
+- The original screens: `main`'s `packages/frontend`. Port from that code, never from screenshots.
+- [Plan and phases](./docs/bloom-app.md), [agent rules](./docs/agent-rules.md).
 
 ## Conventions
 
-- Client only: mailbox, SMTP and federation logic live in OxyHQ/oxy; origins named there stay.
-- `linker = "hoisted"` stays in `bunfig.toml` until an isolated install is proven.
-- `bun run test`, never `bun test` (refused by `bunfig.toml`).
-- No `catalog:` or `workspace:*` specifiers; commit `bun.lock` with any `package.json` change.
-- Import `@oxy.so/services/ui/client`, not the root barrel (first-paint cost).
-- One `OxyProvider`; sign-in is `OxyAccountDialog`, never a redirect.
-- Config from `@oxy.so/app-preset`; fix the preset upstream.
-- No new env vars, repo variables or `eas.json` env: only real secrets; the rest are constants (`docs/environment.md`).
-- Bloom tokens, the Bloom language and RN styles; no NativeWind, no hardcoded brand colours.
-- Realtime via `useOxyEvent`; never a second `io()`.
+- Client only: mailbox, SMTP and federation live in OxyHQ/oxy (`api.oxy.so/email/*`); origins named there stay.
+- UI comes from Bloom/BloomUI (Button, TopToolbar, AppShell, Sidebar, MailRow, skeletons). A missing piece is added to Bloom through its merge queue (`scripts/ship.sh --wait`), never hand-built here.
+- Theme set once at the root (`.colorPreset`), no literal colours, no shadows, flow layout only, skeletons not spinners.
+- Same routes and words as the original; no new screens without the owner's yes.
+- One Oxy session (`lib/session`, `OxyAccount`); sign-in is OxyServices' `OxyAccountSheet`.
+- `bun.lock` goes in the same commit as the `package.json` that changes it.
 
 ## Boundaries
 
-- Never prune a dependency from a zero-import census; 48 have no imports by design.
 - Never "clean up" Inbox origins in OxyHQ/oxy; removal causes an outage.
 - First-party never asks people for permissions: this app acts for a person with `actingFor` on what oxy's first-party registry declares (oxy ADR 0066); permissions, scopes and consent are only for third parties.
-- Ask first before changing legacy mutation handling: `docs/legacy-mutation-quarantine.md`.
+- Ask first before a contract change between Oxy products, a new deploy target or a DNS change.
 
 ## Testing
 
-Run `bun run typecheck` and `bun run test`; `expo export` ignores type errors,
-so typecheck is the gate. Done = lint, typecheck and test green.
+Done = `bun run lint`, `bloom check --platform web,android` and `bloom test` green, and CI green. A screen is done when it matches the original side by side, phone and desktop.
 
 ## PR and commits
 
 - Run `bun run validate:agents-md`; AGENTS.md has a 4 KB budget, so move detail to `docs/`.
-- Run `bun run doctor:oxy` after dependency changes.
+- Never `--no-verify`; never deploy or publish from a laptop.
 
 ## Secrets
 
 Never print env or token values; deploy secrets live in GitHub Actions and Cloudflare.
 
-## Links
-
-- [Environment](./docs/environment.md), [agent rules](./docs/agent-rules.md), [dependencies](./docs/dependencies.md), [realtime](./docs/realtime-and-outbound.md), [legacy mutation quarantine](./docs/legacy-mutation-quarantine.md)
-- [Oxy standards](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/standards.md), [lint and format](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/lint-and-format.md), [build traps](https://github.com/OxyHQ/oxy/blob/main/docs/engineering/build-and-runtime-traps.md), [npm releases](https://github.com/OxyHQ/oxy/blob/main/docs/npm-releases.md)
-
-Owner: Nate Isern (Oxy). Last reviewed: 2026-11-11.
+Owner: Nate Isern (Oxy). Last reviewed: 2026-12-14.

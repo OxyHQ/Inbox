@@ -1,0 +1,181 @@
+// The menu: the Expo app's `MailboxShell` sidebar, which is BloomUI's one `Sidebar` (`sm`, the plain surface) given what is Inbosh's
+// own. Its rows are the person's mail: Inbox, Sent and Drafts, Starred, Snoozed, Subscriptions, "More" over Spam, Trash and Archive,
+// the labels (each glyph in its label's colour), the person's own folders, New folder and Folders. Signed out it lists Inbox, Sent,
+// Drafts and Starred, pressing nothing. Its foot holds Settings over Oxy's `ProfileButton`; its primary action is Compose. The room
+// around it is the shell's.
+
+import EmailApi
+import MailReads
+import Mailboxes
+import OxyAccountSheet
+import Routes
+import Session
+import ShellKit
+import Sidebar
+
+/// A row of the menu: a destination, or a secondary row of its foot.
+func menuRow(
+  _ id: String,
+  _ label: String,
+  _ glyph: Glyph,
+  _ action: (() -> Void)?,
+  badge: Int = 0,
+  href: String? = none,
+  secondary: Bool = false,
+) -> SidebarNavItem {
+  SidebarNavItem(
+    id: id,
+    label: label,
+    icon: { _, size in Icon(glyph).size(size) },
+    badge: badge > 0 ? TabBadge.count(badge) : none,
+    onPress: action,
+    href: href,
+    secondary: secondary,
+  )
+}
+
+/// A special folder's glyph (`MAILBOX_ICONS`).
+func mailboxGlyph(_ mailbox: Mailbox) -> Glyph {
+  let special = mailbox.specialUse ?? ""
+  if special == SPECIAL_INBOX { return .inbox }
+  if special == SPECIAL_SENT { return .sendPlane }
+  if special == SPECIAL_DRAFTS { return .draft }
+  if special == SPECIAL_TRASH { return .deleteBin }
+  if special == SPECIAL_SPAM { return .spam }
+  if special == SPECIAL_ARCHIVE { return .archive }
+  if special == SPECIAL_SNOOZED { return .time }
+  return .folder
+}
+
+/// A folder's name as the menu says it: the catalog's word for a special one (Spam for `\Junk`), else its own name.
+func mailboxLabel(_ mailbox: Mailbox) -> String {
+  let key = mailboxNameKey(mailbox)
+  let translated = String(localized: key)
+  return translated == key ? mailboxRawName(mailbox) : translated
+}
+
+/// A folder's address: `/` for the Inbox, `/<view>` for another special one, `/<id>` for the person's own.
+func mailboxHref(_ mailbox: Mailbox) -> String {
+  guard let special = mailbox.specialUse else { return "/\(mailbox.id)" }
+  let view = specialView(special) ?? ""
+  return view == "inbox" || view.isEmpty ? "/" : "/\(view)"
+}
+
+/// The menu, in the form the shell asks for: docked (beside the page from `lg`, folding to its rail) or the reveal drawer's.
+public struct InboxSidebar: View {
+  public let form: SidebarForm
+  private let menu = MenuState.shared
+  private let session = Session.shared
+  /// The docked sidebar's fold, which the shell's column reads too.
+  private let sidebarState = inboxSidebarState
+  @Query(key: mailboxesKey(), enabled: mailReadable())
+  private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
+  @Query(key: labelsKey(), enabled: mailReadable())
+  private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
+  @Environment(\.pathname) private var pathname
+
+  /// The drawer closes and the address opens.
+  func go(_ href: String) {
+    menu.hide()
+    push(href: href)
+  }
+
+  func compose() { go("/compose") }
+
+  /// A folder's row: its glyph, its name, its unread count and its address.
+  func folderRow(_ mailbox: Mailbox) -> SidebarNavItem {
+    let href = mailboxHref(mailbox)
+    return menuRow(mailbox.id, mailboxLabel(mailbox), mailboxGlyph(mailbox), { go(href) }, badge: mailbox.unseenMessages, href: href)
+  }
+
+  /// The rows while someone is signed in.
+  func signedInRows() -> [SidebarNavItem] {
+    let groups = mailboxGroups(mailboxes.value ?? [])
+    var rows: [SidebarNavItem] = []
+    for mailbox in groups.primary { rows.append(folderRow(mailbox)) }
+    rows.append(menuRow("starred", String(localized: "drawer.starred"), .star, { go("/starred") }, href: "/starred"))
+    if let snoozed = groups.snoozed { rows.append(folderRow(snoozed)) }
+    rows.append(menuRow("subscriptions", String(localized: "drawer.subscriptions"), .mail, { go("/subscriptions") }, href: "/subscriptions"))
+    if !groups.secondary.isEmpty {
+      rows.append(
+        menuRow(
+          "more",
+          String(localized: menu.moreExpanded ? "drawer.less" : "drawer.more"),
+          menu.moreExpanded ? .arrowUpS : .arrowDownS,
+          { menu.toggleMore() },
+        ),
+      )
+    }
+    if menu.moreExpanded || sidebarState.collapsed {
+      for mailbox in groups.secondary { rows.append(folderRow(mailbox)) }
+    }
+    for label in labels.value ?? [] {
+      let name = label.name.lowercased()
+      rows.append(
+        SidebarNavItem(
+          id: "label:\(name)",
+          label: label.name,
+          icon: { _, size in Icon(.priceTag3).size(size) },
+          onPress: { go("/label/\(percentEncoded(name))") },
+          href: "/label/\(percentEncoded(name))",
+        ),
+      )
+    }
+    for folder in groups.custom { rows.append(folderRow(folder)) }
+    return rows
+  }
+
+  /// The rows signed out: what the person will find, pressing nothing.
+  func signedOutRows() -> [SidebarNavItem] {
+    [
+      menuRow("inbox", String(localized: "drawer.mailboxes.Inbox"), .inbox, none),
+      menuRow("sent", String(localized: "drawer.mailboxes.Sent"), .sendPlane, none),
+      menuRow("drafts", String(localized: "drawer.mailboxes.Drafts"), .draft, none),
+      menuRow("starred", String(localized: "drawer.starred"), .star, none),
+    ]
+  }
+
+  /// The row of the address in front: the folder, the label, Starred or Subscriptions.
+  func selected() -> String? {
+    if !session.signedIn { return "inbox" }
+    if let label = activeLabel(pathname) { return "label:\(label)" }
+    let view = currentView(pathname)
+    for mailbox in mailboxes.value ?? [] {
+      if let special = mailbox.specialUse {
+        if specialView(special) == view { return mailbox.id }
+      } else if mailbox.id.lowercased() == view {
+        return mailbox.id
+      }
+    }
+    return view
+  }
+
+  public var body: some View {
+    let signedIn = session.signedIn
+    Sidebar(
+      state: sidebarState,
+      items: signedIn ? signedInRows() : signedOutRows(),
+      selected: selected(),
+      size: .sm,
+      logo: SidebarLogo(
+        icon: { Icon(.inbox).size(.xl).foregroundStyle(.primary) },
+        label: String(localized: "app.name"),
+        onPress: { go("/") },
+        href: "/",
+        wordmark: String(localized: "app.name"),
+      ),
+      primaryAction: signedIn
+        ? SidebarAction(icon: { Icon(.edit) }, label: String(localized: "inbox.composeFabLabel"), onPress: { compose() })
+        : none,
+      footer: signedIn ? { collapsed in ProfileButton(account: session.account, expanded: !collapsed, onBeforeAddAccount: { menu.hide() }) } : none,
+      onClose: { menu.hide() },
+      messages: SidebarMessages(
+        sidebar: String(localized: "app.name"),
+        collapse: String(localized: "drawer.collapseSidebar"),
+        expand: String(localized: "drawer.expandSidebar"),
+        close: String(localized: "common.close"),
+      ),
+      form: form,
+    )
+  }
+}

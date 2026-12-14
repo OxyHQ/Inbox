@@ -1,0 +1,15 @@
+import Illustrations
+
+/// The reader with nothing chosen (`MessageDetailEmpty`): what a folder's address shows beside its list from `lg`, centred in the
+/// panel.
+public struct MessageDetailEmpty: View {
+  public var body: some View {
+    VStack(alignment: .center, spacing: .none) {
+      EmptyState(String(localized: "empty.selectConversation"))
+        .illustration(MailboxIllustration(size: EMPTY_ART))
+        .description(String(localized: "empty.selectConversationDescription"))
+    }
+    .justify(.center)
+    .frame(width: .full, height: .full)
+  }
+}

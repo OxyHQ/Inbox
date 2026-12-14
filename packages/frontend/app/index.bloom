@@ -1,0 +1,7 @@
+import Mailbox
+
+/// The inbox (`/`), the app's root view: the list panel holds its mail (components/mailbox); beside it, from `lg`, the reader waits for
+/// a conversation to be chosen.
+struct InboxScreen: View {
+  var body: some View { MessageDetailEmpty() }
+}

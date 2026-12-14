@@ -1,0 +1,69 @@
+// The mail workspace (the Expo app's `MailboxShell` and `mailWorkspace.ts`): BloomUI's `AppShell`, its panels framed from `md` with
+// the reveal drawer below `lg`, around the list beside the routed screen (BloomUI's `AppShellPanels`: the list 380 wide, 320 to 480,
+// from `lg`; one panel at a time below it, the conversation and the composer in front of the list). Subscriptions is a page of the
+// whole width. The compact window's bottom bar holds Inbox, Search and Settings with Compose beside them.
+
+import AppShell
+import Mailbox
+import Session
+import ShellKit
+import Sidebar
+
+/// Whether the address is a screen that takes the list's place below `lg`: a conversation, the composer, Subscriptions.
+public func detailInFront(_ pathname: String) -> Bool {
+  pathname == "/compose" || pathname.hasPrefix("/compose?") || pathname.contains("/conversation/") || pathname == "/subscriptions"
+}
+
+public struct InboxShell: View {
+  let stack: View
+  private let menu = MenuState.shared
+  private let sidebarState = inboxSidebarState
+  @Environment(\.pathname) private var pathname
+
+  public var body: some View {
+    let open = menu.open
+    let collapsed = sidebarState.collapsed
+    AppShell(
+      style: .docked,
+      presentation: .framed,
+      scroll: .bounded,
+      sidebar: InboxSidebar(form: .docked),
+      main: AppShellPanels(
+        id: "mail",
+        width: 380.0,
+        minWidth: 320.0,
+        maxWidth: 480.0,
+        show: detailInFront(pathname) ? .detail : .list,
+        resizeLabel: String(localized: "inbox.resizePanes"),
+        list: { MailListPanel() },
+        detail: { stack },
+      ),
+      bar: Session.shared.signedIn ? InboxBottomBar() : none,
+      mobileSidebar: InboxSidebar(form: .drawer),
+      drawer: .reveal,
+      drawerOpen: Binding(get: open, set: { on in if on { menu.show() } else { menu.hide() } }),
+      navWidth: sidebarWidth(.sm, collapsed: collapsed && !open, hasAction: true),
+      expandedNavWidth: sidebarWidth(.sm, collapsed: false, hasAction: true),
+    )
+  }
+}
+
+/// The compact window's bottom bar (`InboxBottomBar`): Inbox, Search and Settings, with Compose beside them.
+struct InboxBottomBar: View {
+  @Environment(\.pathname) private var pathname
+
+  var body: some View {
+    BottomBar([
+      Tab(route: "inbox", title: String(localized: "tabs.inbox"), icon: "inbox"),
+      Tab(route: "search", title: String(localized: "tabs.search"), icon: "search"),
+      Tab(route: "settings", title: String(localized: "tabs.settings"), icon: "settings3"),
+    ])
+    .selection(
+      Binding(
+        get: pathname.hasPrefix("/search") ? "search" : "inbox",
+        set: { id in if id == "search" { push(href: "/search") } else if id == "inbox" { push(href: "/") } },
+      ),
+    )
+    .action(FAB(Icon(.edit)).label(String(localized: "inbox.composeFab")).onPress { push(href: "/compose") })
+  }
+}

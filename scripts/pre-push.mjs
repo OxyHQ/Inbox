@@ -70,7 +70,35 @@ export function buildChecks(scripts, hasFile = existsSync) {
       command: () => ['bun', ['scripts/check-secret-scan.mjs']],
     });
   }
+  // The Bloom app against Bloom's and oxy's origin/main, as CI builds it, never against the shared
+  // checkouts beside this one. When the push changes what the Android app is built from, its Kotlin
+  // is compiled too (`--android`, where the Android toolchain is installed).
+  if (hasFile('scripts/check-bloom-against-origin.sh') && hasFile('packages/frontend/bloom.json')) {
+    checks.push({
+      name: 'Bloom app against Bloom main',
+      when: (files) => files.some((f) => f.startsWith('packages/frontend/')),
+      command: (files) => [
+        'bash',
+        [
+          'scripts/check-bloom-against-origin.sh',
+          '--hook',
+          ...(files.some(reachesAndroid) ? ['--android'] : []),
+        ],
+      ],
+    });
+  }
   return checks;
+}
+
+/**
+ * Whether a changed file reaches the Android app's build: the app's sources (not a web-only
+ * alternative, `X.web.bloom`, nor a test), its manifest and assets.
+ */
+export function reachesAndroid(file) {
+  if (!file.startsWith('packages/frontend/')) return false;
+  if (/\.(web|test)\.bloom$/.test(file)) return false;
+  if (/\.mdx?$/.test(file)) return false;
+  return true;
 }
 
 /** `[{ localSha, remoteSha }]` for the branches this push updates. */

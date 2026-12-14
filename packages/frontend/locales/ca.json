@@ -1,0 +1,1201 @@
+{
+  "ai": {
+    "draftDialog": {
+      "description": "Descriu què vols dir i la IA ho redactarà per tu.",
+      "label": "Instruccions per a l'esborrany",
+      "placeholder": "p. ex., declina la reunió amb educació i proposa la setmana vinent",
+      "preview": "Previsualització de l’esborrany d’IA",
+      "title": "Redacta amb IA"
+    },
+    "subjectSuggestion": {
+      "apply": "Aplica l’assumpte",
+      "dismiss": "Descarta",
+      "title": "Assumpte suggerit"
+    },
+    "toast": {
+      "applied": "Reescrit amb IA.",
+      "failed": "La IA no ho ha pogut fer ara. El teu text no ha canviat.",
+      "keptYourEdits": "Has continuat escrivint, així que el teu text s'ha deixat com estava.",
+      "subjectBlurBeforeApply": "Tanca el camp de l’assumpte i torna a prémer Aplica l’assumpte.",
+      "subjectSuggestionStale": "El teu esborrany ha canviat. Demana un altre suggeriment d’assumpte."
+    },
+    "toneMenu": {
+      "title": "Canvia el to a…"
+    },
+    "tones": {
+      "casual": "Informal",
+      "formal": "Formal",
+      "friendly": "Proper",
+      "professional": "Professional"
+    },
+    "toolbar": {
+      "draft": "Redacta",
+      "longer": "Més llarg",
+      "polish": "Polir",
+      "shorter": "Més curt",
+      "suggestSubject": "Suggereix un assumpte",
+      "tone": "To"
+    }
+  },
+  "app": {
+    "name": "Inbosh",
+    "title": "Inbosh per Oxy",
+    "titleSuffix": "· Oxy"
+  },
+  "attachment": {
+    "previewAlt": "Previsualització de l'adjunt",
+    "sizeBytes": "{{value}} B",
+    "sizeKb": "{{value}} KB",
+    "sizeMb": "{{value}} MB"
+  },
+  "auth": {
+    "gate": {
+      "footer": "En iniciar la sessió, acceptes els nostres Termes i reconeixes la nostra Política de privacitat.",
+      "subtitle": "Inicia la sessió amb el teu compte d'Oxy per obrir la safata d'entrada. L'Alia resumeix el que importa i el teu correu es manté sincronitzat a tots els dispositius.",
+      "title": "El correu, per fi en calma."
+    }
+  },
+  "bundles": {
+    "rowCollapsed_one": "{{name}}, {{count}} missatge, contret",
+    "rowCollapsed_other": "{{name}}, {{count}} missatges, contret",
+    "rowExpanded_one": "{{name}}, {{count}} missatge, desplegat",
+    "rowExpanded_other": "{{name}}, {{count}} missatges, desplegat"
+  },
+  "cards": {
+    "bill": {
+      "account": "Compte",
+      "due": "Venç el {{date}}",
+      "header": "Factura",
+      "overdue": "Vençuda · {{date}}",
+      "summary": "Detalls de la factura"
+    },
+    "event": {
+      "addToCalendar": "Afegeix al calendari",
+      "addToCalendarDialog": "Afegeix al calendari",
+      "defaultTitle": "Esdeveniment",
+      "exportUnavailable": "No es pot exportar al calendari amb aquestes dates.",
+      "googleCalendar": "Google Calendar",
+      "header": "Esdeveniment",
+      "organizer": "Organitzador: {{name}}",
+      "summary": "Detalls de l'esdeveniment"
+    },
+    "package": {
+      "estimated": "Estimat {{date}}",
+      "header": "Paquet",
+      "summary": "Detalls del paquet",
+      "tracking": "Seguiment"
+    },
+    "purchase": {
+      "header": "Compra",
+      "moreItems": "+{{count}} més",
+      "order": "Comanda núm.",
+      "summary": "Detalls de la compra"
+    },
+    "trip": {
+      "confirmation": "Confirmació",
+      "header": "Viatge",
+      "summary": "Detalls del viatge"
+    }
+  },
+  "common": {
+    "and": "i",
+    "back": "Enrere",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "confirm": "Confirma",
+    "continue": "Continua",
+    "delete": "Elimina",
+    "discard": "Descarta",
+    "done": "Fet",
+    "edit": "Edita",
+    "error": "Error",
+    "less": "Menys",
+    "loading": "Carregant…",
+    "more": "Més",
+    "next": "Següent",
+    "no": "No",
+    "notSaved": "No s’ha desat",
+    "of": "de",
+    "ok": "D'acord",
+    "open": "Obre",
+    "or": "o",
+    "remove": "Treu",
+    "retry": "Torna-ho a provar",
+    "save": "Desa",
+    "saved": "Desat",
+    "saving": "Desant…",
+    "search": "Cerca",
+    "sending": "S'està enviant…",
+    "submit": "Envia",
+    "success": "Fet",
+    "undo": "Desfés",
+    "yes": "Sí"
+  },
+  "compose": {
+    "actions": {
+      "discard": "Descarta",
+      "discardDraft": "Descarta l'esborrany",
+      "moreSendOptions": "Més opcions d'enviament",
+      "saveDraft": "Desa l'esborrany",
+      "scheduleSend": "Programa l'enviament",
+      "send": "Envia",
+      "sendNow": "Envia ara",
+      "sendOptions": "Opcions d'enviament"
+    },
+    "alreadySent": {
+      "closedScheduled": "Ja s'havia programat des d'aquesta redacció per al {{time}}.",
+      "closedSent": "Ja s'havia enviat des d'aquesta redacció.",
+      "keepEditing": "Continua editant",
+      "openDraft": "Obre l'esborrany",
+      "prompt": "Vols enviar-ho com un missatge nou?",
+      "sendAsNew": "Envia com a nou",
+      "versionCancelled": "S'ha cancel·lat una versió d'aquest missatge.",
+      "versionFailed": "No s'ha pogut enviar una versió d'aquest missatge. Obre-la per tornar-ho a provar.",
+      "versionScheduled": "Ja hi ha una versió d'aquest missatge programada per al {{time}}.",
+      "versionSent": "Ja s'ha enviat una versió d'aquest missatge.",
+      "view": "Mostra"
+    },
+    "discardDraftPrompt": {
+      "description": "L'esborrany s'eliminarà. No es pot desfer.",
+      "title": "Vols descartar aquest esborrany?"
+    },
+    "draftGone": "Aquest esborrany ja s'ha enviat o eliminat.",
+    "draftLoadError": "No s'ha pogut carregar aquest esborrany.",
+    "dropZone": "Deixa anar els fitxers per adjuntar-los",
+    "fields": {
+      "bcc": "Cco",
+      "cc": "Cc",
+      "from": "De",
+      "to": "Per a"
+    },
+    "headTitleCompose": "Redacta · Inbosh · Oxy",
+    "headTitleWithSubject": "{{subject}} · Redacta · Oxy",
+    "placeholders": {
+      "body": "Redacta el correu",
+      "subject": "Assumpte",
+      "to": "Destinataris"
+    },
+    "replyParentError": "No s'ha pogut carregar el missatge al qual respons, així que aquesta resposta encara no es pot enviar sense trencar la conversa.",
+    "saveDraftPrompt": {
+      "description": "Vols desar aquest missatge com a esborrany?",
+      "title": "Desar l'esborrany?"
+    },
+    "titleCompose": "Redacta",
+    "titleDraft": "Esborrany",
+    "titleForward": "Reenvia",
+    "titleReply": "Respon",
+    "toast": {
+      "addRecipient": "Afegeix com a mínim un destinatari.",
+      "draftConflict": "Aquest esborrany ha canviat en un altre dispositiu, o s'hi ha enviat o eliminat. La teva versió es desarà com un esborrany nou.",
+      "draftGoneConflict": "Aquest esborrany s'ha enviat o eliminat en un altre dispositiu. La teva versió es desarà com un esborrany nou.",
+      "draftSaved": "Esborrany desat.",
+      "invalidEmail": "Introdueix una adreça de correu vàlida.",
+      "scheduleFailed": "No s'ha pogut programar l'enviament. Torna-ho a provar.",
+      "scheduled": "Correu programat per al {{time}}",
+      "sendFailed": "No s'ha pogut enviar el correu. Torna-ho a provar.",
+      "signatureFailed": "No s'ha pogut carregar la signatura.",
+      "uploadFailed": "No s'ha pogut pujar l'adjunt."
+    }
+  },
+  "contacts": {
+    "addContact": "Afegeix un contacte",
+    "autoCollected": "Recollit automàticament",
+    "cancel": "Cancel·la",
+    "delete": {
+      "cta": "Elimina",
+      "description": "Aquesta acció no es pot desfer.",
+      "title": "Vols eliminar aquest contacte?"
+    },
+    "edit": {
+      "cancel": "Cancel·la"
+    },
+    "empty": {
+      "noMatch": "Cap contacte coincideix amb la cerca.",
+      "none": "Encara no tens contactes."
+    },
+    "form": {
+      "company": "Empresa",
+      "discard": "Descarta",
+      "email": "Correu *",
+      "name": "Nom *",
+      "notes": "Notes",
+      "sessionChanged": "La sessió ha canviat o no està preparada. Copia el text abans de descartar el formulari."
+    },
+    "save": "Desa",
+    "saveContact": "Desa el contacte",
+    "searchPlaceholder": "Cerca contactes…",
+    "starredFilter": "Destacats",
+    "toast": {
+      "created": "Contacte creat.",
+      "deleted": "Contacte eliminat.",
+      "nameEmailRequired": "El nom i el correu són obligatoris.",
+      "selectionExpired": "La sessió ha canviat. Torna a seleccionar el contacte.",
+      "sessionUnavailable": "El teu compte encara no està preparat per modificar contactes. Torna-ho a provar d’aquí a un moment.",
+      "updated": "Contacte actualitzat."
+    }
+  },
+  "delivery": {
+    "bannerFailedDetail": "Obre Enviats per veure per què i tornar-ho a provar o editar-lo.",
+    "bannerFailed_one": "{{count}} missatge no s'ha pogut enviar",
+    "bannerFailed_other": "{{count}} missatges no s'han pogut enviar",
+    "bannerSendingDetail": "Sortiran sols. Obre Enviats per seguir-los.",
+    "bannerSending_one": "{{count}} missatge pendent d’enviar",
+    "bannerSending_other": "{{count}} missatges pendents d’enviar",
+    "editAsNew": "Edita com a nou",
+    "editAsNewError": "No s'ha pogut obrir aquest missatge com un de nou.",
+    "failed": "No lliurat",
+    "failedToast": "No lliurat: {{subject}}",
+    "nextAttempt": "Proper intent a les {{time}}",
+    "reason": {
+      "bounced": "El servidor de correu d'un destinatari l'ha rebutjat després de l'enviament. Edita'l per tornar-lo a enviar.",
+      "cancelled": "S'ha cancel·lat l'enviament.",
+      "rejected": "El servidor de correu ha rebutjat aquest missatge.",
+      "relay_auth": "El servidor de correu ha rebutjat l'accés de l'Oxy. No sortirà res fins que un administrador ho arregli.",
+      "relay_unavailable": "El servidor de correu no ha respost. L'Oxy continua provant-ho sol.",
+      "relay_unconfigured": "L'enviament no està configurat en aquest servidor. No sortirà res fins que un administrador ho arregli.",
+      "retries_exhausted": "El servidor de correu no ha respost després de diversos intents."
+    },
+    "retry": "Torna-ho a provar",
+    "retryError": "No s'ha pogut tornar a provar aquest missatge.",
+    "retryStarted": "S'està tornant a enviar.",
+    "retrying": "Tornant-ho a provar ({{count}})",
+    "sending": "Enviant…",
+    "view": "Mostra"
+  },
+  "drawer": {
+    "accountSwitcher": "Selector de compte",
+    "addAnotherAccount": "Afegeix un altre compte",
+    "collapseSidebar": "Contrau la barra lateral",
+    "expandSidebar": "Expandeix la barra lateral",
+    "labels": "Etiquetes",
+    "less": "Menys",
+    "mailboxA11y": "{{name}}, {{count}} sense llegir",
+    "mailboxes": {
+      "Archive": "Arxiu",
+      "Drafts": "Esborranys",
+      "Inbox": "Safata d'entrada",
+      "Sent": "Enviats",
+      "Snoozed": "Posposats",
+      "Spam": "Brossa",
+      "Starred": "Destacats",
+      "Trash": "Paperera"
+    },
+    "more": "Més",
+    "notSignedIn": "Sessió no iniciada",
+    "signOut": "Tanca la sessió",
+    "signedOut": {
+      "subtitle": "Accedeix a les bústies, etiquetes i redacta missatges nous.",
+      "title": "Inicia la sessió per gestionar el correu"
+    },
+    "snoozed": "Posposats",
+    "starred": "Destacats",
+    "subscriptions": "Subscripcions",
+    "switchAccount": "Canvia de compte, sessió iniciada com a {{name}}",
+    "switchingAccount": "Canviant de compte…"
+  },
+  "editor": {
+    "bold": "Negreta",
+    "bulletList": "Llista de pics",
+    "clearFormatting": "Esborra el format",
+    "formatting": "Format del text",
+    "insertLink": "Insereix un enllaç",
+    "italic": "Cursiva",
+    "numberedList": "Llista numerada",
+    "strikethrough": "Ratllat",
+    "underline": "Subratllat",
+    "url": "URL"
+  },
+  "empty": {
+    "contactsDescription": "Afegeix els destinataris habituals amb el formulari de sota.",
+    "contactsNoMatchDescription": "Prova un altre nom o adreça de correu.",
+    "contactsTitle": "Encara no hi ha contactes",
+    "errorDescription": "No s’ha pogut mostrar aquesta part d’Inbosh. Torna-ho a provar o obre una altra carpeta.",
+    "errorTitle": "Alguna cosa ha anat malament",
+    "filtersDescription": "Crea una regla a continuació per organitzar automàticament el correu entrant.",
+    "filtersTitle": "Encara no hi ha filtres",
+    "labelsDescription": "Crea etiquetes a Configuració per organitzar els correus.",
+    "labelsTitle": "Encara no hi ha etiquetes",
+    "noResultsDescription": "Prova altres paraules o ajusta els filtres per trobar el que cerques.",
+    "nothingHere": "No hi ha res aquí",
+    "searchDescription": "Troba correus per remitent, assumpte, data o paraules que recordis.",
+    "searchErrorDescription": "No s’han pogut carregar els resultats. Comprova la connexió i torna-ho a provar.",
+    "selectConversation": "Selecciona una conversa",
+    "selectConversationDescription": "Tria una conversa de la llista per llegir-ne els missatges i respondre.",
+    "templatesDescription": "Desa els missatges que escrius sovint com a plantilles per reutilitzar-los en redactar.",
+    "templatesTitle": "Encara no hi ha plantilles",
+    "unreadableDescription": "Torna a carregar aquest correu o obre l’original per veure’n el contingut."
+  },
+  "followUpReminder": {
+    "deadline": {
+      "dueInDays": "Venç d'aquí a {{days}} dies",
+      "dueToday": "Venç avui",
+      "dueTomorrow": "Venç demà",
+      "overdueDays": "Vençut fa {{days}} dies",
+      "overdueOneDay": "Vençut fa 1 dia"
+    },
+    "description": "Vas dir «{{text}}» a {{recipient}}",
+    "done": "Fet",
+    "fallbackName": "algú",
+    "pastDue": "Compromís vençut",
+    "upcoming": "Compromís proper",
+    "view": "Mostra"
+  },
+  "home": {
+    "brief": {
+      "empty": "Encara no hi ha correus per resumir.",
+      "failed": "No s'ha pogut escriure el resum d'avui.",
+      "nothingNew": "Res de nou avui.",
+      "sections": {
+        "earlier": "Encara sense llegir",
+        "needsYou": "Et necessiten",
+        "today": "Avui"
+      },
+      "sessionUnavailable": "El compte no està preparat. Les accions del resum no estan disponibles.",
+      "tapRetry": "Toca per tornar-ho a provar.",
+      "unavailable": "No s'ha pogut generar el resum ara mateix.",
+      "writing": "Escrivint el teu resum…"
+    },
+    "days": {
+      "fri": "DV",
+      "mon": "DL",
+      "sat": "DS",
+      "sun": "DG",
+      "thu": "DJ",
+      "tue": "DT",
+      "wed": "DC"
+    },
+    "feedEmpty": {
+      "subtitle": "No hi ha res nou a la safata.",
+      "title": "Tot al dia"
+    },
+    "followUp": "Pendent de seguiment",
+    "followUpA11y_one": "Pendent de seguiment, {{count}} correu",
+    "followUpA11y_other": "Pendent de seguiment, {{count}} correus",
+    "greeting": {
+      "afternoon": "Bona tarda",
+      "evening": "Bona nit",
+      "morning": "Bon dia",
+      "withName": "{{greeting}}, {{name}}"
+    },
+    "inboxSection": "Safata",
+    "jumpToToday": "Ves a avui",
+    "needsResponse": "Necessita resposta",
+    "needsResponseA11y_one": "Necessita resposta, {{count}} correu",
+    "needsResponseA11y_other": "Necessita resposta, {{count}} correus",
+    "nextWeek": "Setmana següent",
+    "openMenu": "Obre el menú",
+    "previousWeek": "Setmana anterior",
+    "regenerateBrief": "Torna a generar el resum",
+    "signedOut": {
+      "subtitle": "Inicia la sessió per veure el resum diari, els correus que necessiten resposta i els seguiments pendents."
+    },
+    "stats": {
+      "attachments": "{{count}}",
+      "starred": "{{count}} destacats",
+      "unread": "{{count}} sense llegir"
+    },
+    "triage": {
+      "followUpDescription": "Correu que vas enviar i que encara no té resposta.",
+      "needsResponseDescription": "Correu sense llegir que et demana alguna cosa.",
+      "reasons": {
+        "awaitingReply": "Encara sense resposta",
+        "question": "Fa una pregunta",
+        "request": "Et demana que facis alguna cosa",
+        "waiting": "Espera la teva resposta"
+      }
+    }
+  },
+  "importance": {
+    "action": "Requereix acció",
+    "fyi": "Per a la teva informació",
+    "important": "Important",
+    "urgent": "Urgent"
+  },
+  "inbox": {
+    "aliaClientContext": "User is in the Inbox app viewing their email. Use oxy_inbox tools to access their emails.",
+    "aliaSuggestions": {
+      "todaysSummary": {
+        "prompt": "Resumeix els correus d'avui"
+      },
+      "unread": {
+        "prompt": "Quins correus necessiten la meva atenció?"
+      },
+      "withAttachments": {
+        "prompt": "Cerca correus amb adjunts"
+      }
+    },
+    "askAlia": "Pregunta a l'Alia",
+    "askAliaHint": "Obre l'assistent d'IA Alia per fer preguntes sobre la safata",
+    "bundled": "Agrupats",
+    "composeFab": "Redacta un correu nou",
+    "composeFabLabel": "Redacta",
+    "deleteForeverDialog": {
+      "description": "Elimina definitivament els missatges seleccionats. No es pot desfer."
+    },
+    "emptyAllCaught": "Estàs al dia.",
+    "emptyByView": {
+      "archive": "Els missatges arxivats es queden aquí fins que els moguis o suprimeixis.",
+      "drafts": "Comença un missatge i desa’l com a esborrany per acabar-lo més tard.",
+      "folder": "Mou missatges a aquesta carpeta per organitzar el correu.",
+      "inbox": "Els missatges nous apareixeran aquí quan arribin.",
+      "label": "Aplica aquesta etiqueta als missatges que vulguis reunir aquí.",
+      "noInbox": "Safata d’entrada no disponible",
+      "noInboxBody": "Actualitza per comprovar si la safata d’entrada està a punt.",
+      "sent": "Aquí trobaràs els missatges que enviïs.",
+      "snoozed": "Els missatges ajornats es queden aquí fins a l’hora del recordatori.",
+      "spam": "Aquí apareixeran els missatges marcats com a correu brossa.",
+      "starred": "Destaca un missatge per trobar-lo ràpidament aquí.",
+      "subscriptionsFailed": "No s’han pogut carregar les subscripcions",
+      "title": "{{mailbox}} és buida",
+      "trash": "Aquí apareixeran els missatges suprimits."
+    },
+    "emptyDialog": {
+      "confirm": "Elimina per sempre",
+      "description": "Elimina definitivament tots els missatges d'aquesta carpeta. No es pot desfer."
+    },
+    "emptySignIn": "Inicia la sessió per accedir al correu.",
+    "emptySpam": "Buida el correu brossa",
+    "emptyTitle": "No hi ha res aquí",
+    "emptyTrash": "Buida la paperera",
+    "flat": "Llista",
+    "loadErrorTitle": "No s'ha pogut carregar el correu",
+    "pagination": "{{from}}–{{to}} de {{total}}",
+    "refresh": "Actualitza",
+    "remind": "Recorda",
+    "resizePanes": "Canvia la mida dels plafons",
+    "searchInMailbox": "Cerca a {{mailbox}}",
+    "sections": {
+      "earlier": "Anteriors",
+      "pinned": "Fixats",
+      "reminders": "Recordatoris",
+      "thisMonth": "Aquest mes",
+      "thisWeek": "Aquesta setmana",
+      "today": "Avui",
+      "yesterday": "Ahir"
+    },
+    "starredTitle": "Destacats",
+    "summary": "{{total}} missatges, {{unread}} sense llegir",
+    "title": "Safata",
+    "toast": {
+      "archiveUnavailable": "La carpeta Arxiu no està disponible.",
+      "newEmail": "Nou correu de {{sender}}",
+      "newVersionAvailable": "Hi ha una versió nova — recarrega per actualitzar.",
+      "trashUnavailable": "La carpeta Paperera no està disponible."
+    },
+    "unreadable": {
+      "open": "Obre",
+      "openRaw": "Obre l'original",
+      "retry": "Torna-ho a provar",
+      "section": "No s'han pogut mostrar",
+      "title": "No s'ha pogut mostrar aquest missatge"
+    }
+  },
+  "inlineReply": {
+    "addRecipients": "Afegeix destinataris",
+    "bcc": "Cco:",
+    "cc": "Cc:",
+    "ccBccToggle": "Cc/Cco",
+    "forwardHeader": "\n\n---------- Missatge reenviat ----------\nDe: {{from}}\nData: {{date}}\nAssumpte: {{subject}}\nPer a: {{to}}\n\n",
+    "forwardTo": "Reenvia a:",
+    "placeholder": "Escriu la teva resposta…",
+    "quotedPrefix": "El {{date}}, {{author}} va escriure:",
+    "replyAllTo": "Respon a tots a:",
+    "replyTo": "Respon a:",
+    "send": "Envia"
+  },
+  "label": {
+    "notFound": "No s'ha trobat l'etiqueta"
+  },
+  "landing": {
+    "ai": "Inbosh pot escriure un resum diari, resumir un fil llarg, suggerir respostes, ajudar-te a redactar un missatge i cercar a partir d'una pregunta en llenguatge natural. També pots preguntar a Alia sobre la safata d'entrada. Aquestes funcions envien contingut del correu a Oxy per generar la resposta.",
+    "aiTitle": "Ajuda d'IA amb la safata d'entrada",
+    "intro": "Inbosh d'Oxy és un client de correu per al web i Android. Inicia la sessió amb el teu compte d'Oxy per llegir, escriure i organitzar el correu, i intercanviar missatges amb qualsevol adreça de correu.",
+    "organize": "Ordena el correu amb carpetes i etiquetes, desa les cerques que repeteixes, posposa missatges, crea recordatoris, reutilitza plantilles, programa un missatge per enviar-lo més tard i revisa les subscripcions a llistes de correu en un sol lloc.",
+    "organizeTitle": "Mantén el correu endreçat"
+  },
+  "message": {
+    "actions": {
+      "archive": "Arxiva",
+      "delete": "Elimina",
+      "downloadEml": "Baixa .eml",
+      "editDraft": "Edita l'esborrany",
+      "forward": "Reenvia",
+      "label": "Etiqueta",
+      "markRead": "Marca com a llegit",
+      "markUnread": "Marca com a no llegit",
+      "messageActions": "Accions del missatge",
+      "more": "Més accions",
+      "moreInline": "Més",
+      "moveToInbox": "Mou a Rebuts",
+      "notSpam": "No és brossa",
+      "pin": "Fixa el missatge",
+      "print": "Imprimeix",
+      "reply": "Respon",
+      "replyAll": "Respon a tots",
+      "reportSpam": "Marca com a brossa",
+      "restore": "Restaura",
+      "snooze": "Posposa",
+      "star": "Destaca el missatge",
+      "unpin": "Desfixa el missatge",
+      "unstar": "Treu el destacat"
+    },
+    "detail": {
+      "ccRecipients": ", cc: {{recipients}}",
+      "emailContent": "Contingut del correu",
+      "emptyMessage": "(missatge buit)",
+      "messagesInConversation_one": "{{count}} missatge en aquesta conversa",
+      "messagesInConversation_other": "{{count}} missatges en aquesta conversa",
+      "noSubject": "(sense assumpte)",
+      "openAudio": "Obre l'àudio",
+      "openVideo": "Obre el vídeo",
+      "toRecipients": "a {{recipients}}"
+    },
+    "draftLabel": "Esborrany",
+    "draftTo": "Esborrany per a {{recipients}}",
+    "labelPicker": {
+      "empty": "Encara no hi ha etiquetes",
+      "title": "Etiquetes"
+    },
+    "print": {
+      "cc": "Cc:",
+      "date": "Data:",
+      "from": "De:",
+      "to": "Per a:"
+    },
+    "toast": {
+      "attachmentFailed": "No s'ha pogut baixar l'adjunt.",
+      "attachmentSessionUnavailable": "El compte encara no està preparat per obrir fitxers adjunts. Torna-ho a provar aviat.",
+      "downloadFailed": "No s'ha pogut baixar el correu.",
+      "fileSystemUnavailable": "El sistema d'arxius no està disponible en aquest dispositiu.",
+      "printFailed": "No s'ha pogut imprimir el correu.",
+      "saveEmailDialog": "Desa el correu",
+      "sharingUnavailable": "Compartir no està disponible en aquest dispositiu.",
+      "spamUnavailable": "No hi ha cap carpeta de correu brossa on moure-ho."
+    },
+    "unreadState": "No llegit"
+  },
+  "notFound": {
+    "back": "Torna a la safata",
+    "title": "No s'ha trobat aquesta conversa. Pot ser que s'hagi mogut, arxivat o eliminat."
+  },
+  "notifications": {
+    "push": {
+      "channel": {
+        "description": "Notificacions de correu nou",
+        "name": "Correu"
+      }
+    }
+  },
+  "reminder": {
+    "create": {
+      "placeholder": "De què vols que et recordi?",
+      "presets": {
+        "laterToday": "Més tard avui",
+        "nextWeek": "La setmana vinent",
+        "thisWeekend": "Aquest cap de setmana",
+        "tomorrowMorning": "Demà al matí"
+      },
+      "submit": "Crea el recordatori",
+      "title": "Crea un recordatori",
+      "whenLabel": "Quan?"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "overdue": "Vençut · {{date}}, {{time}}",
+      "today": "Avui, {{time}}",
+      "tomorrow": "Demà, {{time}}"
+    }
+  },
+  "schedule": {
+    "options": {
+      "laterToday": "Més tard avui",
+      "mondayMorning": "Dilluns al matí",
+      "tomorrowAfternoon": "Demà a la tarda",
+      "tomorrowMorning": "Demà al matí"
+    },
+    "title": "Programa l'enviament"
+  },
+  "search": {
+    "clear": "Neteja la cerca",
+    "empty": {
+      "idle": "Cerca als teus correus",
+      "noResults": "No s'han trobat resultats"
+    },
+    "filters": {
+      "from": "De",
+      "fromValue": "De: {{value}}",
+      "hasAttachment": "Amb adjunt"
+    },
+    "goBack": "Enrere",
+    "nl": {
+      "afterValue": "després de {{value}}",
+      "aiUnavailable": "El refinament amb IA no està disponible. Es mostren resultats de text.",
+      "allEmails": "tots els correus",
+      "beforeValue": "abans de {{value}}",
+      "fromValue": "de {{value}}",
+      "inMailbox": "a {{value}}",
+      "labelValue": "etiqueta {{value}}",
+      "read": "llegits",
+      "searching": "Cercant: {{filters}}",
+      "searchingFor": "Cercant \"{{value}}\"",
+      "starred": "destacats",
+      "subjectContains": "l'assumpte conté \"{{value}}\"",
+      "toValue": "per a {{value}}",
+      "understanding": "Entenent la cerca…",
+      "unread": "sense llegir",
+      "usingOperators": "Amb operadors de cerca",
+      "withAttachments": "amb adjunts"
+    },
+    "openMenu": "Obre el menú",
+    "placeholder": "Cerca al correu",
+    "results_one": "{{count}} resultat",
+    "results_other": "{{count}} resultats",
+    "saved": {
+      "deleteFailed": "No s'ha pogut eliminar la cerca desada.",
+      "loadFailed": "No s’han pogut carregar les cerques desades.",
+      "offlineCached": "S’espera connexió. Les cerques desades podrien no estar actualitzades.",
+      "offlineEmpty": "S’espera connexió per carregar les cerques desades.",
+      "refreshFailed": "No s’han pogut actualitzar les cerques desades. Es mostra l’última llista disponible.",
+      "retryPaused": "S’espera per tornar a carregar les cerques desades.",
+      "saveFailed": "No s'ha pogut desar la cerca."
+    },
+    "ui": {
+      "anyMailbox": "Totes les carpetes",
+      "anyReadState": "Llegits i no llegits",
+      "clearFilters": "Neteja els filtres",
+      "dateRange": "Interval de dates",
+      "deleteSaved": "Elimina la cerca desada {{name}}",
+      "filterDraftUnavailable": "El context del compte o de la sessió ha canviat. Tanca aquest esborrany de filtres per començar de nou.",
+      "filtersDescription": "Acota la cerca per persones, dates o detalls del missatge.",
+      "filtersTitle": "Filtres de cerca",
+      "invalidDate": "Aquesta data no és vàlida. Corregeix-la o elimina el filtre de data per cercar.",
+      "mailbox": "Carpeta",
+      "mailboxUnavailable": "La carpeta no apareix a la llista disponible. Comprova’n el nom o elimina el filtre de carpeta per cercar.",
+      "mailboxesFailed": "No s’han pogut carregar les carpetes. Comprova la connexió o elimina el filtre de carpeta.",
+      "mailboxesLoading": "S’estan carregant les carpetes…",
+      "mailboxesNotReady": "Les carpetes encara no estan preparades. Espera o elimina el filtre de carpeta.",
+      "mailboxesOffline": "S’està esperant connexió per carregar les carpetes.",
+      "read": "Llegits",
+      "readState": "Estat de lectura",
+      "recentSearches": "Cerques recents",
+      "runSaved": "Executa la cerca desada {{name}}",
+      "saveSearch": "Desa la cerca",
+      "saveSearchDescription": "Posa-hi un nom per repetir la cerca amb els mateixos filtres.",
+      "savedDraftUnavailable": "El compte o la sessió han canviat. Tanca aquest esborrany de cerca desada per tornar a començar.",
+      "savedSearches": "Cerques desades",
+      "searchName": "Nom de la cerca",
+      "unread": "No llegits"
+    }
+  },
+  "selection": {
+    "allInFolderSelected": "S'han seleccionat els {{count}} missatges d'aquesta carpeta.",
+    "archive": "Arxiva",
+    "clearFolder": "Treu la selecció",
+    "count": "Seleccionats: {{count}}",
+    "delete": "Elimina",
+    "deleteForever": "Elimina per sempre",
+    "loadedSelected": "S'han seleccionat els missatges d'aquesta pàgina.",
+    "markRead": "Marca com a llegit",
+    "select": "Selecciona el missatge",
+    "selectFolder": "Selecciona els {{count}} d'aquesta carpeta",
+    "star": "Destaca"
+  },
+  "sentiment": {
+    "formal": "Formal",
+    "frustrated": "Requereix atenció",
+    "positive": "Positiu",
+    "request": "Acció sol·licitada",
+    "urgent": "Urgent"
+  },
+  "settings": {
+    "head": "Configuració · Inbosh · Oxy",
+    "title": "Configuració"
+  },
+  "shortcuts": {
+    "actions": {
+      "archive": "Arxiva",
+      "compose": "Redacta",
+      "delete": "Elimina",
+      "forward": "Reenvia",
+      "help": "Aquesta ajuda",
+      "markUnread": "Marca com a no llegit",
+      "nextMessage": "Missatge següent",
+      "previousMessage": "Missatge anterior",
+      "reply": "Respon",
+      "replyAll": "Respon a tots",
+      "search": "Cerca",
+      "starUnstar": "Destaca / treu el destacat"
+    },
+    "close": "Tanca",
+    "title": "Dreceres de teclat"
+  },
+  "smartReply": {
+    "empty": "No hi ha respostes ràpides disponibles.",
+    "failed": "No s’han pogut generar respostes ràpides.",
+    "generate": "Genera respostes ràpides amb IA",
+    "generating": "Generant respostes ràpides",
+    "notice": "Oxy comprova si hi ha contingut sensible abans d'enviar un context limitat del correu a Kaana.",
+    "offline": "Sembla que no tens connexió. Connecta’t per tornar-ho a provar.",
+    "quickReplies": "Respostes ràpides",
+    "unavailable": "Les respostes ràpides estaran disponibles quan el compte estigui preparat.",
+    "waiting": "S’espera per continuar."
+  },
+  "snooze": {
+    "options": {
+      "laterToday": "Més tard avui",
+      "nextWeek": "La setmana vinent",
+      "thisWeekend": "Aquest cap de setmana",
+      "tomorrow": "Demà"
+    },
+    "time": {
+      "onDate": "{{date}}, {{time}}",
+      "today": "Avui, {{time}}",
+      "tomorrow": "Demà, {{time}}"
+    },
+    "title": "Posposa fins a…"
+  },
+  "stale": {
+    "dismiss": "Descarta el recordatori de resposta",
+    "noReply_one": "Encara no has respost aquest correu",
+    "noReply_other": "Fa {{count}} dies que no respons",
+    "question_one": "Aquest correu té una pregunta que no has respost",
+    "question_other": "Aquest correu té una pregunta de fa {{count}} dies",
+    "suggestion": "Considera enviar una resposta ràpida"
+  },
+  "staleThread": {
+    "consider": "Considera enviar una resposta ràpida",
+    "reply": "Respon"
+  },
+  "subscriptions": {
+    "block": "Bloqueja",
+    "blocked": "Bloquejat",
+    "cadence": {
+      "daily": "diari",
+      "monthly": "mensual",
+      "occasionally": "ocasional",
+      "weekly": "setmanal"
+    },
+    "delayNotice": "Quan et dones de baixa, poden passar uns dies fins que deixis de rebre missatges.",
+    "empty": {
+      "subtitle": "Aquí apareixeran els remitents que t'escriuen amb freqüència.",
+      "title": "No s'han trobat subscripcions"
+    },
+    "frequency": {
+      "count_one": "{{count}} correu recent",
+      "count_other": "{{count}} correus recents",
+      "tenToTwenty": "10-20 correus recents",
+      "twentyPlus": "Més de 20 correus recents"
+    },
+    "messageCount_one": "{{count}} correu",
+    "messageCount_other": "{{count}} correus",
+    "readPercent": "{{percent}}% llegit",
+    "subtitle": "Quan et dones de baixa, pot trigar uns dies a deixar de rebre missatges",
+    "title": "Subscripcions",
+    "toast": {
+      "blocked": "Remitent bloquejat.",
+      "requestSent": "S'ha enviat la sol·licitud de baixa.",
+      "sessionUnavailable": "El teu compte encara no està preparat per actualitzar les subscripcions. Torna-ho a provar d’aquí a uns moments.",
+      "unconfirmed": "No s’ha pogut confirmar el canvi. Comprova la subscripció abans de tornar-ho a provar.",
+      "unsubscribed": "T'has donat de baixa."
+    },
+    "unsubscribe": "Dona't de baixa",
+    "unsubscribed": "Donat de baixa"
+  },
+  "tabs": {
+    "inbox": "Safata",
+    "search": "Cerca",
+    "settings": "Configuració"
+  },
+  "template": {
+    "insert": "Insereix una plantilla"
+  },
+  "templates": {
+    "insert": "Insereix una plantilla"
+  },
+  "threadSummary": {
+    "accountUnavailable": "Els resums estaran disponibles quan el compte estigui preparat.",
+    "actionItems": "Accions pendents",
+    "due": "Per a: {{date}}",
+    "keyPoints": "Punts clau",
+    "messages_one": "{{count}} missatge",
+    "messages_other": "{{count}} missatges",
+    "summarize": "Resumeix",
+    "title": "Resum de la conversa",
+    "unavailable": "No s'ha pogut resumir aquesta conversa ara mateix."
+  },
+  "time": {
+    "dayAt": "{{day}}, {{time}}",
+    "overdueAt": "Vençut · {{day}}, {{time}}",
+    "today": "Avui",
+    "todayAt": "Avui, {{time}}",
+    "tomorrowAt": "Demà, {{time}}"
+  },
+  "ui": {
+    "drawer": {
+      "createFolder": "Crea una carpeta",
+      "createFolderButton": "Crea la carpeta",
+      "creatingFolder": "Creant…",
+      "deleteFolderDescription": "S'eliminarà «{{name}}». Els missatges que conté es mouran a Arxiu.",
+      "deleteFolderTitle": "Vols eliminar la carpeta?",
+      "folderHint": "Toca + per crear una carpeta. Mantén premuda una carpeta per eliminar-la.",
+      "folderName": "Nom de la carpeta",
+      "folders": "Carpetes",
+      "labels": "Etiquetes",
+      "newFolder": "Carpeta nova",
+      "notSignedIn": "Sessió no iniciada",
+      "signedOutSubtitle": "Accedeix a les bústies, etiquetes i redacta missatges nous.",
+      "signedOutTitle": "Inicia la sessió per gestionar el correu",
+      "unread": "{{name}}, {{count}} sense llegir"
+    },
+    "error": {
+      "description": "No s'ha pogut mostrar aquesta part d'Inbosh. El teu correu és segur.",
+      "title": "Alguna cosa ha fallat"
+    },
+    "event": {
+      "openFailed": "No s'ha pogut obrir el fitxer del calendari.",
+      "sharingUnavailable": "Compartir no està disponible. Prova amb «Google Calendar»."
+    },
+    "layoutDirection": {
+      "restartRequired": "Reinicia Inbosh per canviar la direcció del disseny a la d'aquest idioma."
+    },
+    "me": "Me",
+    "message": {
+      "conversationMessages_one": "{{count}} missatge en aquesta conversa",
+      "conversationMessages_other": "{{count}} missatges en aquesta conversa",
+      "loadError": "No s'ha pogut carregar aquest missatge",
+      "loadErrorDescription": "Comprova la connexió i torna-ho a provar.",
+      "notFound": "No s'ha trobat el missatge",
+      "notFoundDescription": "Pot ser que aquest missatge s'hagi eliminat o mogut.",
+      "summaryDescription": "Oxy envia un context limitat de la conversa a Kaana per resumir-la.",
+      "summaryTitle": "Genera un resum de la conversa amb IA"
+    },
+    "mutations": {
+      "allRead": "Tots els missatges marcats com a llegits.",
+      "archiveFailed": "No s'ha pogut arxivar la conversa.",
+      "archived": "Conversa arxivada.",
+      "bulkFailed": "No s'han pogut actualitzar els missatges.",
+      "bulkUpdated": "Missatges actualitzats.",
+      "bundleReorderFailed": "No s'ha pogut reordenar el grup.",
+      "bundleReorderPartial": "És possible que l’ordre dels grups només s’hagi actualitzat en part. Revisa la llista.",
+      "bundleSessionUnavailable": "El teu compte encara no està preparat per modificar els grups. Torna-ho a provar en un moment.",
+      "bundleUpdateFailed": "No s'ha pogut actualitzar el grup.",
+      "contactCreateFailed": "No s'ha pogut crear el contacte",
+      "contactDeleteFailed": "No s'ha pogut eliminar el contacte",
+      "contactUpdateFailed": "No s'ha pogut actualitzar el contacte",
+      "deleteFailed": "No s'ha pogut suprimir la conversa.",
+      "deletedForever": "Conversa suprimida definitivament.",
+      "emptied": "Carpeta buidada.",
+      "emptyFailed": "No s'ha pogut buidar la carpeta.",
+      "filterCreateFailed": "No s'ha pogut crear el filtre",
+      "filterDeleteFailed": "No s'ha pogut eliminar el filtre",
+      "filterUpdateFailed": "No s'ha pogut actualitzar el filtre",
+      "folderMoved": "Missatges moguts.",
+      "labelCreateFailed": "No s'ha pogut crear l'etiqueta.",
+      "labelDeleteFailed": "No s'ha pogut eliminar l'etiqueta.",
+      "labelNameTaken": "Ja existeix una etiqueta anomenada «{{name}}».",
+      "labelUpdateFailed": "No s'ha pogut actualitzar l'etiqueta.",
+      "labelsFailed": "No s'han pogut actualitzar les etiquetes.",
+      "mailboxCreateFailed": "No s'ha pogut crear la carpeta.",
+      "mailboxCreated": "Carpeta creada.",
+      "mailboxDeleteFailed": "No s'ha pogut eliminar la carpeta.",
+      "mailboxDeleted": "Carpeta eliminada.",
+      "mailboxSelectionExpired": "La sessió ha canviat. Torna a seleccionar la carpeta.",
+      "mailboxSessionUnavailable": "El teu compte encara no està preparat per modificar carpetes. Torna-ho a provar d’aquí a un moment.",
+      "messageSessionUnavailable": "El teu compte encara no està preparat per actualitzar aquest missatge. Torna-ho a provar d’aquí a uns moments.",
+      "moveFailed": "No s'han pogut moure els missatges.",
+      "moved": "Conversa moguda.",
+      "movedToInbox": "Conversa moguda a Rebuts.",
+      "movedToSpam": "Conversa marcada com a correu brossa.",
+      "partialMessagesFailed": "És possible que alguns missatges hagin canviat. Actualitza i comprova’ls abans de tornar-ho a provar.",
+      "pinFailed": "No s'ha pogut fixar.",
+      "readFailed": "No s'ha pogut actualitzar l'estat de lectura.",
+      "reminderCreateFailed": "No s'ha pogut crear el recordatori",
+      "reminderDeleteFailed": "No s'ha pogut eliminar el recordatori",
+      "reminderEditorUnavailable": "La sessió ha canviat o no està preparada. Copia el text abans de tancar i tornar a obrir el recordatori.",
+      "reminderPendingNotice": "Desant… Tancar aquest editor no cancel·larà la sol·licitud.",
+      "reminderSaveUnconfirmed": "No s’ha pogut confirmar que s’hagi desat el recordatori. Comprova-ho abans de tornar-ho a provar.",
+      "reminderSessionUnavailable": "El teu compte encara no està preparat per eliminar recordatoris. Torna-ho a provar d’aquí a un moment.",
+      "reminderUpdateFailed": "No s'ha pogut actualitzar el recordatori",
+      "reminderUpdateUnavailable": "El teu compte encara no està preparat per modificar recordatoris. Torna-ho a provar d’aquí a un moment.",
+      "sendCancelled": "Missatge cancel·lat.",
+      "sending": "S'està enviant el missatge…",
+      "snoozeFailed": "No s'ha pogut posposar el missatge.",
+      "snoozed": "Missatge posposat.",
+      "starFailed": "No s'ha pogut actualitzar l'estrella.",
+      "starSessionUnavailable": "El teu compte encara no està preparat per actualitzar l’estrella. Torna-ho a provar d’aquí a uns moments.",
+      "templateCreateFailed": "No s'ha pogut crear la plantilla",
+      "templateDeleteFailed": "No s'ha pogut eliminar la plantilla",
+      "templateUpdateFailed": "No s'ha pogut actualitzar la plantilla",
+      "trashed": "Conversa moguda a la paperera.",
+      "undoFailed": "No s'ha pogut desfer. Actualitza per veure on és el teu correu.",
+      "unsnoozeFailed": "No s'ha pogut treure l'ajornament.",
+      "unsnoozed": "S'ha tret l'ajornament.",
+      "unsubscribeFailed": "No s'ha pogut cancel·lar la subscripció"
+    },
+    "settings": {
+      "about": {
+        "help": "Centre d'ajuda",
+        "legal": "Avís legal i ajuda",
+        "linkFailed": "No s'ha pogut obrir l'enllaç.",
+        "linkUnavailable": "No s'ha pogut obrir l'enllaç en aquest entorn.",
+        "madeBy": "Fet amb ❤️ al 🌎 per Oxy™.",
+        "privacy": "Política de privadesa",
+        "status": "Estat del sistema",
+        "terms": "Condicions del servei",
+        "version": "Versió {{version}} · {{platform}}"
+      },
+      "account": {
+        "actions": "Accions del compte",
+        "autoReply": "Resposta automàtica",
+        "autoReplyEnable": "Activa la resposta automàtica",
+        "discardDraft": "Descarta els canvis",
+        "draftSessionChanged": "La sessió ha canviat o no està preparada. Copia la configuració abans de descartar els canvis.",
+        "forwarding": "Reenviament",
+        "forwardingPlaceholder": "Adreça on reenviar el correu entrant",
+        "keepCopy": "Conserva'n una còpia a Inbosh",
+        "keepCopyDescription": "Recomanat per conservar un registre del correu reenviat.",
+        "loadingSettings": "S’està carregant la configuració. Els canvis es mantenen en aquesta pantalla.",
+        "messagePlaceholder": "Missatge — explica quan tornaràs.",
+        "saveChanges": "Desa els canvis",
+        "saveFailed": "No s'han pogut desar els ajustos.",
+        "sessionUnavailable": "El teu compte encara no està preparat per desar la configuració. Torna-ho a provar en un moment.",
+        "settingsUnavailable": "La configuració no està disponible. Torna a connectar-te o copia els canvis abans de tornar a obrir aquesta pantalla.",
+        "signOut": "Tanca la sessió",
+        "signOutDescription": "Pots tornar a iniciar la sessió quan vulguis.",
+        "signOutDevice": "Només es tancarà la sessió en aquest dispositiu.",
+        "signOutFailed": "No s'ha pogut tancar la sessió.",
+        "signOutTitle": "Vols tancar la sessió?",
+        "signature": "Signatura",
+        "signaturePlaceholder": "S'afegeix a tots els missatges que envies",
+        "signedOut": "Sessió tancada.",
+        "subjectPlaceholder": "Assumpte",
+        "title": "Compte",
+        "updated": "Configuració actualitzada.",
+        "vacation": "Resposta automàtica de vacances",
+        "vacationOff": "Desactivat — el correu entrant arriba amb normalitat.",
+        "vacationOn": "Les respostes s'envien automàticament."
+      },
+      "advanced": {
+        "addFilter": "Afegeix un filtre",
+        "addTemplate": "Afegeix una plantilla",
+        "bundleHint": "Els grups apleguen automàticament el correu relacionat. Activa'ls i canvia'n l'ordre per decidir com s'apilen a la safata.",
+        "bundles": "Grups",
+        "condition": "Condició",
+        "conditions": "{{conditions}} condició(ns) · {{actions}} acció(ns)",
+        "contains": "conté",
+        "creating": "Creant…",
+        "deleteFilter": "Elimina {{name}}",
+        "deleteFilterDescription": "«{{name}}» deixarà d'aplicar-se als missatges nous.",
+        "deleteFilterTitle": "Vols eliminar el filtre?",
+        "deleteTemplate": "Elimina {{name}}",
+        "deleteTemplateDescription": "«{{name}}» s'eliminarà de les teves plantilles desades.",
+        "deleteTemplateTitle": "Vols eliminar la plantilla?",
+        "editTemplate": "Edita {{name}}",
+        "editingTemplate": "Editant la plantilla",
+        "endsWith": "acaba en",
+        "equals": "és igual a",
+        "filterCreated": "Filtre creat.",
+        "filterDeleted": "Filtre eliminat.",
+        "filterName": "Nom del filtre",
+        "filters": "Filtres i regles",
+        "import": "Importa",
+        "importButton": "Tria fitxers .eml",
+        "importDescription": "Importa correus des de fitxers .eml. Els missatges importats arriben a la Safata d'entrada i els pots moure o etiquetar com qualsevol altre correu.",
+        "importFailed": "No s'ha pogut importar.",
+        "imported_one": "Importat: {{imported}} de {{count}} correu.",
+        "imported_other": "Importats: {{imported}} de {{count}} correus.",
+        "importing": "Important…",
+        "largerThan": "més gran que (bytes)",
+        "moveDown": "Baixa {{name}}",
+        "moveUp": "Puja {{name}}",
+        "noFilters": "Encara no hi ha filtres. Els filtres apliquen automàticament accions com arxivar, destacar o marcar com a llegit als missatges entrants.",
+        "notContains": "no conté",
+        "saveChanges": "Desa els canvis",
+        "sizeBytes": "Mida en bytes",
+        "sizePlaceholder": "p. ex. 5 MB",
+        "smallerThan": "més petit que (bytes)",
+        "startsWith": "comença per",
+        "subjectOptional": "Assumpte (opcional)",
+        "templateBody": "Cos de la plantilla",
+        "templateCreated": "Plantilla creada.",
+        "templateDeleted": "Plantilla eliminada.",
+        "templateName": "Nom de la plantilla",
+        "templateUpdated": "Plantilla actualitzada.",
+        "templates": "Plantilles",
+        "thenAction": "aleshores",
+        "value": "Valor",
+        "whenMessage": "Camp del missatge"
+      },
+      "ai": {
+        "dailyBrief": "Resum diari",
+        "priority": "Indicadors de prioritat",
+        "priorityDescription": "Marca els missatges com a Urgent, Requereix acció o Important amb heurístiques de paraules clau al dispositiu — no és un model d'IA complet.",
+        "priorityTitle": "Destaca el correu que sembli urgent",
+        "recap": "Resum de la safata",
+        "recapDescription": "El que ha arribat avui, qui espera resposta i què pot esperar. En obrir-lo, el remitent, l'assumpte i un fragment breu del correu d'avui a la safata d'entrada s'envien a Oxy i Kaana per redactar-lo; els codis i el correu xifrat en queden fora.",
+        "smartReply": "Resposta intel·ligent",
+        "suggestions": "Suggeriments d'un toc",
+        "suggestionsDescription": "Tres respostes suggerides segons el context a sobre del missatge, generades a través d'Oxy i Kaana.",
+        "summary": "Resum de la conversa",
+        "summaryDescription": "Mostra un botó Resumeix a les converses. Una conversa només s'envia a Oxy i Kaana quan el prems.",
+        "summaryTitle": "Ofereix un resum",
+        "tip": "Els indicadors de prioritat es calculen al dispositiu amb heurístiques de paraules clau. El resum diari, la resposta intel·ligent i els resums de converses fan servir inferència limitada d'Oxy a través de Kaana; Pregunta a l'Alia continua sent un agent a part."
+      },
+      "appearance": {
+        "accentColor": "Color d'accent",
+        "accentColorFailed": "No s'ha pogut desar el color d'accent.",
+        "dark": "Fosc",
+        "light": "Clar",
+        "system": "Sistema",
+        "systemHint": "Sistema segueix la configuració d'aparença del dispositiu.",
+        "theme": "Tema",
+        "useTheme": "Utilitza el tema {{theme}}"
+      },
+      "contacts": {
+        "addContact": "Afegeix un contacte",
+        "adding": "Afegint…",
+        "company": "Empresa (opcional)",
+        "delete": "Elimina {{name}}",
+        "deleteDescription": "«{{name}}» s'eliminarà dels teus contactes.",
+        "deleteTitle": "Vols eliminar el contacte?",
+        "edit": "Edita {{name}}",
+        "editContact": "Edita el contacte",
+        "email": "Correu",
+        "empty": "Encara no tens contactes. Afegeix a continuació els destinataris habituals per redactar més de pressa.",
+        "loadMore": "Carrega més contactes",
+        "name": "Nom",
+        "noMatch": "Cap contacte coincideix amb la cerca.",
+        "notes": "Notes (opcional)",
+        "saveChanges": "Desa els canvis",
+        "saving": "Desant…",
+        "search": "Cerca contactes",
+        "showing": "Se'n mostren {{shown}} de {{total}}",
+        "star": "Destaca aquest contacte",
+        "your": "Els teus contactes"
+      },
+      "inbox": {
+        "comfortable": "Còmoda",
+        "compact": "Compacta",
+        "density": "Densitat de missatges",
+        "densityHint": "Tria com de juntes es mostren les files de missatges a la llista.",
+        "display": "Visualització",
+        "markRead": "Marca com a llegit en obrir",
+        "markReadDescription": "Els missatges es marquen com a llegits tan bon punt els obres.",
+        "previews": "Mostra les previsualitzacions",
+        "previewsDescription": "Un fragment breu del cos del missatge.",
+        "savedSearches": "Cerques desades",
+        "savedSearchesEmpty": "Encara no hi ha cerques desades. Desa'n una des de la pantalla de cerca.",
+        "sending": "Enviament",
+        "shortcuts": "Dreceres de teclat",
+        "shortcutsDescription": "Consulta totes les dreceres disponibles.",
+        "shortcutsOpen": "Veure",
+        "swipeA11y": "Acció en lliscar ({{label}}): {{value}}, toca per canviar-la",
+        "swipeActions": "Accions en lliscar",
+        "swipeHint": "Toca una fila per alternar entre Arxiva · Elimina · Marca com a llegit · Posposa · Cap.",
+        "swipeLeft": "Llisca cap a l'esquerra",
+        "swipeRight": "Llisca cap a la dreta",
+        "threads": "Agrupa per conversa",
+        "threadsDescription": "Mostra cada conversa en una sola fila.",
+        "undoSend": "Desfés l'enviament",
+        "undoSendDescription": "Quant de temps pots anul·lar un missatge després de prémer Envia.",
+        "undoSendSeconds": "{{count}} segons"
+      },
+      "labels": {
+        "add": "Afegeix una etiqueta",
+        "builtIn": "Predefinida",
+        "color": "Color",
+        "colorLabel": "Color de l'etiqueta",
+        "colors": {
+          "blue": "Blau",
+          "brown": "Marró",
+          "cyan": "Cian",
+          "gray": "Gris",
+          "green": "Verd",
+          "orange": "Taronja",
+          "pink": "Rosa",
+          "purple": "Lila",
+          "red": "Vermell",
+          "yellow": "Groc"
+        },
+        "create": "Crea una etiqueta",
+        "creating": "Creant…",
+        "delete": "Elimina {{name}}",
+        "deleteDescription": "«{{name}}» es traurà de tots els missatges que la tinguin.",
+        "deleteTitle": "Vols eliminar l'etiqueta?",
+        "empty": "Encara no hi ha etiquetes. Crea'n la primera a continuació per organitzar els missatges.",
+        "labelName": "Nom de l'etiqueta",
+        "newName": "Nom de la nova etiqueta",
+        "pick": "Tria {{color}}",
+        "rename": "Canvia el nom de {{name}}",
+        "saveName": "Desa el nom de l'etiqueta",
+        "your": "Les teves etiquetes"
+      },
+      "landing": {
+        "mail": "Correu",
+        "manageAccount": "Gestiona el compte de {{name}}",
+        "personal": "Personal",
+        "sections": {
+          "about": "Quant a",
+          "aboutDescription": "Versió, crèdits i informació legal",
+          "account": "Compte",
+          "accountDescription": "Perfil, signatura, recuperació i tancament de sessió",
+          "advanced": "Avançat",
+          "advancedDescription": "Filtres, plantilles i importació",
+          "ai": "Funcions d'IA",
+          "aiDescription": "Resum, resposta intel·ligent i categorització",
+          "appearance": "Aparença",
+          "appearanceDescription": "Tema i color d'accent",
+          "contacts": "Contactes",
+          "contactsDescription": "Persones a qui escrius, per redactar més de pressa",
+          "inbox": "Safata d'entrada",
+          "inboxDescription": "Densitat, lectura i accions en lliscar",
+          "labels": "Etiquetes",
+          "labelsDescription": "Organitza la safata amb etiquetes personalitzades",
+          "notifications": "Notificacions",
+          "notificationsDescription": "Alertes push i per correu",
+          "privacy": "Privadesa",
+          "privacyDescription": "Servidor intermediari d'imatges i bloqueig de rastrejadors",
+          "storage": "Emmagatzematge",
+          "storageDescription": "Ús de la quota i memòria cau d'adjunts"
+        },
+        "signInDescription": "Inicia la sessió per sincronitzar els missatges, les etiquetes i les preferències a tots els dispositius.",
+        "system": "Sistema",
+        "welcome": "Et donem la benvinguda a Inbosh"
+      },
+      "manageOxyAccount": "Gestiona el compte d'Oxy",
+      "notifications": {
+        "alerts": "Alertes",
+        "deviceNotice": "Els permisos de notificacions del sistema es gestionen als ajustos del dispositiu.",
+        "digest": "Resum diari per correu",
+        "digestDescription": "Un resum dels missatges sense llegir, un cop al dia.",
+        "playSound": "Reprodueix un so",
+        "push": "Notificacions push",
+        "pushDescription": "Rep un avís quan arribin missatges nous.",
+        "sound": "So",
+        "soundDescription": "Un so breu amb cada missatge nou.",
+        "webNotice": "Les notificacions push estan disponibles a l'app d'Inbosh per a Android. Mentre tinguis Inbosh obert al navegador, el correu nou apareixerà aquí tan bon punt arribi."
+      },
+      "privacy": {
+        "alwaysOn": "Sempre actiu",
+        "images": "Imatges remotes",
+        "info": "Aquestes proteccions s'apliquen a tots els missatges i sempre estan actives.",
+        "proxy": "Les imatges es carreguen a través d'Oxy",
+        "proxyDescription": "El servidor intermediari d'Oxy obté les imatges i els tipus de lletra del teu correu, de manera que els remitents mai no veuen la teva adreça IP ni la teva ubicació.",
+        "trackers": "Rastrejadors coneguts bloquejats",
+        "trackersDescription": "Les imatges de serveis de rastreig coneguts se substitueixen per una imatge en blanc.",
+        "why": "El que els remitents encara poden veure",
+        "whyDescription": "Les imatges es carreguen automàticament, de manera que un remitent pot saber que s'ha obert un missatge, però no la teva adreça IP ni la teva ubicació."
+      },
+      "storage": {
+        "free": "{{value}} lliures",
+        "local": "Memòria cau local",
+        "localDescription": "Els 100 missatges més recents es desen a la memòria cau d'aquest dispositiu per accedir-hi ràpidament sense connexió. Els adjunts es baixen quan cal i es netegen automàticament — de moment no has de gestionar res manualment.",
+        "nearlyFull": "T'estàs quedant sense espai. Quan la quota estigui plena, els missatges començaran a rebotar.",
+        "plan": "Pla",
+        "planPlus": "Inbox Plus",
+        "usage": "Ús de la bústia",
+        "usedOf": "{{used}} de {{limit}}"
+      }
+    }
+  }
+}

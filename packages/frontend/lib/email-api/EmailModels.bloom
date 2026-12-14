@@ -1,0 +1,132 @@
+// The shapes of Oxy's mail API (`api.oxy.so/email/*`) the app reads, as Codable types: the wire contract of `@oxy.so/contracts`
+// (`src/email/messages.ts`), which the Expo app's `schemas/emailSchemas.ts` derived its zod schemas from. A field the API may leave
+// out or send as `null` is optional here, and a field a type does not name stays on the wire unread, so the API can add fields
+// without breaking the app. Oxy answers `{ data: … }`, and `{ data, pagination }` for a page (EmailApi.bloom unwraps them).
+
+/// A sender or a recipient: a missing display name is `""` on the wire.
+public struct EmailAddress: Codable, Equatable {
+  public let name: String
+  public let address: String
+}
+
+/// A file of a message (`emailAttachmentSchema`). An inline one (`isInline`, its `contentId` named by the body's `cid:`) is part of
+/// the body, not of the attachment rail.
+public struct Attachment: Codable, Equatable {
+  public let fileId: String
+  public let name: String
+  public let contentType: String
+  public let size: Double
+  public let contentId: String?
+  public let isInline: Bool
+}
+
+/// A message's flags (`emailMessageFlagsSchema`).
+public struct MessageFlags: Codable, Equatable {
+  public let seen: Bool
+  public let starred: Bool
+  public let answered: Bool
+  public let forwarded: Bool
+  public let draft: Bool
+  public let pinned: Bool
+}
+
+/// A highlight the server found in a message (`emailMessageHighlightSchema`): an amount, a date, a code.
+public struct Highlight: Codable, Equatable {
+  public let type: String
+  public let value: String
+  public let label: String
+}
+
+/// Where a message the person sent stands (`emailMessageDeliverySchema`); absent on received mail.
+public struct MessageDelivery: Codable, Equatable {
+  /// `sending`, `retrying`, `sent` or `failed`.
+  public let state: String
+  public let attempts: Int
+  public let maxAttempts: Int
+  public let nextAttemptAt: String?
+  public let error: String?
+  /// `relay_unavailable`, `relay_unconfigured`, `relay_auth`, `rejected`, `retries_exhausted`, `bounced` or `cancelled`; none for a
+  /// code this app does not know (`.catch(null)`).
+  public let errorCode: String?
+  public let updatedAt: String
+}
+
+/// A message as every `/email` read returns it (`emailMessageSchema`). Its card (an AI extraction: a trip, a purchase…) is read by the
+/// conversation (`MessageCard`); a card that does not read is no card, never a message that fails.
+public struct Message: Codable, Equatable, Identifiable {
+  public let id: String
+  public let mailboxId: String
+  public let messageId: String
+  public let threadId: String
+  public let from: EmailAddress
+  public let to: [EmailAddress]
+  public let cc: [EmailAddress]
+  public let bcc: [EmailAddress]
+  public let replyTo: EmailAddress?
+  public let subject: String
+  public let attachments: [Attachment]
+  public let flags: MessageFlags
+  public let labels: [String]
+  public let highlights: [Highlight]
+  public let size: Double
+  public let inReplyTo: String?
+  public let references: [String]
+  public let snoozedUntil: String?
+  public let scheduledAt: String?
+  public let date: String
+  public let receivedAt: String
+  public let createdAt: String
+  public let updatedAt: String
+  public let draftRevision: Int
+  public let text: String?
+  public let html: String?
+  public let senderAvatarPath: String?
+  public let threadCount: Int?
+  public let threadParticipants: [String]?
+  public let delivery: MessageDelivery?
+}
+
+/// A list row the API returned that does not read as a `Message` (the Expo app's `UnreadableMessage`): deliberately not a message, so
+/// nothing that acts on one receives it by accident. The list shows it as a degraded row, so a message never silently disappears.
+public struct UnreadableMessage: Equatable {
+  public let id: String?
+  public let from: String?
+  public let subject: String?
+  public let receivedAt: String?
+}
+
+/// A folder (`emailMailboxSchema`): a special one (`specialUse` `\Inbox`, `\Sent`…) or the person's own (none).
+public struct Mailbox: Codable, Equatable, Identifiable {
+  public let id: String
+  public let name: String
+  public let path: String
+  public let specialUse: String?
+  public let totalMessages: Int
+  public let unseenMessages: Int
+  public let size: Double
+}
+
+/// A label (`emailLabelSchema`): the person's own, or one of the system's (which has only `_id`).
+public struct MailLabel: Codable, Equatable {
+  public let _id: String
+  public let name: String
+  public let color: String
+  public let order: Int
+  public let system: Bool
+}
+
+/// Where a page of a list stands (`PaginationSchema`).
+public struct Pagination: Codable, Equatable {
+  public let total: Int
+  public let limit: Int
+  public let offset: Int
+  public let hasMore: Bool
+  public let nextCursor: String?
+}
+
+/// A page of messages: the ones that read, the rows that did not, and where the page stands.
+public struct MessagePage: Equatable {
+  public let messages: [Message]
+  public let unreadable: [UnreadableMessage]
+  public let pagination: Pagination
+}

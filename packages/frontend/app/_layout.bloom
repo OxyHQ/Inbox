@@ -1,0 +1,35 @@
+// The app's root view (a top `_layout` without `content`, as Expo's root layout): Oxy's sign-in dialog once for the whole app, and
+// BloomUI's `AppShell` around the mail workspace (the Expo app's `MailboxShell`): the sidebar (docked from `lg`, the reveal drawer
+// below it), the list panel beside the stack of app/'s screens (BloomUI's `AppShellPanels`: side by side from `lg`, one at a time
+// below it), and the compact window's bottom bar. What the whole app does once: the Oxy session's cold boot and the theme.
+
+import Mailbox
+import MailReads
+import OxyAccountSheet
+import Routes
+import Session
+import Shell
+import ShellKit
+
+struct RootLayout: View {
+  private let session = Session.shared
+
+  var body: some View {
+    // The stack is built once and only moved between layouts, so a draft or a scroll position outlives a width change.
+    let stack = NavigationStack(root: Route.inbox) { route in RouteScreen(route: route) }
+    // Oxy's sign-in dialog, once for the whole app: every "Sign in" opens it (`Session.signIn()`).
+    OxyAccountSheet(account: session.account) {
+      InboxShell(stack: stack)
+    }
+    // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
+    .task { await session.start() }
+    // Every read of the previous account is dropped when the account in front changes (`InboxAccountCache`): none is ever drawn
+    // for another; the first sign-in reads nothing again.
+    .onChange(of: session.accountId) {
+      before, now in
+      if before != none && before != now { QueryCache.shared.invalidate([]) }
+    }
+    // The account's own colour (`useAccountColor`), else Inbosh's blue: set once here, inherited by everything.
+    .colorPreset(session.colorPreset)
+  }
+}

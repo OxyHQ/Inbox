@@ -1,0 +1,86 @@
+{
+  "$schema": "https://unpkg.com/@oxy.so/bloom-language-compiler/schema/bloom.schema.json",
+  // Inbosh on Android and the web with no React Native, Expo or JavaScript bundle of its own (docs/bloom-app.md): the same
+  // screens and addresses as the Expo app of `main`, ported from its code. `bloom build android` writes a Compose project from
+  // these sources and `bloom build web --renderer dom` compiles them to the DOM.
+  //
+  // The folders are the app (Bloom ADR 0012, the shape of Gemies', Allo's and Mention's apps): app/ its screens (file routes),
+  // components/ lib/ state/ its modules (components/shell is `import Shell`), each test beside its module, assets/ the pictures,
+  // locales/ the strings (the Expo app's lib/i18n/locales, same keys), public/ the files the web serves as they are.
+  "name": "Inbox",
+  "app": {
+    // The same id as the Expo app it replaces (`sh.inbo.app`, released up to 1.2.0, versionCode 1002000): the Bloom app installs
+    // over it, so `build` stays above every versionCode that app holds.
+    "id": "sh.inbo.app",
+    "version": "1.3.0",
+    "build": 1003000,
+    "displayName": "Inbosh by Oxy",
+    // The Expo app's head (app/+html.tsx).
+    "description": "Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox.",
+    // The Expo app's default accent (`INBOX_THEME_BOOTSTRAP.defaultColorPreset`); the account's own colour replaces it once read.
+    "colorPreset": "blue",
+    "url": "https://inbo.sh",
+    "socialImage": "assets/images/og-image.jpg",
+    "socialImageAlt": "Two people exchange letters around a large blue Inbox emblem.",
+    "schemes": ["inbox"],
+    // Android's Firebase config (push, Bloom's `Notifications`): the file of Oxy's one Firebase project (`oxy-apps`), whose clients
+    // include `sh.inbo.app`. Debug builds (`sh.inbo.app.dev`) take no push: the project registers no `.dev` client.
+    "googleServices": "../../google-services.json",
+    "icon": "assets/images/icon.png",
+    "adaptiveIcon": {
+      "foreground": "assets/images/adaptive-icon-foreground.png",
+      "background": "assets/images/adaptive-icon-background.png",
+    },
+    // The Expo app's splash: the envelope on white, black at night (expo-splash-screen's `backgroundColor`).
+    "splash": "#FFFFFF",
+    "splashImage": "assets/images/splash-icon.png",
+    // The Oxy session (Gemies' bloom.json says why): the providers this app may see on Android 11+.
+    "permissions": ["so.oxy.permission.IDENTITY", "so.oxy.permission.DEVICE_SESSION"],
+    "queries": [
+      { "provider": "so.oxy.commons.identity" },
+      { "provider": "so.oxy.commons.dev.identity" },
+      { "provider": "so.oxy.commons.devicesession" },
+      { "provider": "so.oxy.commons.dev.devicesession" },
+      { "provider": "so.oxy.accounts.devicesession" },
+      { "provider": "so.oxy.accounts.dev.devicesession" },
+    ],
+    "platforms": { "android": 26, "ios": 17, "web": true },
+  },
+  "web": {
+    // What inbo.sh reaches today (the Expo app's `_headers`, @oxy.so/core's baseline): the Oxy API and its socket, Oxy Cloud and
+    // the Files bucket (attachments), Oxy's image proxy for the pictures in mail, and what the Gemies SDK loads for Ask Alia.
+    "security": {
+      "sensitive": false,
+      "webAssembly": true,
+      "connect": [
+        "https://api.oxy.so",
+        "wss://api.oxy.so",
+        "https://cloud.oxy.so",
+        "https://oxy-files.fa4392797e57d4e63ceaaf7b1dc687ed.r2.cloudflarestorage.com",
+        "blob:",
+        "https://api.gemies.ai",
+        "wss://api.gemies.ai",
+        "https://gemies.ai",
+      ],
+      "images": [
+        "data:",
+        "blob:",
+        "https://api.oxy.so",
+        "https://cloud.oxy.so",
+        "https://api.gemies.ai",
+      ],
+      "media": ["https://cloud.oxy.so", "https://api.gemies.ai"],
+      "fonts": ["data:"],
+      "scripts": ["https://gemies.ai"],
+    },
+  },
+  "dependencies": {
+    "Bloom": "3.0.0",
+    // BloomUI (AppShell, AppShellPanels, Sidebar, SettingsDialog), from the Bloom checkout beside this one (OxyHQ/Inbox and
+    // OxyHQ/Bloom side by side).
+    "BloomUI": { "path": "../../../Bloom/ui" },
+    // The Oxy account (OxyCore, OxyClient, OxyHost) and Oxy's sign-in dialog and account control (OxyServices), from oxy's checkout.
+    "OxyCore": { "path": "../../../oxy/packages/core" },
+    "OxyServices": { "path": "../../../oxy/packages/services" },
+  },
+}

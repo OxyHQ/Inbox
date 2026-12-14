@@ -1,0 +1,16 @@
+import Illustrations
+
+/// Any address the app has no screen for (`+not-found.tsx`): Bloom's empty state centred in the page, with the way back to the Inbox.
+struct NotFoundScreen: View {
+  var body: some View {
+    VStack(alignment: .center, spacing: .none) {
+      EmptyState(String(localized: "ui.message.notFound"))
+        .illustration(NotFoundIllustration(size: 120.0))
+        .description(String(localized: "notFound.title"))
+        .action(Button(String(localized: "notFound.back")).onPress { replace(href: "/") })
+    }
+    .justify(.center)
+    .padding("2xl")
+    .frame(width: .full, height: .full)
+  }
+}

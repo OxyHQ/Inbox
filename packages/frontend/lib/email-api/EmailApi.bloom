@@ -1,0 +1,159 @@
+// Oxy's mail API as the person (the Expo app's `services/emailApi.ts`, `createEmailApi`): one `HTTPClient` that already carries the
+// session's bearer (`Session.oxyClient()`: one refresh after a 401). There is no mail backend in this repository: mailboxes, threads,
+// labels, filters, federation and SMTP are `@oxy.so/api`'s, and this is a client of it.
+//
+// Oxy answers `{ data: … }`, and a page `{ data, pagination }`. A row of a list that does not read as a `Message` is a contract bug
+// between this client and the API, never a stale item: it comes back as an `UnreadableMessage` for the list to show, never dropped.
+
+/// The most message ids one bulk request may carry (`bulk*Schema` in the API).
+public let BULK_LIMIT = 100
+
+/// The app's log (the Expo app's `console.error('[inbox] …')`).
+let inboxLog = Logger(subsystem: "inbox", category: "email-api")
+
+/// What went wrong with an answer.
+public enum EmailApiError: Error, Equatable {
+  /// The answer was not what the contract says (its path).
+  case unexpected(String)
+}
+
+/// The body of an answer as JSON; none when it is empty (`204`).
+func answerBody(_ response: HTTPResponse) throws -> JSONValue? {
+  if response.text.trimmed().isEmpty { return none }
+  return try JSON.parse(response.text)
+}
+
+/// A JSON array read item by item as `T`s; anything but an array is the contract broken.
+func decodedList<T>(_ value: JSONValue?, _ codec: Codec<T>, _ path: String) throws -> [T] {
+  guard let items = value?.array else { throw EmailApiError.unexpected(path) }
+  return try items.map { item in try decoded(item, codec, path) }
+}
+
+/// The value inside Oxy's envelope (`{ data: … }`), or the body itself when it has none.
+func unwrapped(_ body: JSONValue?) -> JSONValue? {
+  guard let value = body else { return none }
+  if let object = value.object, let inner = object["data"] { return inner }
+  return value
+}
+
+/// A value read as a `T`.
+func decoded<T>(_ value: JSONValue?, _ codec: Codec<T>, _ path: String) throws -> T {
+  guard let json = value else { throw EmailApiError.unexpected(path) }
+  return try JSON.decode(codec, from: JSON.stringify(json))
+}
+
+/// What can still be read from a row that failed: enough to show that a message is there and let the person open it, never enough to
+/// mistake it for a `Message` (`toUnreadable`).
+public func unreadableRow(_ item: JSONValue) -> UnreadableMessage {
+  let row = item.object ?? [:]
+  let from = row["from"]?.object ?? [:]
+  let name = from["name"]?.string ?? ""
+  return UnreadableMessage(
+    id: row["_id"]?.string ?? row["id"]?.string,
+    from: name.isEmpty ? from["address"]?.string : name,
+    subject: row["subject"]?.string,
+    receivedAt: row["receivedAt"]?.string ?? row["date"]?.string,
+  )
+}
+
+/// A list of messages read one by one (`parseMessageList`): each row that reads is a `Message`, each one that does not an
+/// `UnreadableMessage`, reported by its id and never its content.
+public func messageList(_ items: JSONValue?) -> ([Message], [UnreadableMessage]) {
+  var messages: [Message] = []
+  var unreadable: [UnreadableMessage] = []
+  for item in items?.array ?? [] {
+    if let message = try? JSON.decode(Message.self, from: JSON.stringify(item)) {
+      messages.append(message)
+    } else {
+      let row = unreadableRow(item)
+      inboxLog.error("message failed schema validation: \(row.id ?? "no id")")
+      unreadable.append(row)
+    }
+  }
+  return (messages, unreadable)
+}
+
+/// Which messages a list reads (`listMessages`' options).
+public struct MessageQuery: Equatable {
+  public var mailboxId: String? = none
+  public var starred: Bool = false
+  public var label: String? = none
+  public var limit: Int? = none
+  /// The page after this one's cursor; none (never `""`) for the first page.
+  public var cursor: String? = none
+  public var unseenOnly: Bool = false
+
+
+  /// The address's query (`params`): only what is set; `cursor=` is a cursor the API has to parse, not its absence.
+  public var params: [String: String] {
+    var out: [String: String] = [:]
+    if let id = mailboxId { out["mailbox"] = id }
+    if starred { out["starred"] = "true" }
+    if let name = label { out["label"] = name }
+    if let count = limit { out["limit"] = "\(count)" }
+    if let next = cursor, !next.isEmpty { out["cursor"] = next }
+    if unseenOnly { out["unseen"] = "true" }
+    return out
+  }
+}
+
+/// The mail API over one authorised client.
+public struct EmailApi {
+  let client: () -> HTTPClient
+
+  public init(client: () -> HTTPClient) { self.client = client }
+
+  func read(_ path: String, query: [String: String] = [:], cancellation: TaskSignal? = none) async throws -> JSONValue? {
+    try answerBody(try await client().send(.get, path, query: query, cancellation: cancellation))
+  }
+
+  func write(_ method: HTTPMethod, _ path: String, json: JSONValue? = none) async throws -> JSONValue? {
+    try answerBody(try await client().send(method, path, json: json))
+  }
+
+  // ─── Mailboxes ──────────────────────────────────────────────────
+
+  /// The person's folders (`GET /email/mailboxes`).
+  public func listMailboxes(cancellation: TaskSignal? = none) async throws -> [Mailbox] {
+    try decodedList(unwrapped(try await read("email/mailboxes", cancellation: cancellation)), Mailbox.self, "email/mailboxes")
+  }
+
+  /// A folder of the person's own (`POST /email/mailboxes`).
+  public func createMailbox(_ name: String) async throws -> Mailbox {
+    let body = try await write(.post, "email/mailboxes", json: jsonObject(["name": String.encode(name)]))
+    return try decoded(unwrapped(body), Mailbox.self, "email/mailboxes")
+  }
+
+  /// Deletes a folder of the person's own (`DELETE /email/mailboxes/:id`).
+  public func deleteMailbox(_ mailboxId: String) async throws {
+    let _ = try await write(.delete, "email/mailboxes/\(percentEncoded(mailboxId))")
+  }
+
+  // ─── Labels ─────────────────────────────────────────────────────
+
+  /// The person's labels and the system's (`GET /email/labels`).
+  public func listLabels(cancellation: TaskSignal? = none) async throws -> [MailLabel] {
+    try decodedList(unwrapped(try await read("email/labels", cancellation: cancellation)), MailLabel.self, "email/labels")
+  }
+
+  // ─── Messages ───────────────────────────────────────────────────
+
+  /// A page of messages (`GET /email/messages`).
+  public func listMessages(_ query: MessageQuery, cancellation: TaskSignal? = none) async throws -> MessagePage {
+    let body = try await read("email/messages", query: query.params, cancellation: cancellation)
+    let (messages, unreadable) = messageList(body?.object?["data"])
+    let pagination = try decoded(body?.object?["pagination"], Pagination.self, "email/messages")
+    return MessagePage(messages: messages, unreadable: unreadable, pagination: pagination)
+  }
+
+  /// One message, its body included (`GET /email/messages/:id`).
+  public func getMessage(_ messageId: String, cancellation: TaskSignal? = none) async throws -> Message {
+    let path = "email/messages/\(percentEncoded(messageId))"
+    return try decoded(unwrapped(try await read(path, cancellation: cancellation)), Message.self, path)
+  }
+
+  /// A message's conversation (`GET /email/messages/:id/thread`), oldest first.
+  public func getThread(_ messageId: String, cancellation: TaskSignal? = none) async throws -> ([Message], [UnreadableMessage]) {
+    messageList(unwrapped(try await read("email/messages/\(percentEncoded(messageId))/thread", cancellation: cancellation)))
+  }
+}

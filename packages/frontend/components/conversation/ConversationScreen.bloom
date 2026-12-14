@@ -3,7 +3,8 @@
 // and saves its source; under it the conversation's count, its subject and its labels, then every message oldest first (BloomUI's
 // `MailMessage`: the opened one open, the rest one line each), a message this client could not read kept in its place with Retry and Open
 // original. Opening it marks the conversation read. An action that takes it out of its folder leaves it: below `lg` back to the list,
-// beside the list to the next conversation of it.
+// beside the list to the next conversation of it. A message's HTML is drawn by Bloom's `HTMLContent` once `sanitizeHTML` made it safe:
+// nothing in it runs, and its pictures load only through Oxy's proxy.
 
 import EmailApi
 import Illustrations
@@ -78,10 +79,41 @@ func folderConversation(_ messages: [Message], _ opened: Message) -> [Message] {
   return members.contains(where: { m in m.id == opened.id }) ? members : members + [opened]
 }
 
-/// A message's own words and its quote: a plain-text body split at its citation.
-func parts(_ message: Message) -> MessageParts {
-  if let html = message.html, !html.isEmpty { return MessageParts(body: message.text ?? "", quoted: none) }
-  return splitTextQuote(message.text ?? "")
+/// How a mail's HTML is drawn (`HtmlBody`): every remote picture through Oxy's image proxy (no sender learns who read it, or when), Oxy's own
+/// as they are; a video or a sound is a link to its file.
+func mailPolicy() -> HTMLPolicy {
+  HTMLPolicy(
+    imageProxy: "\(oxyAPIBase)/email/proxy",
+    internalHosts: ["oxy.so"],
+    videoLinkLabel: String(localized: "message.detail.openVideo"),
+    audioLinkLabel: String(localized: "message.detail.openAudio"),
+  )
+}
+
+/// A message's words, drawn safely: its HTML made safe (Bloom's `sanitizeHTML`), else its plain text.
+public enum MessageContent {
+  case html(SafeHTML)
+  case text(String)
+
+  /// Whether it draws nothing.
+  var isEmpty: Bool {
+    switch self {
+    case let .html(safe): return safe.isEmpty
+    case let .text(t): return t.trimmed().isEmpty
+    }
+  }
+}
+
+/// A message's own words and the quote it folds (`messagePartsOf`): an HTML body split at its quote, else the plain text split at its
+/// citation.
+func contentParts(_ message: Message) -> (MessageContent, MessageContent?) {
+  if let html = message.html, !html.trimmed().isEmpty {
+    let split = splitHtmlQuote(html)
+    let quoted = split.quoted.map { q in MessageContent.html(sanitizeHTMLNodes(q, policy: mailPolicy())) }
+    return (.html(sanitizeHTMLNodes(split.body, policy: mailPolicy())), quoted)
+  }
+  let split = splitTextQuote(message.text ?? "")
+  return (.text(split.body), split.quoted.map { q in MessageContent.text(q) })
 }
 
 /// The conversation `messageId` opens.
@@ -259,8 +291,11 @@ struct ConversationMessage: View {
   @Binding var expanded: Bool
 
   var body: some View {
-    let split = parts(message)
-    let files = fileAttachments(message)
+    let parts = contentParts(message)
+    let words = parts.0
+    let quote = parts.1
+    // An inline picture is part of an HTML body, not a file the sender attached; without an HTML body it has nowhere else to appear.
+    let files = message.html != none ? fileAttachments(message) : message.attachments
     MailMessage(
       sender: person(message.from, avatar: message.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" }),
       strings: messageStrings(),
@@ -274,22 +309,31 @@ struct ConversationMessage: View {
       starred: message.flags.starred,
       onStarredChange: { on in setStarred(message.id, on) },
       hasAttachments: !files.isEmpty,
-      content: MessageBody(text: split.body),
-      trimmed: split.quoted.map { quote in MessageBody(text: quote) },
+      content: MessageBody(content: words, folded: quote != none),
+      trimmed: quote.map { q in MessageBody(content: q, folded: false) },
       attachments: files.isEmpty ? none : AttachmentList(files: files),
     )
   }
 }
 
-/// A message's words. A body with nothing in it says so.
+/// A message's words: its HTML in Bloom's safe view, or its text. A message with no words of its own (and no quote under them) says so.
 struct MessageBody: View {
-  let text: String
+  let content: MessageContent
+  /// A quote is folded under it, so empty words are not an empty message.
+  let folded: Bool
 
   var body: some View {
-    if text.trimmed().isEmpty {
-      Text(String(localized: "message.detail.emptyMessage")).font(.body2).foregroundStyle(.tertiaryText)
+    if content.isEmpty {
+      if !folded {
+        Text(String(localized: "message.detail.emptyMessage")).font(.body2).foregroundStyle(.tertiaryText)
+      }
     } else {
-      Text(text).font(.body).foregroundStyle(.foreground).selectable()
+      switch content {
+      case let .html(safe):
+        HTMLContent(content: safe, label: String(localized: "message.detail.emailContent"))
+      case let .text(t):
+        Text(t).font(.body).foregroundStyle(.foreground).selectable()
+      }
     }
   }
 }

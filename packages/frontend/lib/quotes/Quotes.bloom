@@ -57,3 +57,148 @@ public func splitTextQuote(_ text: String) -> MessageParts {
   if parts.quoted != none && parts.body.trimmed().isEmpty { return MessageParts(body: text, quoted: none) }
   return parts
 }
+
+// ---- HTML ----------------------------------------------------------------------
+
+/// A forwarded message's header as Gmail, Yahoo and Proton write it, in any language (`---------- Forwarded message ---------`): a forward
+/// is the content, never folded.
+func isForwardHeader(_ value: String) -> Bool {
+  let text = value.trimmed()
+  guard let header = try? Regex("^-{3,}[^-\\n]{3,80}-{3,}") else { return false }
+  guard let original = try? Regex.compile("^-+\\s*original message", flags: "i") else { return false }
+  return header.isMatch(text) && !original.isMatch(text)
+}
+
+/// Apple Mail's forward header, before a `type="cite"` quote.
+func isAppleForwardHeader(_ value: String) -> Bool {
+  let text = ((try? Regex("\\s+"))?.replacing(in: value, with: " ") ?? value).trimmed()
+  return (try? Regex.compile("^Begin forwarded message:?$", flags: "i"))?.isMatch(text) ?? false
+}
+
+/// Outlook's `#divRplyFwdMsg` header when its subject is a forward.
+func isOutlookForward(_ value: String) -> Bool {
+  let text = (try? Regex("\\s+"))?.replacing(in: value, with: " ") ?? value
+  return (try? Regex.compile("Subject:\\s*fwd?\\s*:", flags: "i"))?.isMatch(text) ?? false
+}
+
+/// A mail's HTML body read into its own words and its quote, as nodes for `sanitizeHTMLNodes`.
+public struct HTMLParts {
+  public let body: [HTMLNode]
+  public let quoted: [HTMLNode]?
+}
+
+/// Where in the tree each node is: its indexes from the root (`0/3/1`).
+func pathKey(_ path: [Int]) -> String { path.map { i in "\(i)" }.joined(separator: "/") }
+
+/// An element's class names.
+func classesOf(_ element: HTMLElement) -> [String] {
+  (element.attribute("class") ?? "").components(separatedBy: " ").filter { c in !c.isEmpty }
+}
+
+/// What the quote marks: whole nodes (`quoted`), and text nodes split at a citation (`texts`).
+struct QuoteMarks {
+  var quoted: Set<String> = []
+  var texts: [String: MessageParts] = [:]
+}
+
+func markQuotes(_ nodes: [HTMLNode], _ path: [Int], _ marks: inout QuoteMarks) {
+  var index = 0
+  while index < nodes.count {
+    let here = path + [index]
+    switch nodes[index] {
+    case let .text(t):
+      let parts = splitTextQuoteParts(t)
+      if parts.quoted != none { marks.texts[pathKey(here)] = parts }
+    case let .element(e):
+      if e.name == "head" || e.name == "script" || e.name == "style" {
+        index += 1
+        continue
+      }
+      let classes = classesOf(e)
+      let clientQuote = classes.contains("gmail_quote") || classes.contains("yahoo_quoted") || classes.contains("protonmail_quote")
+      var previous = index - 1
+      while previous >= 0 && htmlText(nodes[previous]).trimmed().isEmpty { previous -= 1 }
+      let attribution = previous >= 0 && isAttribution(htmlText(nodes[previous]))
+      let forwarded = clientQuote
+        ? isForwardHeader(htmlText(nodes[index]))
+        : previous >= 0 && isAppleForwardHeader(htmlText(nodes[previous]))
+      let cite = (e.attribute("type") ?? "").lowercased() == "cite"
+      if !forwarded && (clientQuote || (e.name == "blockquote" && (cite || attribution))) {
+        marks.quoted.insert(pathKey(here))
+        if attribution { marks.quoted.insert(pathKey(path + [previous])) }
+      } else if (e.attribute("id") ?? "").lowercased() == "divrplyfwdmsg" && !isOutlookForward(htmlText(nodes[index])) {
+        // Outlook puts the original's header and its text in sibling nodes.
+        var rest = index
+        while rest < nodes.count {
+          marks.quoted.insert(pathKey(path + [rest]))
+          rest += 1
+        }
+        return
+      } else {
+        markQuotes(e.children, here, &marks)
+      }
+    }
+    index += 1
+  }
+}
+
+/// A copy of nodes: the body (`quoteOnly` false) keeps what is not quoted, every element kept; the quote keeps what is quoted and the
+/// elements on the way to it. A document's head and stylesheets go into both.
+func copyParts(_ nodes: [HTMLNode], _ path: [Int], _ marks: QuoteMarks, quoteOnly: Bool) -> [HTMLNode] {
+  var out: [HTMLNode] = []
+  var index = 0
+  for node in nodes {
+    let here = path + [index]
+    let key = pathKey(here)
+    index += 1
+    if marks.quoted.contains(key) {
+      if quoteOnly { out.append(node) }
+      continue
+    }
+    switch node {
+    case let .text(t):
+      if let parts = marks.texts[key] {
+        let data = quoteOnly ? (parts.quoted ?? "") : parts.body
+        if !data.isEmpty { out.append(.text(data)) }
+      } else if !quoteOnly {
+        out.append(.text(t))
+      }
+    case let .element(e):
+      if e.name == "head" || e.name == "style" {
+        out.append(node)
+        continue
+      }
+      let children = copyParts(e.children, here, marks, quoteOnly: quoteOnly)
+      if quoteOnly && children.isEmpty { continue }
+      out.append(.element(HTMLElement(name: e.name, attributes: e.attributes, children: children)))
+    }
+  }
+  return out
+}
+
+/// Whether nodes show any text or picture.
+func showsSomething(_ nodes: [HTMLNode]) -> Bool {
+  for node in nodes {
+    switch node {
+    case let .text(t):
+      if !t.trimmed().isEmpty { return true }
+    case let .element(e):
+      if ["head", "style", "script", "title", "template"].contains(e.name) { continue }
+      if ["img", "picture", "video", "audio"].contains(e.name) || showsSomething(e.children) { return true }
+    }
+  }
+  return false
+}
+
+/// A mail's HTML body split at its quote (`splitHtmlQuote`): only established mail-client containers (Gmail, Yahoo, Proton), an attributed
+/// or `type="cite"` blockquote, Outlook's original-message header and a plain-text citation fold; a forward never does, and a body that
+/// would be left with nothing to show is shown whole.
+public func splitHtmlQuote(_ html: String) -> HTMLParts {
+  let nodes = parseHTML(html)
+  var marks = QuoteMarks()
+  markQuotes(nodes, [], &marks)
+  if marks.quoted.isEmpty && marks.texts.isEmpty { return HTMLParts(body: nodes, quoted: none) }
+  let body = copyParts(nodes, [], marks, quoteOnly: false)
+  if !showsSomething(body) { return HTMLParts(body: nodes, quoted: none) }
+  return HTMLParts(body: body, quoted: copyParts(nodes, [], marks, quoteOnly: true))
+}

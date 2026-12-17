@@ -1,0 +1,39 @@
+// One new message, one announcement (the Expo app's `lib/notifications/new-mail-attention.ts`). New mail reaches a running app twice:
+// as the live `email:new` (the toast, `MailLive`) and as a push shown in the foreground. Both carry the stored row's id, so the first
+// to arrive claims it here and the second stays quiet, whichever wins. Both also ask the same thing of whether the person is already
+// looking at it: the folder it landed in is the list on screen, and the screen is a list (not Search, Settings, Subscriptions or the
+// composer, which keep the folder's list beside them).
+
+import Mailboxes
+
+/// Long enough to outlast a push's lag, short enough to stay small (`CLAIM_TTL_MS`).
+public let NEW_MAIL_CLAIM_TTL_MS = 600000.0
+
+/// The announcements claimed, by message id, with when.
+public final class NewMailAttention {
+  public static let shared = NewMailAttention()
+
+  private var claimed: [String: Double] = [:]
+
+  public init() {}
+
+  /// Claims the announcement of message `id` (`claimNewMailAnnouncement`): true for the first claim, which may announce it, false
+  /// when the other channel already did.
+  public func claim(_ id: String, now: Double = Date.now.millisecondsSince1970) -> Bool {
+    var next: [String: Double] = [:]
+    for (key, at) in claimed where now - at <= NEW_MAIL_CLAIM_TTL_MS { next[key] = at }
+    if next[id] != none {
+      claimed = next
+      return false
+    }
+    next[id] = now
+    claimed = next
+    return true
+  }
+}
+
+/// Whether an address shows something other than a mail list (`NON_LIST_ROUTE`): Search, Settings, Subscriptions, the composer.
+public func isNonListRoute(_ pathname: String) -> Bool {
+  let head = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }.first?.lowercased() ?? ""
+  return head == "search" || head == "settings" || head == "subscriptions" || head == "compose"
+}

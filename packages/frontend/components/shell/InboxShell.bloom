@@ -7,6 +7,7 @@
 import AppShell
 import EmailApi
 import InboxSettings
+import MailAttention
 import MailList
 import MailLive
 import MailReads
@@ -21,8 +22,10 @@ public func detailInFront(_ pathname: String) -> Bool {
   pathname == "/compose" || pathname.hasPrefix("/compose?") || pathname.contains("/conversation/") || pathname == "/subscriptions"
 }
 
-/// The folder on screen, for new mail's toast: the list's, once the folders are read.
+/// The folder on screen, for new mail's toast (`isLookingAtMailbox`): the list's, once the folders are read; none where the screen is
+/// no mail list (Search, Settings, Subscriptions, the composer keep a list beside them but the person is not looking at it).
 func viewingMailbox(_ pathname: String) -> String? {
+  if isNonListRoute(pathname) { return none }
   let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
   guard let src = listSource(pathname, held ?? []) else { return none }
   if case let .mailbox(id) = src { return id }

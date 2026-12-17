@@ -81,12 +81,14 @@ extension EmailApi {
 
   /// Snoozes a message until a moment (`POST /email/messages/:id/snooze`): out of its folder until then.
   public func snoozeMessage(_ messageId: String, until: Date) async throws {
+    OwnChanges.shared.note([messageId])
     let body = jsonObject(["until": String.encode(until.iso8601)])
     let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/snooze", json: body)
   }
 
   /// Brings a snoozed message back now (`POST /email/messages/:id/unsnooze`).
   public func unsnoozeMessage(_ messageId: String) async throws {
+    OwnChanges.shared.note([messageId])
     let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/unsnooze")
   }
 }

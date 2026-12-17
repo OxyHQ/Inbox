@@ -1,0 +1,31 @@
+// The messages this app has just changed itself (the Expo app's `utils/ownChanges.ts`). The API tells every connected client about a
+// change, the one that made it included (`email:changed`); the live mail skips the echo of a change named here, which its action has
+// already shown, instead of reading every view again. Noted when the request goes out (by the API calls below, so an Undo counts
+// too) and forgotten after 15 s: an event for the same message after that is someone else's change.
+
+/// How long a change of the app's own is recognised (`OWN_CHANGE_TTL_MS`).
+public let OWN_CHANGE_TTL_MS = 15000.0
+
+/// The ledger of the app's own changes: each message id, until when its echo is the app's.
+public final class OwnChanges {
+  public static let shared = OwnChanges()
+
+  private var recent: [String: Double] = [:]
+
+  public init() {}
+
+  /// The app is changing these messages now (`noteOwnChange`).
+  public func note(_ messageIds: [String], now: Double = Date.now.millisecondsSince1970) {
+    // The forgotten ones go as new ones come, so the ledger stays small.
+    var next: [String: Double] = [:]
+    for (id, until) in recent where until > now { next[id] = until }
+    for id in messageIds { next[id] = now + OWN_CHANGE_TTL_MS }
+    recent = next
+  }
+
+  /// Whether a change of `messageId` is the echo of the app's own (`isOwnChange`).
+  public func isOwn(_ messageId: String, now: Double = Date.now.millisecondsSince1970) -> Bool {
+    guard let until = recent[messageId] else { return false }
+    return until > now
+  }
+}

@@ -3,8 +3,10 @@
 // row's rail that scrolls sideways.
 
 import EmailApi
+import MailCards
 import MailList
 import MailReads
+import MessageCards
 
 /// The tiles' size (`AttachmentPreview`'s card): 88 tall, a picture 136 wide and a file 160.
 public let TILE_HEIGHT = 88.0
@@ -116,13 +118,14 @@ struct AttachmentPreview: View {
   }
 }
 
-/// A row's files on its rail.
+/// A row's card and files on its rail (`MessageAttachments`): the card first, then each file.
 struct RowAttachments: View {
   let message: Message
   let disabled: Bool
 
   var body: some View {
     ChipRow {
+      if let card = messageCard(message.card) { CardPreview(card: card) }
       for attachment in fileAttachments(message) {
         AttachmentPreview(attachment: attachment, disabled: disabled).id(attachment.fileId)
       }

@@ -1,0 +1,15 @@
+// `isValidRecipientEmail`, Zod's email rule as the Expo app's `RecipientEmailSchema` applies it.
+
+import EmailApi
+
+test("an address is usable whitespace around it aside") {
+  #expect(isValidRecipientEmail("ann@oxy.so"))
+  #expect(isValidRecipientEmail("  ann@oxy.so "))
+}
+
+test("an address with no domain, a leading dot or two dots in a row is not") {
+  #expect(!isValidRecipientEmail("bob@example"))
+  #expect(!isValidRecipientEmail(".a@b.co"))
+  #expect(!isValidRecipientEmail("a..b@c.co"))
+  #expect(!isValidRecipientEmail(""))
+}

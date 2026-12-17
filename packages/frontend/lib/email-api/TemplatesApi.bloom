@@ -1,0 +1,44 @@
+// The person's message templates (the Expo app's `services/emailApi.ts`, its Templates section): the composer's template picker
+// reads them, Settings → Advanced makes, edits and deletes them.
+
+/// A template (`EmailTemplateSchema`): its name, subject (`""` for none) and body.
+public struct EmailTemplate: Codable, Equatable, Identifiable {
+  public let _id: String
+  public let userId: String
+  public let name: String
+  public let subject: String
+  public let body: String
+  public let order: Double
+  public let createdAt: String
+  public let updatedAt: String
+
+  public var id: String { _id }
+}
+
+extension EmailApi {
+  // ─── Templates ──────────────────────────────────────────────────
+
+  /// The person's templates (`GET /email/templates`).
+  public func listTemplates(cancellation: TaskSignal? = none) async throws -> [EmailTemplate] {
+    try decodedList(unwrapped(try await read("email/templates", cancellation: cancellation)), EmailTemplate.self, "email/templates")
+  }
+
+  /// A new template (`POST /email/templates`); no subject leaves it out.
+  public func createTemplate(name: String, subject: String?, body: String) async throws -> EmailTemplate {
+    var fields: [String: JSONValue] = ["name": String.encode(name), "body": String.encode(body)]
+    if let text = subject { fields["subject"] = String.encode(text) }
+    return try decoded(unwrapped(try await write(.post, "email/templates", json: jsonObject(fields))), EmailTemplate.self, "email/templates")
+  }
+
+  /// Changes a template (`PUT /email/templates/:id`): its name, subject and body.
+  public func updateTemplate(_ templateId: String, name: String, subject: String, body: String) async throws -> EmailTemplate {
+    let fields: [String: JSONValue] = ["name": String.encode(name), "subject": String.encode(subject), "body": String.encode(body)]
+    let path = "email/templates/\(percentEncoded(templateId))"
+    return try decoded(unwrapped(try await write(.put, path, json: jsonObject(fields))), EmailTemplate.self, path)
+  }
+
+  /// Deletes a template (`DELETE /email/templates/:id`).
+  public func deleteTemplate(_ templateId: String) async throws {
+    let _ = try await write(.delete, "email/templates/\(percentEncoded(templateId))")
+  }
+}

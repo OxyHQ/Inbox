@@ -1,0 +1,26 @@
+import EmailApi
+import MailLive
+import Mailboxes
+
+let INBOX = Mailbox(id: "in", name: "INBOX", path: "INBOX", specialUse: SPECIAL_INBOX, totalMessages: 10, unseenMessages: 2, size: 0.0)
+let SPAM = Mailbox(id: "sp", name: "Spam", path: "Spam", specialUse: SPECIAL_SPAM, totalMessages: 0, unseenMessages: 0, size: 0.0)
+
+test("new mail reads as an event only when it carries what the server sends, and names its sender, else their address") {
+  let good = try? JSON.parse("{\"id\":\"r1\",\"messageId\":\"<a@x>\",\"mailboxId\":\"in\",\"folder\":\"INBOX\",\"from\":{\"name\":\"Ada\",\"address\":\"ada@x.com\"},\"subject\":\"Hi\",\"snippet\":\"\",\"receivedAt\":\"2026-12-17T10:00:00Z\",\"unread\":true}")
+  #expect(mailNewEvent(good ?? JSONValue.null) == MailNewEvent(id: "r1", mailboxId: "in", folder: "INBOX", sender: "Ada"))
+  let anonymous = try? JSON.parse("{\"id\":\"r2\",\"messageId\":\"<b@x>\",\"mailboxId\":\"in\",\"folder\":\"INBOX\",\"from\":{\"address\":\"bo@x.com\"},\"subject\":\"\",\"snippet\":\"\",\"receivedAt\":\"2026-12-17T10:00:00Z\"}")
+  #expect(mailNewEvent(anonymous ?? JSONValue.null)?.sender == "bo@x.com")
+  let broken = try? JSON.parse("{\"id\":\"r3\",\"mailboxId\":\"in\"}")
+  #expect(mailNewEvent(broken ?? JSONValue.null) == none)
+}
+
+test("new mail counts in its folder at once, an unread count sets its badge, and Spam or Trash stays quiet") {
+  let counted = countedNew([INBOX, SPAM], "in")
+  #expect(counted[0].totalMessages == 11)
+  #expect(counted[0].unseenMessages == 3)
+  #expect(counted[1] == SPAM)
+  #expect(withUnread([INBOX], "in", 0)[0].unseenMessages == 0)
+  #expect(isQuietFolder([INBOX, SPAM], MailNewEvent(id: "a", mailboxId: "sp", folder: "Spam", sender: "x")))
+  #expect(isQuietFolder([], MailNewEvent(id: "a", mailboxId: "?", folder: "Junk", sender: "x")))
+  #expect(!isQuietFolder([INBOX], MailNewEvent(id: "a", mailboxId: "in", folder: "INBOX", sender: "x")))
+}

@@ -1,0 +1,136 @@
+// The mail's live events (the Expo app's `useInboxSocket`), on Oxy's one connection (OxyCore's `OxyEvents`, the Bloom twin of
+// `useOxyEvent`): new mail reads its folder's list again and counts it in the folder at once, saying so in a toast unless the person is
+// looking at that folder or it is Spam or Trash; an unread count sets the folder's badge; a burst of changes (one event per message of
+// a bulk action) is reconciled once after it settles, and a message that could not be delivered says so with View. A reconnection reads
+// again what it missed.
+
+import EmailApi
+import MailActions
+import MailReads
+import Mailboxes
+import OxyHost
+import Session
+
+/// How long a burst of `email:changed` is gathered before one reconcile (`CHANGED_COALESCE_MS`).
+public let MAIL_CHANGED_COALESCE_MS = 300.0
+
+/// How many `email:new` ids are remembered to recognise a repeat (`SEEN_NEW_MAIL_LIMIT`).
+public let MAIL_SEEN_NEW_LIMIT = 500
+
+/// An `email:new` (`EmailNewEvent`): the stored row's id, its folder and who sent it.
+public struct MailNewEvent: Equatable {
+  public let id: String
+  public let mailboxId: String
+  public let folder: String
+  public let sender: String
+}
+
+/// An `email:new` as the server sends it, none when it is malformed (`isEmailNewEvent`).
+public func mailNewEvent(_ data: JSONValue) -> MailNewEvent? {
+  guard let id = data["id"]?.string, let mailboxId = data["mailboxId"]?.string, let folder = data["folder"]?.string else { return none }
+  guard data["messageId"]?.string != none, data["subject"]?.string != none, data["receivedAt"]?.string != none else { return none }
+  guard let address = data["from"]?["address"]?.string else { return none }
+  let name = data["from"]?["name"]?.string ?? ""
+  return MailNewEvent(id: id, mailboxId: mailboxId, folder: folder, sender: name.isEmpty ? address : name)
+}
+
+/// The folders with one more message, one more of them unread (`onEmailNew`'s count).
+public func countedNew(_ mailboxes: [Mailbox], _ mailboxId: String) -> [Mailbox] {
+  mailboxes.map { m in
+    m.id == mailboxId
+      ? Mailbox(id: m.id, name: m.name, path: m.path, specialUse: m.specialUse, totalMessages: m.totalMessages + 1, unseenMessages: m.unseenMessages + 1, size: m.size)
+      : m
+  }
+}
+
+/// The folders with one's unread count as the server says it (`updateMailboxUnread`).
+public func withUnread(_ mailboxes: [Mailbox], _ mailboxId: String, _ unread: Int) -> [Mailbox] {
+  mailboxes.map { m in
+    m.id == mailboxId
+      ? Mailbox(id: m.id, name: m.name, path: m.path, specialUse: m.specialUse, totalMessages: m.totalMessages, unseenMessages: unread, size: m.size)
+      : m
+  }
+}
+
+/// Whether new mail in a folder stays quiet: Spam, Trash, or a folder named so (`isQuietFolder`).
+public func isQuietFolder(_ mailboxes: [Mailbox], _ event: MailNewEvent) -> Bool {
+  for m in mailboxes where m.id == event.mailboxId {
+    if m.specialUse == SPECIAL_SPAM || m.specialUse == SPECIAL_TRASH { return true }
+  }
+  let name = event.folder.lowercased()
+  return name == "spam" || name == "junk" || name == "trash"
+}
+
+@Observable
+@MainActor
+public final class MailLive {
+  public static let shared = MailLive()
+
+  /// The `email:new` ids heard, oldest first: the same event twice is one new message.
+  @ObservationIgnored private var seen: [String] = []
+  /// The messages a burst of changes names, and whether any left its folder.
+  @ObservationIgnored private var changedIds: Set<String> = Set([])
+  @ObservationIgnored private var delivery: [String] = []
+  @ObservationIgnored private var burst = 0
+
+  public init() {}
+
+  /// The account's mail events until the call it returns (the shell's task, per account). `viewing` names the folder on screen.
+  public func follow(viewing: () -> String?) -> () -> Void {
+    let events = OxyEvents.shared(Session.shared.account)
+    let stops = [
+      events.on("email:new") { data in self.arrived(data, viewing: viewing()) },
+      events.on("email:unread_count") { data in self.unread(data) },
+      events.on("email:changed") { data in self.changed(data) },
+      events.onReconnect { invalidateMailViews() },
+    ]
+    return { for stop in stops { stop() } }
+  }
+
+  func arrived(_ data: JSONValue, viewing: String?) {
+    guard let event = mailNewEvent(data) else { return }
+    if seen.contains(event.id) { return }
+    seen.append(event.id)
+    if seen.count > MAIL_SEEN_NEW_LIMIT { seen.removeFirst() }
+    let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
+    if let boxes = held { QueryCache.shared.set(mailboxesKey(), countedNew(boxes, event.mailboxId)) }
+    invalidateMailViews()
+    if viewing != event.mailboxId && !isQuietFolder(held ?? [], event) {
+      toast.info(String(localized: "inbox.toast.newEmail", args: ["sender": event.sender]))
+    }
+  }
+
+  func unread(_ data: JSONValue) {
+    guard let mailboxId = data["mailboxId"]?.string, let count = data["unread"]?.int else { return }
+    let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
+    if let boxes = held { QueryCache.shared.set(mailboxesKey(), withUnread(boxes, mailboxId, count)) }
+  }
+
+  func changed(_ data: JSONValue) {
+    guard let id = data["id"]?.string, let reason = data["reason"]?.string, data["mailboxIds"]?.array != none else { return }
+    changedIds.insert(id)
+    if reason == "delivery" && !delivery.contains(id) { delivery.append(id) }
+    burst += 1
+    let mine = burst
+    Task {
+      do { try await sleep(for: .milliseconds(MAIL_CHANGED_COALESCE_MS)) } catch { return }
+      // A later event of the burst reconciles it.
+      if mine != self.burst { return }
+      let failed = self.delivery
+      self.changedIds = Set([])
+      self.delivery = []
+      invalidateMailViews()
+      for messageId in failed { await self.deliveryChanged(messageId) }
+    }
+  }
+
+  /// A message the person sent that could not be delivered says so, with View (`onDeliveryChanged`).
+  func deliveryChanged(_ messageId: String) async {
+    guard let message = try? await mailApi().getMessage(messageId) else { return }
+    if message.delivery?.state != "failed" { return }
+    let subject = message.subject.isEmpty ? String(localized: "message.detail.noSubject") : message.subject
+    toast.error(String(localized: "delivery.failedToast", args: ["subject": subject]), action: String(localized: "delivery.view"), onAction: {
+      push(href: "/conversation/\(percentEncoded(messageId))")
+    })
+  }
+}

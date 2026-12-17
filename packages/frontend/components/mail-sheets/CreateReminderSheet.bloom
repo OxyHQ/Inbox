@@ -1,0 +1,83 @@
+// The reminder sheet (the Expo app's `CreateReminderSheet`): what to be reminded about and when, from the quick times worth offering
+// now (`reminderPresets`). With `editing` it changes that reminder (its words and time filled in, Save); without, it creates one, about
+// `relatedMessageId` when given. While the request runs the words stay and say so; a save the server did not confirm keeps the sheet
+// open with what was typed. The conversation and the reminders list present it the same way:
+//
+//     .sheet(reminding, { BottomSheet { CreateReminderSheet(relatedMessageId: id, onClose: { reminding = false }) }.detached() },
+//            { onDismiss: { reminding = false } })
+
+import EmailApi
+import MailActions
+import TimePresets
+
+/// What a reminder choice says: its words and its day.
+func reminderChoiceLabel(_ preset: TimePreset) -> String { "\(String(localized: preset.label)) · \(presetDay(preset.date))" }
+
+/// The sheet's body: its title in its toolbar (the sheet draws its close), the words, the times, and Create (Save when editing).
+public struct CreateReminderSheet: View {
+  /// The message a new reminder is about.
+  var relatedMessageId: String? = none
+  /// The reminder changed, if any.
+  var editing: Reminder? = none
+  /// Closes the sheet: after a save, or by the person.
+  let onClose: () -> Void
+  @State private var text: String = editing?.text ?? ""
+  @State private var selected: Date? = editing.flatMap { r in Date.parse(iso8601: r.remindAt) }
+  @State private var submitting: Bool = false
+  @State private var presets: [TimePreset] = reminderPresets(now: Date.now)
+
+  func submit() {
+    guard let at = selected, !submitting else { return }
+    let words = text.trimmed()
+    if words.isEmpty { return }
+    submitting = true
+    Task {
+      let saved = if let reminder = editing {
+        await updateReminder(reminder._id, ReminderChange(text: words, remindAt: at))
+      } else {
+        await createReminder(words, remindAt: at, relatedMessageId: relatedMessageId)
+      }
+      submitting = false
+      if saved { onClose() }
+    }
+  }
+
+  public var body: some View {
+    let title = editing != none ? String(localized: "common.edit") : String(localized: "reminder.create.title")
+    let canSubmit = !submitting && !text.trimmed().isEmpty && selected != none
+    VStack(alignment: .stretch, spacing: .lg) {
+      TextField($text, String(localized: "reminder.create.placeholder"))
+        .placeholder(String(localized: "reminder.create.placeholder"))
+        .multiline()
+        .editable(!submitting)
+        .maxLength(500)
+        .autoFocus()
+      if submitting {
+        Text(String(localized: "ui.mutations.reminderPendingNotice")).font(.body2).foregroundStyle(.secondaryText).liveRegion(.polite)
+      }
+      Text(String(localized: "reminder.create.whenLabel")).font(.body).weight(.semibold)
+      VStack(alignment: .stretch, spacing: .sm) {
+        for preset in presets {
+          let on = selected == preset.date
+          Button(reminderChoiceLabel(preset))
+            .style(on ? .subtle : .outline)
+            .tint(on ? .accent : .neutral)
+            .pressed(on)
+            .disabled(submitting)
+            .onPress { selected = preset.date }
+            .id(preset.label)
+        }
+      }
+      Button(editing != none ? String(localized: "common.save") : String(localized: "reminder.create.submit"))
+        .style(.solid)
+        .tint(.accent)
+        .disabled(!canSubmit)
+        .loading(submitting)
+        .onPress { submit() }
+    }
+    .padding(.all, .lg)
+    .frame(width: .full)
+    .topToolbar(TopToolbar(title))
+    .label(title)
+  }
+}

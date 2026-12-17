@@ -14,6 +14,7 @@ import SettingsDialog
 import MailActions
 import MailList
 import MailReads
+import MailSheets
 import Mailboxes
 import Quotes
 import Session
@@ -134,6 +135,10 @@ public struct ConversationScreen: View {
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   @State private var expanded: Set<String> = []
   @State private var markedRead: Bool = false
+  /// The snooze sheet is open.
+  @State private var snoozing: Bool = false
+  /// The reminder sheet is open, for the opened message.
+  @State private var reminding: Bool = false
   @Environment(\.pathname) private var pathname
 
   /// Leaves the conversation once an action takes it out of its folder (`useLeaveOpenConversation`): below `lg` back to the list; beside
@@ -222,7 +227,30 @@ public struct ConversationScreen: View {
           mailboxes: mailboxes.value ?? [],
           labels: labels.value ?? [],
           onLeave: { removed in leave(removed) },
+          onSnooze: { snoozing = true },
+          onRemind: { reminding = true },
         ),
+      )
+      .sheet(
+        snoozing,
+        {
+          BottomSheet {
+            SnoozeSheet(
+              onSnooze: { until in
+                leave(folder)
+                snooze(folder, until: until)
+              },
+              onClose: { snoozing = false },
+            )
+          }
+          .detached()
+        },
+        { onDismiss: { snoozing = false } },
+      )
+      .sheet(
+        reminding,
+        { BottomSheet { CreateReminderSheet(relatedMessageId: opened.id, onClose: { reminding = false }) }.detached() },
+        { onDismiss: { reminding = false } },
       )
       .documentTitle("\(opened.subject.isEmpty ? String(localized: "tabs.inbox") : opened.subject) \(String(localized: "app.titleSuffix"))")
       .task(id: thread.value == none ? "" : messageId) { markRead(all) }
@@ -396,13 +424,18 @@ struct UnreadableEntry: View {
 }
 
 /// The conversation's toolbar (`MessageDetail`'s `PageHeader`; its Back is the router's, by Bloom's toolbar contract): Move to a folder
-/// and Label; Archive (Move to Inbox in Archive), Report spam, Delete, Star and Mark as unread; Pin and Download .eml under More.
+/// and Label; Archive (Move to Inbox in Archive), Snooze, Report spam, Delete, Star and Mark as unread; Pin, a reminder and Download .eml
+/// under More.
 struct ConversationToolbar: View {
   let opened: Message
   let folder: [Message]
   let mailboxes: [Mailbox]
   let labels: [MailLabel]
   let onLeave: ([Message]) -> Void
+  /// Opens the snooze sheet.
+  let onSnooze: () -> Void
+  /// Opens the reminder sheet.
+  let onRemind: () -> Void
 
   var body: some View {
     let archived = isArchived(folder, mailboxes)
@@ -436,6 +469,7 @@ struct ConversationToolbar: View {
                   archive(folder, mailboxes)
                 }
               }
+            Button(Icon(.time)).label(String(localized: "message.actions.snooze")).onPress { onSnooze() }
             Button(Icon(.spam)).label(String(localized: "message.actions.reportSpam")).onPress {
               if let spam = specialMailbox(mailboxes, SPECIAL_SPAM) {
                 onLeave(folder)
@@ -461,6 +495,7 @@ struct ConversationToolbar: View {
             Item(String(localized: opened.flags.pinned ? "message.actions.unpin" : "message.actions.pin"))
               .icon(opened.flags.pinned ? .unpin : .pushpin)
               .onPress { setPinned(opened.id, !opened.flags.pinned) }
+            Item(String(localized: "reminder.create.title")).icon(.calendar).onPress { onRemind() }
             Item(String(localized: "message.actions.downloadEml")).icon(.download).onPress {
               Task {
                 do {

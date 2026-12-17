@@ -1,0 +1,92 @@
+// Reminders and snooze (the Expo app's `services/emailApi.ts`: `createReminder`, `listReminders`, `updateReminder`, `deleteReminder`,
+// `snoozeMessage`, `unsnoozeMessage`; `ReminderSchema` in `schemas/emailSchemas.ts`, which the contract does not cover yet).
+
+/// A reminder of the person's (`ReminderSchema`): what to remember, when, and the message it is about.
+public struct Reminder: Codable, Equatable {
+  public let _id: String
+  public let userId: String
+  public let text: String
+  public let remindAt: String
+  public let completed: Bool
+  public let pinned: Bool
+  public let snoozedUntil: String?
+  public let relatedMessageId: String?
+  public let createdAt: String
+  public let updatedAt: String
+}
+
+/// A page of reminders.
+public struct ReminderPage: Equatable {
+  public let reminders: [Reminder]
+  public let pagination: Pagination
+}
+
+/// What a change to a reminder sets (`updateReminder`'s `updates`): only what is named; `unsnooze` clears `snoozedUntil`.
+public struct ReminderChange: Equatable {
+  public var text: String? = none
+  public var remindAt: Date? = none
+  public var completed: Bool? = none
+  public var pinned: Bool? = none
+  public var snoozedUntil: Date? = none
+  public var unsnooze: Bool = false
+
+  /// The request's body.
+  public var json: JSONValue {
+    var fields: [String: JSONValue] = [:]
+    if let t = text { fields["text"] = String.encode(t) }
+    if let at = remindAt { fields["remindAt"] = String.encode(at.iso8601) }
+    if let done = completed { fields["completed"] = Bool.encode(done) }
+    if let on = pinned { fields["pinned"] = Bool.encode(on) }
+    if let until = snoozedUntil { fields["snoozedUntil"] = String.encode(until.iso8601) } else if unsnooze { fields["snoozedUntil"] = JSONValue.null }
+    return jsonObject(fields)
+  }
+}
+
+extension EmailApi {
+  // ─── Reminders ──────────────────────────────────────────────────
+
+  /// A new reminder (`POST /email/reminders`), about a message when `relatedMessageId` names one.
+  public func createReminder(_ text: String, remindAt: Date, relatedMessageId: String? = none) async throws -> Reminder {
+    var fields: [String: JSONValue] = ["text": String.encode(text), "remindAt": String.encode(remindAt.iso8601)]
+    if let id = relatedMessageId { fields["relatedMessageId"] = String.encode(id) }
+    let body = try await write(.post, "email/reminders", json: jsonObject(fields))
+    return try decoded(unwrapped(body), Reminder.self, "email/reminders")
+  }
+
+  /// The person's reminders (`GET /email/reminders`): the open ones, or every one with `includeCompleted`.
+  public func listReminders(includeCompleted: Bool = false, limit: Int? = none, offset: Int? = none, cancellation: TaskSignal? = none) async throws -> ReminderPage {
+    var query: [String: String] = [:]
+    if includeCompleted { query["completed"] = "true" }
+    if let count = limit { query["limit"] = "\(count)" }
+    if let skip = offset { query["offset"] = "\(skip)" }
+    let body = try await read("email/reminders", query: query, cancellation: cancellation)
+    return ReminderPage(
+      reminders: try decodedList(body?.object?["data"], Reminder.self, "email/reminders"),
+      pagination: try decoded(body?.object?["pagination"], Pagination.self, "email/reminders"),
+    )
+  }
+
+  /// Changes a reminder (`PUT /email/reminders/:id`).
+  public func updateReminder(_ reminderId: String, _ change: ReminderChange) async throws -> Reminder {
+    let path = "email/reminders/\(percentEncoded(reminderId))"
+    return try decoded(unwrapped(try await write(.put, path, json: change.json)), Reminder.self, path)
+  }
+
+  /// Deletes a reminder (`DELETE /email/reminders/:id`).
+  public func deleteReminder(_ reminderId: String) async throws {
+    let _ = try await write(.delete, "email/reminders/\(percentEncoded(reminderId))")
+  }
+
+  // ─── Snooze ─────────────────────────────────────────────────────
+
+  /// Snoozes a message until a moment (`POST /email/messages/:id/snooze`): out of its folder until then.
+  public func snoozeMessage(_ messageId: String, until: Date) async throws {
+    let body = jsonObject(["until": String.encode(until.iso8601)])
+    let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/snooze", json: body)
+  }
+
+  /// Brings a snoozed message back now (`POST /email/messages/:id/unsnooze`).
+  public func unsnoozeMessage(_ messageId: String) async throws {
+    let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/unsnooze")
+  }
+}

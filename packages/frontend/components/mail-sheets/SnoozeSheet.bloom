@@ -1,0 +1,37 @@
+// The snooze sheet (the Expo app's `SnoozeSheet`): the quick times worth offering now (`snoozePresets`), each with when it lands. The
+// conversation and the list present it the same way:
+//
+//     .sheet(snoozing, { BottomSheet { SnoozeSheet(onSnooze: { until in … }, onClose: { snoozing = false }) }.detached() },
+//            { onDismiss: { snoozing = false } })
+
+import TimePresets
+
+/// What a snooze choice says (`getSnoozeOptions`' sublabel): the time for later today, else the day and the time.
+func snoozeChoiceLabel(_ preset: TimePreset) -> String {
+  let when = preset.label.hasSuffix(".laterToday") ? presetTime(preset.date) : "\(presetDay(preset.date)), \(presetTime(preset.date))"
+  return "\(String(localized: preset.label)) · \(when)"
+}
+
+/// The sheet's body: its title in its toolbar (the sheet draws its close), a button per choice.
+public struct SnoozeSheet: View {
+  /// The moment chosen; the sheet closes after it.
+  let onSnooze: (Date) -> Void
+  let onClose: () -> Void
+  @State private var presets: [TimePreset] = snoozePresets(now: Date.now)
+
+  public var body: some View {
+    VStack(alignment: .stretch, spacing: .sm) {
+      for preset in presets {
+        Button(snoozeChoiceLabel(preset)).style(.subtle).onPress {
+          onSnooze(preset.date)
+          onClose()
+        }
+        .id(preset.label)
+      }
+    }
+    .padding(.all, .lg)
+    .frame(width: .full)
+    .topToolbar(TopToolbar(String(localized: "snooze.title")))
+    .label(String(localized: "snooze.title"))
+  }
+}

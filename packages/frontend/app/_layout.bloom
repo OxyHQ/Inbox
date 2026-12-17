@@ -19,7 +19,8 @@ import ShellKit
 
 struct RootLayout: View {
   private let session = Session.shared
-  private let appearance = Appearance.shared
+  /// Bloom's appearance, the Expo app's choice on inbo.sh adopted first (`inboxAppearance`, `state/inbox-preferences`).
+  private let appearance = inboxAppearance()
   @Environment(\.pathname) private var pathname
 
   var body: some View {

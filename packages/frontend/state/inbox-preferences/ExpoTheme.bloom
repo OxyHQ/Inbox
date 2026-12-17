@@ -1,0 +1,36 @@
+// The light, dark or system choice the Expo app kept on inbo.sh (`contexts/theme-context.tsx`, localStorage `inbox_theme_preference`),
+// handed once to Bloom's own appearance setting, so the person's choice outlives the move to the Bloom app; from then on Bloom's key
+// rules and the old one is gone. A choice already made in the Bloom app wins: the Expo key is then dropped, never applied.
+//
+// This can go once inbo.sh has run the Bloom app for a few months (every returning browser has adopted its old choice by then).
+
+/// The Expo app's key for the theme choice (`INBOX_THEME_STORAGE_KEY`).
+public let EXPO_THEME_KEY = "inbox_theme_preference"
+
+/// Bloom's appearance store (`Appearance.shared`'s): a `mode` there is a choice made in the Bloom app.
+let BLOOM_APPEARANCE_STORE = KeyValueStore(name: "bloom.appearance")
+
+/// Hands the Expo app's theme choice to `appearance`, once: adopted only when the Bloom app holds no choice of its own (`store`'s
+/// `mode`), and the old key removed either way.
+public func adoptExpoTheme(_ appearance: Appearance, store: KeyValueStore = BLOOM_APPEARANCE_STORE) {
+  guard let legacy = RawLocalStorage.string(EXPO_THEME_KEY) else { return }
+  RawLocalStorage.remove(EXPO_THEME_KEY)
+  if store.string("mode") != none { return }
+  switch legacy {
+  case "light":
+    appearance.setMode(.light)
+  case "dark":
+    appearance.setMode(.dark)
+  case "system":
+    appearance.setMode(.system)
+  default:
+    return
+  }
+}
+
+/// The app's appearance, with the Expo app's choice adopted first (before the root draws, so the first frame is in it). After the first
+/// call the Expo key is gone, so a later one reads nothing.
+public func inboxAppearance() -> Appearance {
+  adoptExpoTheme(Appearance.shared)
+  return Appearance.shared
+}

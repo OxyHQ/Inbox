@@ -1,0 +1,41 @@
+// The Expo app's theme choice handed once to Bloom's appearance setting.
+
+import InboxPreferences
+
+test("the Expo app's choice is adopted once, and its key goes") {
+  let store = KeyValueStore(name: "expo-theme-test-a")
+  store.remove("mode")
+  let appearance = Appearance(store: store)
+  RawLocalStorage.set("dark", for: EXPO_THEME_KEY)
+  adoptExpoTheme(appearance, store: store)
+  #expect(appearance.mode == AppearanceMode.dark)
+  #expect(store.string("mode") == "dark")
+  #expect(RawLocalStorage.string(EXPO_THEME_KEY) == none)
+  // Once: a later choice in the Bloom app is never overwritten by the Expo key, which is gone.
+  appearance.setMode(.light)
+  adoptExpoTheme(appearance, store: store)
+  #expect(appearance.mode == AppearanceMode.light)
+}
+
+test("a choice made in the Bloom app wins: the Expo key is dropped, not applied") {
+  let store = KeyValueStore(name: "expo-theme-test-b")
+  store.set("light", for: "mode")
+  let appearance = Appearance(store: store)
+  RawLocalStorage.set("dark", for: EXPO_THEME_KEY)
+  adoptExpoTheme(appearance, store: store)
+  #expect(appearance.mode == AppearanceMode.light)
+  #expect(RawLocalStorage.string(EXPO_THEME_KEY) == none)
+}
+
+test("no Expo key, or one that names no mode, changes nothing") {
+  let store = KeyValueStore(name: "expo-theme-test-c")
+  store.remove("mode")
+  let appearance = Appearance(store: store)
+  RawLocalStorage.remove(EXPO_THEME_KEY)
+  adoptExpoTheme(appearance, store: store)
+  #expect(appearance.mode == AppearanceMode.system)
+  RawLocalStorage.set("sepia", for: EXPO_THEME_KEY)
+  adoptExpoTheme(appearance, store: store)
+  #expect(store.string("mode") == none)
+  #expect(RawLocalStorage.string(EXPO_THEME_KEY) == none)
+}

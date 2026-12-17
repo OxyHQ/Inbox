@@ -12,6 +12,7 @@
 
 import EmailApi
 import InboxPreferences
+import MailAttention
 import MailReads
 import OxyHost
 import Session
@@ -123,3 +124,24 @@ public func followPushOpens() -> () -> Void {
   Notifications.onOpen { data in if let path = inboxPushPath(data) { push(href: path) } }
 }
 
+/// Whether a push that arrives while Inbosh is in front is shown (`foregroundPresentationForPush`): only a new-mail push, only the
+/// first word of its message (the realtime toast may have claimed it already, `NewMailAttention`: whichever comes first is the one
+/// the person sees), and not while the person is looking at the folder it landed in, where the new row is the notification.
+@MainActor
+public func showsPushInFront(_ data: [String: String], pathname: String) -> Bool {
+  if data["type"] != INBOX_EMAIL_PUSH_TYPE { return false }
+  guard let messageId = data["messageId"] else { return false }
+  if messageId.isEmpty { return false }
+  if !NewMailAttention.shared.claim(messageId) { return false }
+  if let mailbox = data["mailboxId"] {
+    if !mailbox.isEmpty && isLookingAtMailbox(mailbox, pathname: pathname) { return false }
+  }
+  return true
+}
+
+/// While the app shows `pathname`: each push that arrives in front is shown only when `showsPushInFront` says so
+/// (`Notifications.onForeground`). Ends with the call it returns.
+@MainActor
+public func followPushesInFront(pathname: String) -> () -> Void {
+  Notifications.onForeground { data in showsPushInFront(data, pathname: pathname) }
+}

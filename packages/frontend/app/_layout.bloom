@@ -59,6 +59,13 @@ struct RootLayout: View {
       defer { leave() }
       await Task.cancellation
     }
+    // A push that arrives while the app is in front is shown only when nothing on screen says it already (the toast, the folder in
+    // front: `useForegroundNotificationHandler`), asked anew for each address.
+    .task(id: pathname) {
+      let stop = followPushesInFront(pathname: pathname)
+      defer { stop() }
+      await Task.cancellation
+    }
     // A tapped new-mail push opens its conversation while someone is signed in (one that started the app waits for this).
     .task(id: session.accountId ?? "") {
       if session.accountId == none { return }

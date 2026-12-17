@@ -1,4 +1,4 @@
-// Settings' reads (the Expo app's `useQuota`), keyed as every read of the person's mail is: with the account's id.
+// Settings' reads (the Expo app's `useQuota`, `useSettings`), keyed as every read of the person's mail is: with the account's id.
 
 import Session
 
@@ -6,3 +6,7 @@ import Session
 @MainActor
 public func quotaKey() -> QueryKey { mailKey(["quota"]) }
 
+
+/// The mail settings (`emailKeys.settings`): Settings → Account and the composer's signature.
+@MainActor
+public func settingsKey() -> QueryKey { mailKey(["settings"]) }

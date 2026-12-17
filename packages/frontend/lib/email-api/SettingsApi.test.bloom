@@ -1,0 +1,22 @@
+// The mail settings and the quota as the API answers them (`EmailSettingsSchema`, `QuotaUsageSchema`).
+
+import EmailApi
+
+test("settings read with the responder's optional fields absent or null") {
+  let settings = try JSON.decode(
+    EmailSettings.self,
+    from: "{\"signature\":\"Ada\",\"autoReply\":{\"enabled\":false,\"startDate\":null},\"autoForwardTo\":\"a@b.co\"}",
+  )
+  #expect(settings.signature == "Ada")
+  #expect(!settings.autoReply.enabled)
+  #expect(settings.autoReply.subject == none)
+  #expect(settings.autoReply.startDate == none)
+  #expect(settings.autoForwardTo == "a@b.co")
+  #expect(settings.autoForwardKeepCopy == none)
+}
+
+test("a quota from a server that sends no plan reads") {
+  let quota = try JSON.decode(QuotaUsage.self, from: "{\"used\":1,\"limit\":100,\"percentage\":1}")
+  #expect(quota.plan == none)
+  #expect(quota.limit == 100.0)
+}

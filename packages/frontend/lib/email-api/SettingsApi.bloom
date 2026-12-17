@@ -1,4 +1,5 @@
-// Settings' calls of the mail API (the Expo app's `services/emailApi.ts`, its Quota section): what Settings → Storage reads.
+// Settings' calls of the mail API (the Expo app's `services/emailApi.ts`, its Quota and Settings sections): what Settings → Storage
+// reads, and the mail settings Settings → Account edits and the composer reads (the signature).
 
 /// The mailbox's storage (`QuotaUsageSchema`): bytes used, the limit, the API's raw percentage, and the plan the limits came from
 /// (`free`, `plus`, `pro`, `business`; absent on an older server).
@@ -9,11 +10,43 @@ public struct QuotaUsage: Codable, Equatable {
   public let plan: String?
 }
 
+/// The vacation responder (`EmailSettingsSchema.autoReply`): on or off, its subject and message, and its window.
+public struct AutoReply: Codable, Equatable {
+  public let enabled: Bool
+  public let subject: String?
+  public let body: String?
+  public let startDate: String?
+  public let endDate: String?
+}
+
+/// The person's mail settings (`EmailSettingsSchema`): the signature, the vacation responder, the forwarding address and whether a
+/// forwarded message keeps a copy here, and the mailbox's address.
+public struct EmailSettings: Codable, Equatable {
+  public let signature: String
+  public let autoReply: AutoReply
+  public let autoForwardTo: String?
+  public let autoForwardKeepCopy: Bool?
+  public let address: String?
+}
+
 extension EmailApi {
   // ─── Quota ──────────────────────────────────────────────────────
 
   /// The mailbox's storage (`GET /email/quota`).
   public func getQuota(cancellation: TaskSignal? = none) async throws -> QuotaUsage {
     try decoded(unwrapped(try await read("email/quota", cancellation: cancellation)), QuotaUsage.self, "email/quota")
+  }
+
+  // ─── Settings ───────────────────────────────────────────────────
+
+  /// The mail settings (`GET /email/settings`).
+  public func getSettings(cancellation: TaskSignal? = none) async throws -> EmailSettings {
+    try decoded(unwrapped(try await read("email/settings", cancellation: cancellation)), EmailSettings.self, "email/settings")
+  }
+
+  /// Changes the mail settings (`PUT /email/settings`): only the fields `patch` names (`signature`, `autoReply`, `autoForwardTo`,
+  /// `autoForwardKeepCopy`); the server keeps the rest.
+  public func updateSettings(_ patch: JSONValue) async throws {
+    let _ = try await write(.put, "email/settings", json: patch)
   }
 }

@@ -1,0 +1,10 @@
+// What makes a typed address usable (the Expo app's `schemas/emailSchemas.ts`, `RecipientEmailSchema`, Zod's email rule): the
+// composer's recipients and Settings → Account's forwarding address.
+
+let RECIPIENT_EMAIL = "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+\\-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+
+/// Whether a typed string is a usable address (`isValidRecipientEmail`), whitespace around it aside.
+public func isValidRecipientEmail(_ value: String) -> Bool {
+  guard let rule = try? Regex(RECIPIENT_EMAIL) else { return false }
+  return rule.isMatch(value.trimmed())
+}

@@ -193,10 +193,10 @@ struct SubscriptionsBody: View {
   }
 
   func toolbar() -> View {
-    // A destination of the menu: the menu leads it, no Back (Bloom's toolbar contract: the two are two ways out).
+    // A destination of the menu: the shell's menu button leads it (AppShell `menuButton`), no Back (Bloom's toolbar contract: the two
+    // are two ways out).
     TopToolbar(String(localized: "drawer.subscriptions"))
       .navigationBarBackButtonHidden()
-      .toolbarLeading(MenuButton())
       .inPage()
       .testID("subscriptions-header")
   }

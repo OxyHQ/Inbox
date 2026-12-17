@@ -62,6 +62,9 @@ public struct InboxShell: View {
       drawerOpen: Binding(get: open, set: { on in if on { menu.show() } else { menu.hide() } }),
       navWidth: sidebarWidth(.sm, collapsed: collapsed && !open, hasAction: true),
       expandedNavWidth: sidebarWidth(.sm, collapsed: false, hasAction: true),
+      // The menu button on every root screen's top toolbar, where the shell has a drawer (Bloom's AppShell, one for every app).
+      menuButton: true,
+      menuLabel: String(localized: "search.openMenu"),
     )
     // The mail's live events on Oxy's one connection, per account (`useInboxSocket`): new mail, counts, changes.
     .task(id: Session.shared.accountId ?? "") {

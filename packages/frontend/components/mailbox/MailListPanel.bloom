@@ -533,6 +533,12 @@ struct MailListBody: View {
     }
   }
 
+  /// An empty Drafts or Sent offers Compose (`canCompose`).
+  func canCompose() -> Bool {
+    let special = folder()?.specialUse ?? ""
+    return special == SPECIAL_DRAFTS || special == SPECIAL_SENT
+  }
+
   func empty() -> View {
     if pages.isLoading {
       ListSkeleton(count: 8)
@@ -541,9 +547,20 @@ struct MailListBody: View {
         .illustration(UnavailableIllustration(size: EMPTY_ART))
         .description(String(localized: "ui.message.loadErrorDescription"))
         .action(Button(String.common(.retry)).onPress { Task { try? await pages.refetch() } })
-    } else {
+    } else if canCompose() {
+      // Drafts and Sent offer Compose (`canCompose`).
+      EmptyState(String(localized: "inbox.emptyByView.title", args: ["mailbox": title]))
+        .illustration(OrganizeIllustration(size: EMPTY_ART))
+        .description(String(localized: emptyDescriptionKey(source, mailboxes)))
+        .action(Button(String(localized: "inbox.composeFabLabel")).onPress { push(href: "/compose") })
+    } else if isInboxSource(source, mailboxes) {
       EmptyState(String(localized: "inbox.emptyByView.title", args: ["mailbox": title]))
         .illustration(MailboxIllustration(size: EMPTY_ART))
+        .description(String(localized: emptyDescriptionKey(source, mailboxes)))
+    } else {
+      // Any other folder, Starred or a label: the folders' art (`folders`).
+      EmptyState(String(localized: "inbox.emptyByView.title", args: ["mailbox": title]))
+        .illustration(OrganizeIllustration(size: EMPTY_ART))
         .description(String(localized: emptyDescriptionKey(source, mailboxes)))
     }
   }

@@ -1,0 +1,22 @@
+// The search's keyed reads (the Expo app's `emailKeys.savedSearches`, `emailKeys.subscriptions`, `emailKeys.search`), each with the
+// account's id as every key of the person's mail has (MailReads.bloom).
+
+import EmailApi
+
+/// The saved searches (`emailKeys.savedSearches`): the search's bar and Settings both read it.
+@MainActor
+public func savedSearchesKey() -> QueryKey { mailKey(["saved-searches"]) }
+
+/// The saved searches (`useSavedSearches`).
+@MainActor
+public func savedSearchesQuery() -> QuerySpec<[SavedSearch]> {
+  QuerySpec(key: savedSearchesKey(), enabled: mailReadable()) { signal in try await mailApi().listSavedSearches(cancellation: signal) }
+}
+
+/// The subscriptions' pages (`emailKeys.subscriptions`).
+@MainActor
+public func subscriptionsKey() -> QueryKey { mailKey(["subscriptions"]) }
+
+/// A search's pages (`emailKeys.search`): one key per search the API is asked.
+@MainActor
+public func searchKey(_ options: SearchOptions) -> QueryKey { mailKey(["search", JSON.stringify(searchFiltersJSON(options))]) }

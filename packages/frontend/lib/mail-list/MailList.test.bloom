@@ -132,3 +132,50 @@ test("a list's address: the Inbox at /, a special folder by its view, a folder o
   #expect(sourceHref(.starred, boxes) == "/starred")
   #expect(sourceHref(.label("my work"), boxes) == "/label/my%20work")
 }
+
+func reminder(_ id: String, at: String, completed: Bool = false) -> Reminder {
+  Reminder(_id: id, userId: "u", text: id, remindAt: at, completed: completed, pinned: false, snoozedUntil: none, relatedMessageId: none, createdAt: at, updatedAt: at)
+}
+
+test("the list leads with the rows it could not read, then the due reminders, and the upcoming ones when there are three at most") {
+  let now = Date.parse(iso8601: "2026-12-14T12:00:00Z") ?? Date.now
+  let (messages, _) = parsedList([wire("today", thread: "a", date: "2026-12-14T10:00:00Z")])
+  let extras = ListExtras(
+    reminders: [reminder("due", at: "2026-12-14T09:00:00Z"), reminder("done", at: "2026-12-14T08:00:00Z", completed: true), reminder("soon", at: "2026-12-14T15:00:00Z")],
+    unreadable: [UnreadableMessage(id: "bad", from: "Ada", subject: "Broken", receivedAt: none)],
+  )
+  let ids = mailListLines(groupThreads(messages), now: now, extras: extras).map { $0.id }
+  #expect(ids == ["heading-unreadable-0", "unreadable-bad", "heading-reminders-1", "reminder-due", "reminder-soon", "heading-today-2", "today"])
+  // Four still to come: only the due ones show.
+  let many = [reminder("a", at: "2026-12-15T09:00:00Z"), reminder("b", at: "2026-12-15T10:00:00Z"), reminder("c", at: "2026-12-15T11:00:00Z"), reminder("d", at: "2026-12-15T12:00:00Z")]
+  let (due, upcoming) = remindersShown(many, now: now)
+  #expect(due.isEmpty)
+  #expect(upcoming.isEmpty)
+}
+
+test("a heading counts its rows; the brief's conversations are not repeated, and Snoozed keeps its order without Pinned") {
+  let (messages, _) = parsedList([
+    wire("a", thread: "a", date: "2026-12-14T10:00:00Z"),
+    wire("b", thread: "b", date: "2026-12-14T09:00:00Z", pinned: true),
+    wire("c", thread: "c", date: "2026-12-14T08:00:00Z"),
+  ])
+  let now = Date.parse(iso8601: "2026-12-14T12:00:00Z") ?? Date.now
+  let lines = mailListLines(groupThreads(messages), now: now, extras: ListExtras(pinsFirst: false, hidden: ["c"]))
+  #expect(lines.map { $0.id } == ["heading-today-0", "a", "b"])
+  #expect(lines[0] == MailListLine.heading(.date(.today), 0, 2))
+}
+
+test("the next reminder to come due moves the list then, never more than an hour away") {
+  let now = Date.parse(iso8601: "2026-12-14T12:00:00Z") ?? Date.now
+  #expect(nextReminderDelay([reminder("soon", at: "2026-12-14T12:00:10Z")], now: now) == 10050.0)
+  #expect(nextReminderDelay([reminder("far", at: "2026-12-20T12:00:00Z")], now: now) == 3600000.0)
+  #expect(nextReminderDelay([reminder("past", at: "2026-12-14T11:00:00Z")], now: now) == none)
+}
+
+test("a reminder is overdue to the minute, else today, tomorrow or later") {
+  let now = Date.parse(iso8601: "2026-12-14T12:00:00Z") ?? Date.now
+  #expect(reminderWhen("2026-12-14T11:59:00Z", now: now) == ReminderWhen.overdueToday)
+  #expect(reminderWhen("2026-12-10T09:00:00Z", now: now) == ReminderWhen.overdue)
+  #expect(reminderWhen("2026-12-14T12:30:00Z", now: now) == ReminderWhen.today)
+  #expect(reminderWhen("2026-12-25T09:00:00Z", now: now) == ReminderWhen.later)
+}

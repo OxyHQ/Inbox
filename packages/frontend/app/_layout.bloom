@@ -3,7 +3,9 @@
 // below it), the list panel beside the stack of app/'s screens (BloomUI's `AppShellPanels`: side by side from `lg`, one at a time
 // below it), and the compact window's bottom bar. What the whole app does once: the Oxy session's cold boot and the theme.
 
+import DevicePush
 import InboxAlia
+import InboxPreferences
 import InboxSettings
 import Landing
 import Mailbox
@@ -50,6 +52,26 @@ struct RootLayout: View {
     }
     // The browser remembers whether it was last signed in, so `/` opens on the mail while the session is read again.
     .onChange(of: session.phase) { _, _ in rememberSession() }
+    // A tapped new-mail push opens its conversation while someone is signed in (one that started the app waits for this).
+    .task(id: session.accountId ?? "") {
+      if session.accountId == none { return }
+      let stop = followPushOpens()
+      defer { stop() }
+      await Task.cancellation
+    }
+    // This device's pushes while someone is signed in with "Push notifications" on (`usePushRegistration`): the system's prompt,
+    // the device's token told to Oxy for this account and again when it changes; the preference turned off tells Oxy to stop.
+    .task(id: "\(session.accountId ?? "")-\(InboxPreferences.shared.prefs.pushNotifications)") {
+      guard let account = session.accountId else { return }
+      if !InboxPreferences.shared.prefs.pushNotifications {
+        await dropDevicePush(account: account)
+        return
+      }
+      let stop = followDevicePushToken(account: account)
+      defer { stop() }
+      await registerDevicePush(account: account)
+      await Task.cancellation
+    }
     // The account's own colour (`useAccountColor`), else Inbosh's blue: set once here, inherited by everything.
     .colorPreset(session.colorPreset)
     // Light, dark or the system's, as the person chose in Settings → Appearance (kept on this device).

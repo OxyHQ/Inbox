@@ -126,3 +126,32 @@ test("a new label's colours keep the Expo app's names") {
   #expect(labelColorKey("#000000") == "blue")
   #expect(LABEL_COLORS.count == LABEL_COLOR_NAMES.count)
 }
+
+func contact(_ id: String) -> Contact { Contact(_id: id, name: id, email: "\(id)@oxy.so", company: none, notes: none, starred: false) }
+
+func contactsPage(_ ids: [String], offset: Int, hasMore: Bool) -> ContactsPage {
+  ContactsPage(contacts: ids.map { contact($0) }, pagination: Pagination(total: 300, limit: 100, offset: offset, hasMore: hasMore, nextCursor: none))
+}
+
+test("contacts page on, and stop at the end or at an empty page") {
+  #expect(nextContactsOffset(contactsPage(["a", "b"], offset: 0, hasMore: true)) == 100)
+  #expect(nextContactsOffset(contactsPage(["a"], offset: 100, hasMore: false)) == none)
+  #expect(nextContactsOffset(contactsPage([], offset: 200, hasMore: true)) == none)
+}
+
+test("a contact repeated by a shifted page is shown once") {
+  let rows = uniqueContacts([contactsPage(["a", "b"], offset: 0, hasMore: true), contactsPage(["b", "c"], offset: 100, hasMore: false)])
+  #expect(rows.map { $0._id } == ["a", "b", "c"])
+}
+
+test("a new contact leaves its empty optional fields out, an edit clears them") {
+  var form = ContactForm(name: " Ann ", email: "ann@oxy.so ")
+  #expect(contactFormValid(form))
+  let created = contactFields(form)
+  #expect(created.name == "Ann")
+  #expect(created.company == none)
+  form.editingId = "c1"
+  #expect(contactFields(form).company == "")
+  #expect(!contactFormValid(ContactForm(name: "Ann", email: "ann@oxy")))
+  #expect(!contactFormValid(ContactForm(name: " ", email: "ann@oxy.so")))
+}

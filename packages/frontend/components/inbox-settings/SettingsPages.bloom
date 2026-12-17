@@ -19,6 +19,8 @@ public struct InboxSettingsPage: View {
       InboxPrefsSettings()
     } else if id == "labels" {
       LabelsSettings()
+    } else if id == "contacts" {
+      ContactsSettings()
     } else if id == "privacy" {
       PrivacySettings()
     } else if id == "ai" {

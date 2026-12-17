@@ -1,0 +1,95 @@
+// The person's address book (the Expo app's `services/emailApi.ts`, its Contacts section, without the composer's suggestions):
+// Settings → Contacts lists, searches, adds, edits and deletes them.
+
+/// An address-book entry (`emailContactSchema`): `company` and `notes` are none when unset.
+public struct Contact: Codable, Equatable, Identifiable {
+  public let _id: String
+  public let name: String
+  public let email: String
+  public let company: String?
+  public let notes: String?
+  public let starred: Bool
+
+  public var id: String { _id }
+}
+
+/// A page of contacts and where it stands.
+public struct ContactsPage: Equatable {
+  public let contacts: [Contact]
+  public let pagination: Pagination
+}
+
+/// The most contacts one page asks for: the API clamps `limit` to 100 (`CONTACTS_PAGE_SIZE`).
+public let CONTACTS_PAGE_SIZE = 100
+
+/// The offset of the page after `last`, or none when there is none (`nextContactsOffset`): a page that came back empty while
+/// claiming more would loop forever.
+public func nextContactsOffset(_ last: ContactsPage) -> Int? {
+  if !last.pagination.hasMore || last.contacts.isEmpty { return none }
+  return last.pagination.offset + max(last.pagination.limit, last.contacts.count)
+}
+
+/// The pages' contacts, each once: a contact created or deleted between two page reads shifts every offset after it, so a later
+/// page can repeat a row already shown; the first is kept.
+public func uniqueContacts(_ pages: [ContactsPage]) -> [Contact] {
+  var seen: Set<String> = []
+  var rows: [Contact] = []
+  for page in pages {
+    for contact in page.contacts {
+      if seen.contains(contact._id) { continue }
+      seen.insert(contact._id)
+      rows.append(contact)
+    }
+  }
+  return rows
+}
+
+/// The fields a contact is saved with (`createContact`, `updateContact`).
+public struct ContactFields: Equatable {
+  public let name: String
+  public let email: String
+  /// None leaves it out (a new contact); `""` clears it (an edit).
+  public let company: String?
+  public let notes: String?
+  public let starred: Bool
+}
+
+func contactJSON(_ fields: ContactFields) -> JSONValue {
+  var out: [String: JSONValue] = [
+    "name": String.encode(fields.name),
+    "email": String.encode(fields.email),
+    "starred": Bool.encode(fields.starred),
+  ]
+  if let company = fields.company { out["company"] = String.encode(company) }
+  if let notes = fields.notes { out["notes"] = String.encode(notes) }
+  return jsonObject(out)
+}
+
+extension EmailApi {
+  // ─── Contacts ───────────────────────────────────────────────────
+
+  /// A page of the person's contacts (`GET /email/contacts`), filtered by `query` when there is one.
+  public func listContacts(query: String?, offset: Int, cancellation: TaskSignal? = none) async throws -> ContactsPage {
+    var params: [String: String] = ["limit": "\(CONTACTS_PAGE_SIZE)", "offset": "\(offset)"]
+    if let q = query { params["q"] = q }
+    let body = try await read("email/contacts", query: params, cancellation: cancellation)
+    let contacts = try decodedList(body?["data"], Contact.self, "email/contacts")
+    let pagination = try decoded(body?["pagination"], Pagination.self, "email/contacts")
+    return ContactsPage(contacts: contacts, pagination: pagination)
+  }
+
+  /// A new contact (`POST /email/contacts`).
+  public func createContact(_ fields: ContactFields) async throws {
+    let _ = try await write(.post, "email/contacts", json: contactJSON(fields))
+  }
+
+  /// Changes a contact (`PUT /email/contacts/:id`).
+  public func updateContact(_ contactId: String, _ fields: ContactFields) async throws {
+    let _ = try await write(.put, "email/contacts/\(percentEncoded(contactId))", json: contactJSON(fields))
+  }
+
+  /// Deletes a contact (`DELETE /email/contacts/:id`).
+  public func deleteContact(_ contactId: String) async throws {
+    let _ = try await write(.delete, "email/contacts/\(percentEncoded(contactId))")
+  }
+}

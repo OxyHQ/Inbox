@@ -56,7 +56,10 @@ struct SummarySection: View {
   var body: some View {
     Accordion($open) {
       AccordionItem("summary") {
-        AccordionTrigger(String(localized: "threadSummary.title"))
+        AccordionTrigger(HStack(alignment: .center, spacing: .xs) {
+          Icon(.sparkling)
+          Text(String(localized: "threadSummary.title"))
+        })
         AccordionContent {
           VStack(alignment: .leading, spacing: .md) {
             if !result.summary.isEmpty { Text(result.summary).selectable() }

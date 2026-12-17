@@ -1,0 +1,265 @@
+// Search (the Expo app's `SearchList` and `SearchHeader`): the list panel at `/search`, beside the conversation from `lg` and the whole
+// screen below it. Its toolbar is the search field (Back, the menu on a compact window); under it the filters' chips, the saved
+// searches, what is wrong with the search (a date that names no day, a folder that names none), what the AI read the search as, the
+// count, and the results: one row per conversation, the rows the client could not read first. Idle it offers the recent searches;
+// while the first page is read it draws Bloom's skeleton, never a spinner; a failure says so with Try again; no results offers Clear.
+//
+// What is typed and found is the account's search (`SearchSession`), so it outlives the panel's moves between layouts.
+
+import EmailApi
+import Illustrations
+import Mail
+import MailList
+import MailReads
+import MailSearch
+import Mailbox
+import Mailboxes
+import SearchSession
+import Session
+import SettingsDialog
+import ShellKit
+
+/// A page of results (`SEARCH_PAGE_SIZE`).
+let SEARCH_PAGE_SIZE = 50
+
+/// Leaves search (`useGoBack`): back where the person came from, else the Inbox.
+func leaveSearch() {
+  if canDismiss() { dismiss() } else { push(href: "/") }
+}
+
+/// The search panel, behind the sign-in.
+public struct SearchListPanel: View {
+  public var body: some View { PrivateContent(content: SearchListBody()) }
+}
+
+/// The search of the account in front.
+struct SearchListBody: View {
+  @Query(key: mailboxesKey(), enabled: mailReadable())
+  private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
+  @Query(key: labelsKey(), enabled: mailReadable())
+  private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
+  func session() -> SearchSession { SearchSession.shared }
+
+  /// Why a folder the search names is none (`mailboxNotice`): the folders are being read, failed, not read yet, or it is not one.
+  func mailboxNotice() -> String {
+    if mailboxes.isFetching { return String(localized: "search.ui.mailboxesLoading") }
+    if mailboxes.isFailed { return String(localized: "search.ui.mailboxesFailed") }
+    if mailboxes.value == none { return String(localized: "search.ui.mailboxesNotReady") }
+    return String(localized: "search.ui.mailboxUnavailable")
+  }
+
+  var body: some View {
+    let folders = mailboxes.value ?? []
+    let plan = searchPlan(
+      query: session().query,
+      submitted: session().submittedQuery,
+      filters: session().filters,
+      natural: session().natural,
+      mailboxes: folders,
+      labels: labels.value ?? [],
+    )
+    SearchResults(plan: plan, mailboxes: folders, mailboxNotice: plan.mailboxUnresolved ? mailboxNotice() : "")
+  }
+}
+
+/// The results of one search, read a page at a time.
+struct SearchResults: View {
+  let plan: SearchPlan
+  let mailboxes: [Mailbox]
+  let mailboxNotice: String
+  @PagedQuery(
+    key: searchKey(plan.options),
+    initialPage: "",
+    nextPage: { last, _, _, read in nextSearchPage(last.pagination, read) },
+    enabled: mailReadable() && plan.runs,
+  )
+  private var pages: MessagePage = { token, signal in
+    switch SearchPageParam.of(token) {
+    case .first:
+      return try await mailApi().search(plan.options, limit: SEARCH_PAGE_SIZE, cancellation: signal)
+    case let .cursor(cursor):
+      return try await mailApi().search(plan.options, limit: SEARCH_PAGE_SIZE, cursor: cursor, cancellation: signal)
+    case let .offset(offset):
+      return try await mailApi().search(plan.options, limit: SEARCH_PAGE_SIZE, offset: offset, cancellation: signal)
+    }
+  }
+  @Environment(\.pathname) private var pathname
+  func session() -> SearchSession { SearchSession.shared }
+
+  /// The conversation open beside the list (`/search/conversation/<id>`).
+  func openId() -> String? {
+    let parts = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }
+    if parts.count >= 3 && parts[0] == "search" && parts[1] == "conversation" { return parts[2] }
+    return none
+  }
+
+  /// A conversation opened from the results (`openConversation`): in place of the one open, else on top of the search.
+  func openConversation(_ id: String) {
+    let href = "/search/conversation/\(percentEncoded(id))"
+    if pathname.contains("/conversation/") { replace(href: href) } else { push(href: href) }
+  }
+
+  func open(_ group: ThreadGroup) {
+    let message = group.row
+    if message.flags.draft {
+      push(href: "/compose?draft=\(percentEncoded(message.id))")
+    } else {
+      openConversation(message.id)
+    }
+  }
+
+  /// Searching: the first page is being read.
+  func searching() -> Bool { plan.runs && pages.isLoading }
+
+  func items() -> [SearchItem] {
+    if !plan.runs { return [] }
+    return buildSearchItems(groupThreads(uniqueMessages(pages.pages)), collectUnreadable(pages.pages))
+  }
+
+  func row(_ item: SearchItem, _ active: String?) -> View {
+    switch item {
+    case let .conversation(group):
+      MailRow(data: rowData(group, locale: "", now: Date.now), strings: rowStrings(), active: active == group.row.id, onPress: { open(group) })
+    case let .unreadable(entry, _):
+      UnreadableRow(row: entry, onOpen: { id in openConversation(id) }).padding(.horizontal, .md).padding(.vertical, .xs)
+    }
+  }
+
+  func notice(_ text: String) -> View {
+    Text(text).font(.body2).liveRegion(.polite).padding(.horizontal, .lg).padding(.bottom, .md)
+  }
+
+  /// What the AI read the search as, with its close button, or that it is reading.
+  func reading() -> View {
+    HStack(alignment: .center, spacing: .sm) {
+      if session().parsing {
+        Text(String(localized: "search.nl.understanding")).font(.body2).flex("1").liveRegion(.polite)
+      } else {
+        Text(session().interpretation).font(.body2).flex("1").liveRegion(.polite)
+        Button(Icon(.close))
+          .style(.outline)
+          .tint(.neutral)
+          .label("\(String(localized: "common.remove")) \(session().interpretation)")
+          .onPress { session().dismissReading() }
+      }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.bottom, .md)
+  }
+
+  func header(_ count: Int) -> View {
+    let total = pages.pages.first?.pagination.total ?? 0
+    VStack(alignment: .leading, spacing: .none) {
+      SearchFiltersBar(
+        filters: plan.shown,
+        mailboxes: mailboxes,
+        onChange: { next in session().changeFilters(next, words: plan.options.q, mailboxes: mailboxes) },
+      )
+      SavedSearchBar(
+        query: session().query,
+        filters: plan.options,
+        enabled: plan.runs && !searching() && !session().parsing
+          && (session().query.trimmed() == session().submittedQuery.trimmed() || session().natural != none),
+        onApply: { saved in session().applySaved(saved) },
+      )
+      if plan.invalidDate { notice(String(localized: "search.ui.invalidDate")) }
+      if plan.mailboxUnresolved { notice(mailboxNotice) }
+      if !session().interpretation.isEmpty || session().parsing { reading() }
+      if plan.hasSearched && !searching() && count > 0 {
+        Text(String(localized: "search.results", count: total))
+          .font(.caption1)
+          .weight(.medium)
+          .foregroundStyle(.secondaryText)
+          .padding(.horizontal, .lg)
+          .padding(.bottom, .sm)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  /// The recent searches, under the idle state.
+  func recent() -> View {
+    VStack(alignment: .stretch, spacing: .sm) {
+      Text(String(localized: "search.ui.recentSearches")).font(.caption1).weight(.medium)
+      for term in session().recent {
+        Button(term).style(.outline).onPress { session().pickRecent(term, mailboxes: mailboxes) }.id(term)
+      }
+      Button(String(localized: "search.clear")).style(.plain).onPress { session().clearRecent() }
+    }
+    .padding(.horizontal, .xxl)
+    .frame(width: .full, maxWidth: "420")
+  }
+
+  func empty() -> View {
+    if plan.invalidDate || plan.mailboxUnresolved {
+      EmptyView()
+    } else if searching() {
+      ListSkeleton(count: 8)
+    } else if !plan.hasSearched {
+      if session().recent.isEmpty {
+        EmptyState(String(localized: "search.empty.idle"))
+          .illustration(SearchIllustration(size: EMPTY_ART))
+          .description(String(localized: "empty.searchDescription"))
+      } else {
+        EmptyState(String(localized: "search.empty.idle"))
+          .illustration(SearchIllustration(size: EMPTY_ART))
+          .description(String(localized: "empty.searchDescription"))
+          .caption(recent())
+      }
+    } else if pages.isFailed {
+      EmptyState(String(localized: "common.error"))
+        .illustration(UnavailableIllustration(size: EMPTY_ART))
+        .description(String(localized: "empty.searchErrorDescription"))
+        .action(Button(String(localized: "common.retry")).onPress { Task { try? await pages.refetch() } })
+    } else {
+      EmptyState(String(localized: "search.empty.noResults"))
+        .illustration(SearchIllustration(size: EMPTY_ART))
+        .description(String(localized: "empty.noResultsDescription"))
+        .action(Button(String(localized: "search.clear")).onPress { session().clear() })
+    }
+  }
+
+  func footer(_ count: Int) -> View {
+    VStack(spacing: .none) {
+      if plan.runs && pages.isLoadingMore {
+        ListSkeleton(count: 2)
+      } else if plan.runs && pages.error != none && count > 0 {
+        EmptyState(String(localized: "common.error"))
+          .style(.compact)
+          .illustration(UnavailableIllustration(size: 64.0))
+          .description(String(localized: "empty.searchErrorDescription"))
+          .action(Button(String(localized: "common.retry")).onPress { Task { try? await pages.refetch() } })
+      }
+    }
+  }
+
+  func toolbar() -> View {
+    TopToolbar(
+      Search(Binding(get: session().query, set: { text in session().change(text, mailboxes: mailboxes) }))
+        .placeholder(String(localized: "search.placeholder"))
+        .label(String(localized: "search.placeholder"))
+        .onSubmit { session().submit(mailboxes: mailboxes) }
+        .onClearText { session().clear() }
+        .autoFocus(),
+    )
+    .onBack { leaveSearch() }
+    .backLabel(String(localized: "search.goBack"))
+    .toolbarLeading(MenuButton())
+    .inPage()
+    .testID("search-screen")
+  }
+
+  var body: some View {
+    let shown = searching() ? [] : items()
+    let active = openId()
+    VirtualList(shown, { entry in row(entry.item, active) })
+      .itemKey { item, _ in item.id }
+      .headerContent(header(shown.count))
+      .headerFitsContent()
+      .emptyState(empty())
+      .footerContent(footer(shown.count))
+      .onEndReached(plan.runs && pages.hasMore && !pages.isLoadingMore ? { Task { try? await pages.loadMore() } } : none, 0.4)
+      .topToolbar(toolbar())
+      .frame(width: .full, height: .full)
+  }
+}

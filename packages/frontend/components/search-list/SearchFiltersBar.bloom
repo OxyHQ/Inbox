@@ -1,0 +1,253 @@
+// The search's filters (the Expo app's `SearchFiltersBar`): the Filters button with how many are on, the quick chips (Has attachment,
+// Unread, Starred), then a chip per other filter in force, each pressed to edit and closed to remove it. The Filters dialog edits a
+// draft of them all (From, To, Subject, the folder, the read state, the label, attachments and starred) and Search applies it. A draft
+// belongs to the account it was opened for: once another is in front it cannot be applied.
+
+import EmailApi
+import MailSearch
+import Mailbox
+import Session
+
+/// A date filter as a chip says it (`dateLabel`): "Oct 15, 2026" in the reader's language; one that names no day as written.
+func dateChipLabel(_ value: String, locale: String) -> String {
+  if isInvalidSearchDate(value) { return value }
+  guard let date = searchDay(value) else { return value }
+  return date.formatted(.dateTime.month().day().year(), locale: locale)
+}
+
+/// One filter in force, as its chip: which field it is and what it says.
+struct FilterChipItem: Identifiable, Equatable {
+  let id: String
+  let label: String
+}
+
+/// The chips of the filters in force beyond the quick ones (`details`).
+func filterChips(_ filters: SearchOptions, mailboxes: [Mailbox], locale: String) -> [FilterChipItem] {
+  var out: [FilterChipItem] = []
+  if let v = filters.from, !v.isEmpty { out.append(FilterChipItem(id: "from", label: "\(String(localized: "search.filters.from")): \(v)")) }
+  if let v = filters.to, !v.isEmpty { out.append(FilterChipItem(id: "to", label: "\(String(localized: "compose.fields.to")): \(v)")) }
+  if let v = filters.subject, !v.isEmpty {
+    out.append(FilterChipItem(id: "subject", label: "\(String(localized: "compose.placeholders.subject")): \(v)"))
+  }
+  if let v = filters.mailbox, !v.isEmpty {
+    var name = v
+    for mailbox in mailboxes where mailbox.id == v { name = mailbox.name }
+    out.append(FilterChipItem(id: "mailbox", label: name))
+  }
+  if let v = filters.label, !v.isEmpty { out.append(FilterChipItem(id: "label", label: "\(String(localized: "message.actions.label")): \(v)")) }
+  if filters.unread == false { out.append(FilterChipItem(id: "unread", label: String(localized: "search.ui.read"))) }
+  if let after = filters.dateAfter, !after.isEmpty {
+    let end = (filters.dateBefore ?? "").isEmpty ? "" : " \(dateChipLabel(filters.dateBefore ?? "", locale: locale))"
+    out.append(FilterChipItem(id: "dateAfter", label: "\(dateChipLabel(after, locale: locale)) →\(end)"))
+  } else if let before = filters.dateBefore, !before.isEmpty {
+    out.append(FilterChipItem(id: "dateBefore", label: "→ \(dateChipLabel(before, locale: locale))"))
+  }
+  return out
+}
+
+/// The filters without the one a chip names; removing the start of a range removes the range.
+func removingFilter(_ filters: SearchOptions, _ id: String) -> SearchOptions {
+  var next = filters
+  if id == "from" { next.from = none }
+  if id == "to" { next.to = none }
+  if id == "subject" { next.subject = none }
+  if id == "mailbox" { next.mailbox = none }
+  if id == "label" { next.label = none }
+  if id == "unread" { next.unread = none }
+  if id == "dateAfter" {
+    next.dateAfter = none
+    next.dateBefore = none
+  }
+  if id == "dateBefore" { next.dateBefore = none }
+  return next
+}
+
+/// Typed text as a filter: none once it is only spaces.
+func typedFilter(_ text: String) -> String? { text.trimmed().isEmpty ? none : text }
+
+public struct SearchFiltersBar: View {
+  /// The filters in force.
+  public let filters: SearchOptions
+  public let mailboxes: [Mailbox]
+  public let onChange: (SearchOptions) -> Void
+  @Environment(\.locale) private var locale
+  /// The dialog's draft, while it is open.
+  @State private var draft: SearchOptions? = none
+  /// The account the draft was opened for.
+  @State private var draftAccount: String? = none
+
+  func open() {
+    if draft != none { return }
+    draftAccount = Session.shared.accountId
+    draft = filters
+  }
+
+  func close() {
+    draft = none
+    draftAccount = none
+  }
+
+  /// The draft still belongs to the account in front.
+  func draftCurrent() -> Bool { draft != none && draftAccount == Session.shared.accountId }
+
+  func edit(_ change: (SearchOptions) -> SearchOptions) {
+    if !draftCurrent() { return }
+    guard let value = draft else { return }
+    draft = change(value)
+  }
+
+  func apply() {
+    guard draftCurrent(), let next = draft else { return }
+    onChange(next)
+    close()
+  }
+
+  func quickChip(_ icon: View, _ title: String, on: Bool, _ set: (Bool) -> Void) -> View {
+    Chip(icon, Text(title)).style(.outline).toggle(Binding(get: on, set: { value in set(value) }))
+  }
+
+  func fields(_ value: SearchOptions) -> View {
+    VStack(alignment: .leading, spacing: .lg) {
+      TextField(Binding(get: value.from ?? "", set: { text in edit { d in
+            var n = d
+            n.from = typedFilter(text)
+            return n
+          } }), String(localized: "search.filters.from"))
+        .autocapitalize(.none)
+        .autocorrect(false)
+      TextField(Binding(get: value.to ?? "", set: { text in edit { d in
+            var n = d
+            n.to = typedFilter(text)
+            return n
+          } }), String(localized: "compose.fields.to"))
+        .autocapitalize(.none)
+        .autocorrect(false)
+      TextField(
+        Binding(get: value.subject ?? "", set: { text in edit { d in
+            var n = d
+            n.subject = typedFilter(text)
+            return n
+          } }),
+        String(localized: "compose.placeholders.subject"),
+      )
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "search.ui.mailbox")).font(.body2).weight(.medium)
+        Picker(Binding(get: value.mailbox ?? "all", set: { id in edit { d in
+            var n = d
+            n.mailbox = id == "all" ? none : id
+            return n
+          } })) {
+          Option("all", String(localized: "search.ui.anyMailbox"))
+          for mailbox in mailboxes { Option(mailbox.id, mailbox.name) }
+        }
+        .label(String(localized: "search.ui.mailbox"))
+      }
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "search.ui.readState")).font(.body2).weight(.medium)
+        Picker(
+          Binding(
+            get: value.unread == none ? "all" : (value.unread == true ? "unread" : "read"),
+            set: { state in edit { d in
+            var n = d
+            n.unread = state == "all" ? none : state == "unread"
+            return n
+          } },
+          ),
+        ) {
+          Option("all", String(localized: "search.ui.anyReadState"))
+          Option("unread", String(localized: "search.ui.unread"))
+          Option("read", String(localized: "search.ui.read"))
+        }
+        .label(String(localized: "search.ui.readState"))
+      }
+      TextField(Binding(get: value.label ?? "", set: { text in edit { d in
+            var n = d
+            n.label = typedFilter(text)
+            return n
+          } }), String(localized: "message.actions.label"))
+      HStack(alignment: .center, spacing: .sm) {
+        quickChip(Icon(.attachment), String(localized: "search.filters.hasAttachment"), on: value.hasAttachment == true) { on in
+          edit { d in
+            var n = d
+            n.hasAttachment = on ? true : none
+            return n
+          }
+        }
+        quickChip(Icon(.star), String(localized: "drawer.starred"), on: value.starred == true) { on in
+          edit { d in
+            var n = d
+            n.starred = on ? true : none
+            return n
+          }
+        }
+      }
+      .wrap()
+      Button(String(localized: "search.ui.clearFilters")).style(.plain).onPress { edit { _ in SearchOptions() } }
+    }
+    .padding(.horizontal, .lg)
+  }
+
+  func dialog() -> View {
+    Dialog(
+      VStack(alignment: .leading, spacing: .none) {
+        if let value = draft {
+          if draftCurrent() {
+            fields(value)
+          } else {
+            Text(String(localized: "search.ui.filterDraftUnavailable")).liveRegion(.polite).padding(.horizontal, .lg)
+          }
+        }
+      },
+    )
+    .title(String(localized: "search.ui.filtersTitle"))
+    .message(String(localized: "search.ui.filtersDescription"))
+    .presentAt(.bottom, { md: .center })
+    .scrollable()
+    .buttons([{ label: String(localized: "common.search"), disabled: !draftCurrent(), onPress: { apply() } }])
+    .testID("search-filters-dialog")
+    .presented(Binding(get: draft != none, set: { on in if !on { close() } }))
+  }
+
+  public var body: some View {
+    let count = activeFilterCount(filters)
+    let chips = filterChips(filters, mailboxes: mailboxes, locale: locale.identifier)
+    VStack(alignment: .leading, spacing: .sm) {
+      HStack(alignment: .center, spacing: .sm) {
+        Button(Icon(.filter), Text(count > 0 ? "\(String(localized: "search.ui.filtersTitle")) (\(count))" : String(localized: "search.ui.filtersTitle")))
+          .style(count > 0 ? .subtle : .outline)
+          .onPress { open() }
+        quickChip(Icon(.attachment), String(localized: "search.filters.hasAttachment"), on: filters.hasAttachment == true) { on in
+          var next = filters
+          next.hasAttachment = on ? true : none
+          onChange(next)
+        }
+        quickChip(Icon(.mail), String(localized: "search.ui.unread"), on: filters.unread == true) { on in
+          var next = filters
+          next.unread = on ? true : none
+          onChange(next)
+        }
+        quickChip(Icon(.star), String(localized: "drawer.starred"), on: filters.starred == true) { on in
+          var next = filters
+          next.starred = on ? true : none
+          onChange(next)
+        }
+      }
+      .wrap()
+      if !chips.isEmpty {
+        HStack(alignment: .center, spacing: .sm) {
+          for chip in chips {
+            Chip(Text(chip.label))
+              .selected()
+              .onPress { open() }
+              .onClose({ onChange(removingFilter(filters, chip.id)) }, "\(String(localized: "common.remove")) \(chip.label)")
+              .id(chip.id)
+          }
+        }
+        .wrap()
+      }
+      dialog()
+    }
+    .padding(.horizontal, .lg)
+    .padding(.bottom, .md)
+  }
+}

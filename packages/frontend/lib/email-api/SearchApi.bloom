@@ -6,7 +6,7 @@ public let INFERENCE_TIMEOUT = Duration.seconds(60)
 
 /// The address's query of a search (`search`'s `params`): only what is set. The read state goes into `q` as the operator the API reads
 /// (`is:unread`, `is:read`) before the words.
-public func searchParams(_ options: SearchOptions, limit: Int? = none, cursor: String? = none) -> [String: String] {
+public func searchParams(_ options: SearchOptions, limit: Int? = none, offset: Int? = none, cursor: String? = none) -> [String: String] {
   var out: [String: String] = [:]
   var words: [String] = []
   if let unread = options.unread { words.append(unread ? "is:unread" : "is:read") }
@@ -22,6 +22,7 @@ public func searchParams(_ options: SearchOptions, limit: Int? = none, cursor: S
   if options.starred == true { out["starred"] = "true" }
   if let v = options.label, !v.isEmpty { out["label"] = v }
   if let count = limit { out["limit"] = "\(count)" }
+  if let skip = offset { out["offset"] = "\(skip)" }
   if let next = cursor, !next.isEmpty { out["cursor"] = next }
   return out
 }
@@ -46,9 +47,11 @@ public func searchFiltersJSON(_ options: SearchOptions) -> JSONValue {
 extension EmailApi {
   // ─── Search ─────────────────────────────────────────────────────
 
-  /// A page of the messages a search finds (`GET /email/search`): the rows that read and the ones that did not.
-  public func search(_ options: SearchOptions, limit: Int, cursor: String?, cancellation: TaskSignal? = none) async throws -> MessagePage {
-    let body = try await read("email/search", query: searchParams(options, limit: limit, cursor: cursor), cancellation: cancellation)
+  /// A page of the messages a search finds (`GET /email/search`): the rows that read and the ones that did not. The first page names
+  /// neither an offset nor a cursor; a later one the server's cursor, else its offset.
+  public func search(_ options: SearchOptions, limit: Int, offset: Int? = none, cursor: String? = none, cancellation: TaskSignal? = none) async throws -> MessagePage {
+    let query = searchParams(options, limit: limit, offset: offset, cursor: cursor)
+    let body = try await read("email/search", query: query, cancellation: cancellation)
     let (messages, unreadable) = messageList(body?.object?["data"])
     let pagination = try decoded(body?.object?["pagination"], Pagination.self, "email/search")
     return MessagePage(messages: messages, unreadable: unreadable, pagination: pagination)

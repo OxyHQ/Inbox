@@ -1,11 +1,13 @@
 // The mail workspace (the Expo app's `MailboxShell` and `mailWorkspace.ts`): BloomUI's `AppShell`, its panels framed from `md` with
 // the reveal drawer below `lg`, around the list beside the routed screen (BloomUI's `AppShellPanels`: the list 380 wide, 320 to 480,
-// from `lg`; one panel at a time below it, the conversation and the composer in front of the list). Subscriptions is a page of the
+// from `lg`; one panel at a time below it, the conversation and the composer in front of the list); at `/search` the list panel is
+// the search. Subscriptions is a page of the
 // whole width. The compact window's bottom bar holds Inbox, Search and Settings with Compose beside them.
 
 import AppShell
 import InboxSettings
 import Mailbox
+import SearchList
 import Session
 import ShellKit
 import Sidebar
@@ -36,7 +38,7 @@ public struct InboxShell: View {
         maxWidth: 480.0,
         show: detailInFront(pathname) ? .detail : .list,
         resizeLabel: String(localized: "inbox.resizePanes"),
-        list: { MailListPanel() },
+        list: { if pathname.hasPrefix("/search") { SearchListPanel() } else { MailListPanel() } },
         detail: { stack },
       ),
       bar: Session.shared.signedIn ? InboxBottomBar() : none,

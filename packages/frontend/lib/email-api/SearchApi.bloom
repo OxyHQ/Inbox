@@ -1,0 +1,103 @@
+// The search's calls (the Expo app's `services/emailApi.ts`: `search`, `listSavedSearches`, `createSavedSearch`, `deleteSavedSearch`,
+// `listSubscriptions`, `unsubscribe`; `services/inboxInferenceApi.ts`: `runInboxNaturalSearch`), on the same client as EmailApi.bloom.
+
+/// The longest a natural-language request may take (`INFERENCE_TIMEOUT_MS`): a model routinely needs more than an ordinary call's.
+public let INFERENCE_TIMEOUT = Duration.seconds(60)
+
+/// The address's query of a search (`search`'s `params`): only what is set. The read state goes into `q` as the operator the API reads
+/// (`is:unread`, `is:read`) before the words.
+public func searchParams(_ options: SearchOptions, limit: Int? = none, cursor: String? = none) -> [String: String] {
+  var out: [String: String] = [:]
+  var words: [String] = []
+  if let unread = options.unread { words.append(unread ? "is:unread" : "is:read") }
+  if let text = options.q, !text.isEmpty { words.append(text) }
+  if !words.isEmpty { out["q"] = words.joined(separator: " ") }
+  if let v = options.from, !v.isEmpty { out["from"] = v }
+  if let v = options.to, !v.isEmpty { out["to"] = v }
+  if let v = options.subject, !v.isEmpty { out["subject"] = v }
+  if options.hasAttachment == true { out["hasAttachment"] = "true" }
+  if let v = options.dateAfter, !v.isEmpty { out["dateAfter"] = v }
+  if let v = options.dateBefore, !v.isEmpty { out["dateBefore"] = v }
+  if let v = options.mailbox, !v.isEmpty { out["mailbox"] = v }
+  if options.starred == true { out["starred"] = "true" }
+  if let v = options.label, !v.isEmpty { out["label"] = v }
+  if let count = limit { out["limit"] = "\(count)" }
+  if let next = cursor, !next.isEmpty { out["cursor"] = next }
+  return out
+}
+
+/// A saved search's filters as the API takes them (`savedSearchFiltersSchema`, strict): only the fields that are set, never a `null`.
+public func searchFiltersJSON(_ options: SearchOptions) -> JSONValue {
+  var fields: [String: JSONValue] = [:]
+  if let v = options.q { fields["q"] = String.encode(v) }
+  if let v = options.from { fields["from"] = String.encode(v) }
+  if let v = options.to { fields["to"] = String.encode(v) }
+  if let v = options.subject { fields["subject"] = String.encode(v) }
+  if let v = options.hasAttachment { fields["hasAttachment"] = Bool.encode(v) }
+  if let v = options.dateAfter { fields["dateAfter"] = String.encode(v) }
+  if let v = options.dateBefore { fields["dateBefore"] = String.encode(v) }
+  if let v = options.mailbox { fields["mailbox"] = String.encode(v) }
+  if let v = options.starred { fields["starred"] = Bool.encode(v) }
+  if let v = options.unread { fields["unread"] = Bool.encode(v) }
+  if let v = options.label { fields["label"] = String.encode(v) }
+  return jsonObject(fields)
+}
+
+extension EmailApi {
+  // ─── Search ─────────────────────────────────────────────────────
+
+  /// A page of the messages a search finds (`GET /email/search`): the rows that read and the ones that did not.
+  public func search(_ options: SearchOptions, limit: Int, cursor: String?, cancellation: TaskSignal? = none) async throws -> MessagePage {
+    let body = try await read("email/search", query: searchParams(options, limit: limit, cursor: cursor), cancellation: cancellation)
+    let (messages, unreadable) = messageList(body?.object?["data"])
+    let pagination = try decoded(body?.object?["pagination"], Pagination.self, "email/search")
+    return MessagePage(messages: messages, unreadable: unreadable, pagination: pagination)
+  }
+
+  /// The person's saved searches (`GET /email/saved-searches`).
+  public func listSavedSearches(cancellation: TaskSignal? = none) async throws -> [SavedSearch] {
+    try decodedList(unwrapped(try await read("email/saved-searches", cancellation: cancellation)), SavedSearch.self, "email/saved-searches")
+  }
+
+  /// Saves a search (`POST /email/saved-searches`).
+  public func createSavedSearch(name: String, query: String, filters: SearchOptions) async throws -> SavedSearch {
+    let body = jsonObject(["name": String.encode(name), "query": String.encode(query), "filters": searchFiltersJSON(filters)])
+    return try decoded(unwrapped(try await write(.post, "email/saved-searches", json: body)), SavedSearch.self, "email/saved-searches")
+  }
+
+  /// Deletes a saved search (`DELETE /email/saved-searches/:id`).
+  public func deleteSavedSearch(_ savedSearchId: String) async throws {
+    let _ = try await write(.delete, "email/saved-searches/\(percentEncoded(savedSearchId))")
+  }
+
+  // ─── Subscriptions ──────────────────────────────────────────────
+
+  /// A page of the senders the person is subscribed to (`GET /email/subscriptions`), by offset.
+  public func listSubscriptions(limit: Int, offset: Int, cancellation: TaskSignal? = none) async throws -> SubscriptionPage {
+    let body = try await read("email/subscriptions", query: ["limit": "\(limit)", "offset": "\(offset)"], cancellation: cancellation)
+    let subscriptions = try decodedList(body?.object?["data"], Subscription.self, "email/subscriptions")
+    let pagination = try decoded(body?.object?["pagination"], Pagination.self, "email/subscriptions")
+    return SubscriptionPage(subscriptions: subscriptions, pagination: pagination)
+  }
+
+  /// Unsubscribes from a sender, or blocks it (`POST /email/subscriptions/unsubscribe`, `method` `list-unsubscribe` or `block`).
+  public func unsubscribe(_ senderAddress: String, method: String?) async throws -> UnsubscribeResult {
+    var fields: [String: JSONValue] = ["senderAddress": String.encode(senderAddress)]
+    if let how = method { fields["method"] = String.encode(how) }
+    let body = try await write(.post, "email/subscriptions/unsubscribe", json: jsonObject(fields))
+    return try decoded(unwrapped(body), UnsubscribeResult.self, "email/subscriptions/unsubscribe")
+  }
+
+  // ─── Natural-language search ────────────────────────────────────
+
+  /// A request in the person's words as a search (`POST /email/ai/natural-search`, Oxy's bounded inference route).
+  public func naturalSearch(_ query: String, cancellation: TaskSignal? = none) async throws -> NaturalSearchResult {
+    let response = try await client().timeout(INFERENCE_TIMEOUT).send(
+      .post,
+      "email/ai/natural-search",
+      json: jsonObject(["query": String.encode(query)]),
+      cancellation: cancellation,
+    )
+    return try decoded(unwrapped(try answerBody(response)), NaturalSearchResult.self, "email/ai/natural-search")
+  }
+}

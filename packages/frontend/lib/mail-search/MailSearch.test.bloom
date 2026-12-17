@@ -1,0 +1,230 @@
+import EmailApi
+import MailSearch
+
+/// A folder as the API sends it.
+func folder(_ id: String, _ name: String, special: String? = none) -> Mailbox {
+  Mailbox(id: id, name: name, path: name, specialUse: special, totalMessages: 0, unseenMessages: 0, size: 0.0)
+}
+
+/// English words for the interpretation (the Expo test's fallback translator).
+func english(_ key: String, _ value: String) -> String {
+  let words: [String: String] = [
+    "search.nl.fromValue": "from \(value)",
+    "search.nl.toValue": "to \(value)",
+    "search.nl.subjectContains": "subject contains \"\(value)\"",
+    "search.nl.withAttachments": "with attachments",
+    "search.nl.starred": "starred",
+    "search.nl.unread": "unread",
+    "search.nl.read": "read",
+    "search.nl.allEmails": "all emails",
+    "search.nl.inMailbox": "in \(value)",
+    "search.nl.labelValue": "label \(value)",
+    "search.nl.afterValue": "after \(value)",
+    "search.nl.beforeValue": "before \(value)",
+  ]
+  return words[key] ?? key
+}
+
+test("validates calendar days without changing timestamps or unknown formats") {
+  #expect(isInvalidSearchDate("2026-02-30") == true)
+  #expect(isInvalidSearchDate("2024-02-29") == false)
+  #expect(isInvalidSearchDate("1900-02-29") == true)
+  #expect(searchDateBound("2026-02-30") == "2026-02-30")
+  #expect(searchDateBound("2026-10-15T10:00:00.000Z") == "2026-10-15T10:00:00.000Z")
+  #expect(searchDateBound("legacy") == "legacy")
+  #expect(searchDateBound("2026-10-15") == Calendar.current.date(year: 2026, month: 10, day: 15).iso8601)
+  #expect(hasInvalidSearchDate("after:2026-02-30 after:2026-02-28") == true)
+  #expect(hasInvalidSearchDate("after:garbage") == false)
+  #expect(parseSearchQuery("after:garbage").text == "after:garbage")
+}
+
+test("searches read mail even when false is the only active filter") {
+  #expect(hasSearchCriteria(SearchOptions(unread: false)) == true)
+  #expect(hasSearchCriteria(SearchOptions(hasAttachment: false, starred: false)) == false)
+  let picked = pickSearchFilters(SearchOptions(q: "invoice", unread: false, label: "Receipts"))
+  #expect(picked.q == none)
+  #expect(picked.unread == false)
+  #expect(picked.label == "Receipts")
+}
+
+test("a date range covers the whole local last day and reads back") {
+  let start = Calendar.current.date(year: 2026, month: 10, day: 24, hour: 14)
+  let end = Calendar.current.date(year: 2026, month: 10, day: 26, hour: 9)
+  let (after, before) = dateRangeFilters(start: start, end: end)
+  #expect(Date.parse(iso8601: after) == Calendar.current.date(year: 2026, month: 10, day: 24))
+  #expect(Date.parse(iso8601: before)?.millisecondsSince1970 == Calendar.current.date(year: 2026, month: 10, day: 26, hour: 23, minute: 59, second: 59).millisecondsSince1970 + 999.0)
+  let range = filtersDateRange(SearchOptions(dateAfter: after, dateBefore: before))
+  #expect(range?.0 == Date.parse(iso8601: after))
+  #expect(range?.1 == Date.parse(iso8601: before))
+}
+
+test("reads date-only operators as local days and refuses an incomplete or invalid range") {
+  let range = filtersDateRange(SearchOptions(dateAfter: "2026-10-01", dateBefore: "2026-10-07"))
+  #expect(range?.0 == Calendar.current.date(year: 2026, month: 10, day: 1))
+  #expect(range?.1 == Calendar.current.date(year: 2026, month: 10, day: 7))
+  #expect(filtersDateRange(SearchOptions(dateAfter: "2026-10-01")) == none)
+  #expect(filtersDateRange(SearchOptions(dateAfter: "invalid", dateBefore: "2026-10-07")) == none)
+}
+
+test("parses quoted and structured operators without losing their values") {
+  let parsed = parseSearchQuery(
+    "in:inbox is:read from:\"Alice Smith\" to:bob@example.test subject:\"Q2 budget\" has:attachment label:\"Finance Team\" after:2026-01-01 before:2026-02-01 \"status update\"",
+  )
+  #expect(
+    parsed == ParsedSearchQuery(
+      text: "status update",
+      mailbox: "inbox",
+      unread: false,
+      from: "Alice Smith",
+      to: "bob@example.test",
+      subject: "Q2 budget",
+      hasAttachment: true,
+      label: "Finance Team",
+      after: "2026-01-01",
+      before: "2026-02-01",
+    ),
+  )
+}
+
+test("keeps unsupported operators as ordinary search text") {
+  #expect(parseSearchQuery("is:flagged budget") == ParsedSearchQuery(text: "is:flagged budget"))
+  #expect(parseSearchQuery("in:starred").starred == true)
+  #expect(parseSearchQuery("from: budget").text == "from: budget")
+}
+
+test("renders read and unread as distinct interpretations") {
+  #expect(searchInterpretation(NaturalSearchQuery(unread: true), say: english) == "unread")
+  #expect(searchInterpretation(NaturalSearchQuery(unread: false), say: english) == "read")
+  #expect(searchInterpretation(NaturalSearchQuery(), say: english) == "all emails")
+  #expect(searchInterpretation(NaturalSearchQuery(q: "budget", from: "sarah", hasAttachment: true), say: english) == "\"budget\", from sarah, with attachments")
+}
+
+test("the quick patterns read without AI") {
+  #expect(quickParseSearch("Unread emails") == NaturalSearchQuery(unread: true))
+  #expect(quickParseSearch("starred") == NaturalSearchQuery(starred: true))
+  #expect(quickParseSearch("with attachments") == NaturalSearchQuery(hasAttachment: true))
+  #expect(quickParseSearch("from sarah last week") == NaturalSearchQuery(from: "sarah"))
+  #expect(quickParseSearch("to bob") == NaturalSearchQuery(to: "bob"))
+  #expect(quickParseSearch("budget meeting") == none)
+}
+
+test("an AI reading is used only when it says something") {
+  #expect(hasUsefulFilters(NaturalSearchQuery()) == false)
+  #expect(hasUsefulFilters(NaturalSearchQuery(q: "  ")) == false)
+  #expect(hasUsefulFilters(NaturalSearchQuery(unread: false)) == true)
+  #expect(hasUsefulFilters(NaturalSearchQuery(mailbox: "sent")) == true)
+}
+
+test("a folder resolves by id, by special name and by its own name, and an unknown one resolves to none") {
+  let folders = [folder("in", "INBOX", special: "\\Inbox"), folder("spam", "Junk", special: "\\Junk"), folder("p1", "Projects")]
+  #expect(resolveMailbox("in", folders) == "in")
+  #expect(resolveMailbox("inbox", folders) == "in")
+  #expect(resolveMailbox("junk", folders) == "spam")
+  #expect(resolveMailbox("projects", folders) == "p1")
+  #expect(resolveMailbox("archive", folders) == none)
+  #expect(resolveMailbox("nowhere", folders) == none)
+  #expect(resolveMailbox(none, folders) == none)
+}
+
+test("a label resolves to its own name, and an unknown one is sent as written") {
+  let labels = [MailLabel(_id: "l1", name: "Work", color: "#000", order: 0, system: false)]
+  #expect(resolveLabel("work", labels) == "Work")
+  #expect(resolveLabel("Home", labels) == "Home")
+}
+
+test("the natural reading wins over the operators, which win over the chips") {
+  let parsed = parseSearchQuery("from:ada budget")
+  let chips = SearchOptions(from: "bo", to: "cy", starred: true)
+  let plain = combinedSearch(natural: none, parsed: parsed, filters: chips, mailboxId: none, label: none)
+  #expect(plain.q == "budget")
+  #expect(plain.from == "ada")
+  #expect(plain.to == "cy")
+  #expect(plain.starred == true)
+  let natural = combinedSearch(natural: NaturalSearchQuery(from: "eve"), parsed: parsed, filters: chips, mailboxId: "m", label: "Work")
+  #expect(natural.q == none)
+  #expect(natural.from == "eve")
+  #expect(natural.mailbox == "m")
+  #expect(natural.label == "Work")
+}
+
+test("the search's query sends every filter and keeps an explicit read state") {
+  let params = searchParams(
+    SearchOptions(
+      q: "budget",
+      from: "alice",
+      to: "bob",
+      subject: "quarterly",
+      hasAttachment: true,
+      dateAfter: "2026-01-01",
+      dateBefore: "2026-02-01",
+      mailbox: "mailbox-1",
+      starred: true,
+      unread: false,
+      label: "finance",
+    ),
+    limit: 50,
+    cursor: "",
+  )
+  #expect(
+    params == [
+      "q": "is:read budget",
+      "from": "alice",
+      "to": "bob",
+      "subject": "quarterly",
+      "hasAttachment": "true",
+      "dateAfter": "2026-01-01",
+      "dateBefore": "2026-02-01",
+      "mailbox": "mailbox-1",
+      "starred": "true",
+      "label": "finance",
+      "limit": "50",
+    ],
+  )
+  #expect(searchParams(SearchOptions(q: "x"), cursor: "next")["cursor"] == "next")
+}
+
+test("a saved search's filters send only what is set") {
+  #expect(JSON.stringify(searchFiltersJSON(SearchOptions(unread: false))) == "{\"unread\":false}")
+}
+
+test("the next page follows the server's cursor, else its offset, and stops at the end or a loop") {
+  #expect(nextSearchPage(Pagination(total: 125, limit: 50, offset: 0, hasMore: true, nextCursor: none), [.first]) == SearchPageParam.offset(50))
+  #expect(nextSearchPage(Pagination(total: 50, limit: 50, offset: 0, hasMore: false, nextCursor: none), [.first]) == none)
+  #expect(nextSearchPage(Pagination(total: 100, limit: 0, offset: 50, hasMore: true, nextCursor: none), [.first]) == none)
+  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), [.first]) == SearchPageParam.cursor("c2"))
+  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), [.first, .cursor("c2")]) == none)
+}
+
+test("unreadable results come first, each once across pages") {
+  let pagination = Pagination(total: 2, limit: 50, offset: 0, hasMore: false, nextCursor: none)
+  let bad = UnreadableMessage(id: "bad", from: none, subject: none, receivedAt: none)
+  let pages = [
+    MessagePage(messages: [], unreadable: [bad], pagination: pagination),
+    MessagePage(messages: [], unreadable: [bad, UnreadableMessage(id: none, from: none, subject: none, receivedAt: none)], pagination: pagination),
+  ]
+  let rows = collectUnreadable(pages)
+  #expect(rows.count == 2)
+  let items = buildSearchItems([], rows)
+  #expect(items.map { $0.id } == ["unreadable-bad", "unreadable-1"])
+}
+
+test("recent searches are trimmed, each once, and capped") {
+  #expect(
+    mergeRecentSearches(["  budget ", "budget", "", "one", "two", "three", "four", "five", "six", "seven"]) == ["budget", "one", "two", "three", "four", "five"],
+  )
+  #expect(addRecentSearch(["older", "oldest"], "new") == ["new", "older", "oldest"])
+  #expect(addRecentSearch(["older"], " older ") == ["older"])
+  #expect(readRecentSearches("[\"a\", 42, \" b \", \"a\"]") == ["a", "b"])
+  #expect(readRecentSearches("not json") == [])
+  #expect(readRecentSearches(storedRecentSearches(["x", "y"])) == ["x", "y"])
+}
+
+test("recent searches are kept per account, under the Expo app's key") {
+  #expect(recentSearchesKey("user-a") != recentSearchesKey("user-b"))
+  #expect(recentSearchesKey(none) == "inbox-recent-searches-v1:anonymous")
+}
+
+test("the filter count counts a full date range once") {
+  #expect(activeFilterCount(SearchOptions(dateAfter: "a", dateBefore: "b", unread: false)) == 2)
+  #expect(activeFilterCount(SearchOptions(hasAttachment: false)) == 0)
+}

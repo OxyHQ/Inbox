@@ -75,7 +75,7 @@ func emptyDescriptionKey(_ source: MailListSource, _ mailboxes: [Mailbox]) -> St
 }
 
 /// The mail row's words.
-func rowStrings() -> MailRowStrings {
+public func rowStrings() -> MailRowStrings {
   MailRowStrings(
     draft: String(localized: "message.draftLabel"),
     unread: String(localized: "message.unreadState"),
@@ -87,7 +87,7 @@ func rowStrings() -> MailRowStrings {
 }
 
 /// A conversation's row as the list draws it (`MessageRow`).
-func rowData(_ group: ThreadGroup, locale: String, now: Date) -> MailRowData {
+public func rowData(_ group: ThreadGroup, locale: String, now: Date) -> MailRowData {
   let message = group.row
   MailRowData(
     sender: rowSender(

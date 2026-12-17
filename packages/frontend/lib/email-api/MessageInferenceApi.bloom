@@ -1,0 +1,49 @@
+// The message's AI reads (the Expo app's `services/inboxInferenceApi.ts`: `runInboxSmartReplies`, `runInboxThreadSummary`). Oxy owns
+// these routes (`/email/ai/messages/:id/*`): it authenticates the person, bounds the mail and the prompt, and sends the request to Kaana.
+// The shapes are `@oxy.so/contracts`' `inboxSmartRepliesResponseSchema` and `inboxThreadSummaryResponseSchema`; the timeout is
+// `INFERENCE_TIMEOUT` (SearchApi.bloom), as a model writing a summary needs more than an ordinary call's 30 s.
+
+/// Up to three short replies to a message.
+public struct SmartReplies: Codable, Equatable {
+  public let replies: [String]
+}
+
+/// Something to do that a conversation names: who, and by when, when it says.
+public struct SummaryActionItem: Codable, Equatable {
+  public let text: String
+  public let owner: String?
+  public let deadline: String?
+}
+
+/// A conversation's summary, its key points and its action items.
+public struct ThreadSummaryResult: Codable, Equatable {
+  public let summary: String
+  public let keyPoints: [String]
+  public let actionItems: [SummaryActionItem]
+
+  /// Whether it says nothing.
+  public var isEmpty: Bool { summary.trimmed().isEmpty && keyPoints.isEmpty && actionItems.isEmpty }
+}
+
+/// The route of one of a message's AI reads (`messagePath`).
+func messageInferencePath(_ messageId: String, _ operation: String) -> String {
+  "email/ai/messages/\(percentEncoded(messageId))/\(operation)"
+}
+
+extension EmailApi {
+  /// Asks for a generation (`postParsed`): the inference timeout, the answer read as `T`.
+  func infer<T>(_ path: String, _ codec: Codec<T>, cancellation: TaskSignal? = none) async throws -> T {
+    let response = try await client().timeout(INFERENCE_TIMEOUT).send(.post, path, json: jsonObject([:]), cancellation: cancellation)
+    return try decoded(unwrapped(try answerBody(response)), codec, path)
+  }
+
+  /// Quick replies to a message (`POST /email/ai/messages/:id/smart-replies`).
+  public func smartReplies(_ messageId: String, cancellation: TaskSignal? = none) async throws -> [String] {
+    (try await infer(messageInferencePath(messageId, "smart-replies"), SmartReplies.self, cancellation: cancellation)).replies
+  }
+
+  /// A summary of a message's conversation (`POST /email/ai/messages/:id/thread-summary`).
+  public func threadSummary(_ messageId: String, cancellation: TaskSignal? = none) async throws -> ThreadSummaryResult {
+    try await infer(messageInferencePath(messageId, "thread-summary"), ThreadSummaryResult.self, cancellation: cancellation)
+  }
+}

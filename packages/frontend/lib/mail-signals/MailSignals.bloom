@@ -1,0 +1,170 @@
+// What a conversation says about itself without asking a model (the Expo app's `useSentimentAnalysis` and `useStaleThread`): its tone
+// from patterns in its words, and whether it waits for the person's answer.
+
+import EmailApi
+import Reply
+
+/// A message's tone (`SentimentType`), each worded by `sentiment.<rawValue>`.
+public enum SentimentType: String, Equatable {
+  case urgent
+  case frustrated
+  case positive
+  case formal
+  case request
+}
+
+/// A tone and how sure it is, 0 to 1 (`SentimentResult`).
+public struct Sentiment: Equatable {
+  public let type: SentimentType
+  public let confidence: Double
+}
+
+/// Patterns that say a message is urgent.
+let URGENCY_PATTERNS: [String] = [
+  "\\b(asap|urgent|immediately|right away|right now)\\b",
+  "\\b(deadline|due today|due tomorrow|eod|end of day)\\b",
+  "\\b(time.?sensitive|critical|emergency|crisis)\\b",
+  "\\b(need.{0,10}(today|now|immediately|asap))\\b",
+  "!{2,}",
+  "\\b(please.{0,5}respond.{0,10}(quickly|soon|asap|today))\\b",
+]
+
+/// Patterns that say the sender is frustrated.
+let FRUSTRATION_PATTERNS: [String] = [
+  "\\b(still waiting|no response|haven't heard)\\b",
+  "\\b(disappointed|frustrated|unacceptable)\\b",
+  "\\b(again|already asked|repeatedly)\\b",
+  "\\b(escalate|manager|supervisor)\\b",
+  "\\b(this is the (second|third|\\d+).{0,10}time)\\b",
+  "\\b(follow.?up).{0,20}(again|still|no response)",
+]
+
+/// Patterns of a warm message.
+let POSITIVE_PATTERNS: [String] = [
+  "\\b(thank you|thanks so much|appreciate|grateful)\\b",
+  "\\b(great work|well done|excellent|fantastic|awesome)\\b",
+  "\\b(love it|perfect|exactly what|happy (to|with))\\b",
+  "\\b(congratulations|congrats)\\b",
+  "\\b(looking forward to|excited about)\\b",
+]
+
+/// Patterns of a request; every question mark counts.
+let REQUEST_PATTERNS: [String] = [
+  "\\b(could you|can you|would you|please)\\b",
+  "\\b(let me know|send me|share|provide)\\b",
+  "\\b(need.{0,10}(your|you to|the))\\b",
+  "\\b(would appreciate|would be great)\\b",
+]
+
+/// Patterns of a formal message.
+let FORMAL_PATTERNS: [String] = [
+  "\\b(dear|sincerely|regards|respectfully)\\b",
+  "\\b(pursuant to|as per|in accordance|hereby)\\b",
+  "\\b(please be advised|kindly|for your reference)\\b",
+]
+
+/// How many of `patterns` the text matches, one each (`countMatches`).
+func countMatches(_ text: String, _ patterns: [String]) -> Int {
+  var count = 0
+  for pattern in patterns {
+    if let regex = try? Regex.compile(pattern, flags: "i"), regex.isMatch(text) { count += 1 }
+  }
+  return count
+}
+
+/// A message's tone (`detectSentiment`), or none. One word ("urgent", "thanks") is too weak to label a message: it takes two signals
+/// (three requests), in the order urgent, frustrated, positive, formal, request.
+public func detectSentiment(_ message: Message) -> Sentiment? {
+  let text = "\(message.subject) \(message.text ?? "")".lowercased()
+  if text.count < 10 { return none }
+  let urgency = countMatches(text, URGENCY_PATTERNS)
+  if urgency >= 2 { return Sentiment(type: .urgent, confidence: min(Double(urgency) / 3.0, 1.0)) }
+  let frustration = countMatches(text, FRUSTRATION_PATTERNS)
+  if frustration >= 2 { return Sentiment(type: .frustrated, confidence: min(Double(frustration) / 3.0, 1.0)) }
+  let positive = countMatches(text, POSITIVE_PATTERNS)
+  if positive >= 2 { return Sentiment(type: .positive, confidence: min(Double(positive) / 3.0, 1.0)) }
+  let formal = countMatches(text, FORMAL_PATTERNS)
+  if formal >= 2 { return Sentiment(type: .formal, confidence: min(Double(formal) / 3.0, 1.0)) }
+  let questions = (try? Regex.compile("\\?"))?.matches(in: text).count ?? 0
+  let request = countMatches(text, REQUEST_PATTERNS) + questions
+  if request >= 3 { return Sentiment(type: .request, confidence: min(Double(request) / 5.0, 1.0)) }
+  return none
+}
+
+/// Why a conversation waits for the person (`StaleThreadInfo.reason`), worded by `stale.question` or `stale.noReply`.
+public enum StaleReason: Equatable {
+  case unansweredQuestion
+  case noReply
+}
+
+/// A conversation that waits for the person's answer: for how many days, and why.
+public struct StaleThread: Equatable {
+  public let days: Int
+  public let reason: StaleReason
+}
+
+/// Days before a conversation waits (`STALE_DAYS_THRESHOLD`).
+public let STALE_DAYS = 3
+
+/// Patterns that say a message expects an answer (`QUESTION_PATTERNS`).
+let QUESTION_PATTERNS: [(String, String)] = [
+  ("\\?$", "m"),
+  ("\\b(please|could you|can you|would you|let me know)\\b", "i"),
+  ("\\b(what do you think|your thoughts|your opinion)\\b", "i"),
+  ("\\b(get back to me|reply|respond|answer)\\b", "i"),
+  ("\\b(waiting for|looking forward to hearing)\\b", "i"),
+]
+
+/// Whether a message's words ask for an answer (`looksLikeQuestion`).
+func looksLikeQuestion(_ text: String) -> Bool {
+  QUESTION_PATTERNS.contains { (pattern, flags) in (try? Regex.compile(pattern, flags: flags))?.isMatch(text) ?? false }
+}
+
+/// Whether the conversation waits for the person (`useStaleThread`): its newest message is someone else's, addressed to the person (any
+/// address of theirs), and `threshold` days old or more; a question in it says so.
+public func staleThread(_ messages: [Message], _ identity: OwnIdentity, now: Date, threshold: Int = STALE_DAYS) -> StaleThread? {
+  if messages.isEmpty || (identity.username == none && identity.email == none) { return none }
+  var latest = messages[0]
+  for m in messages {
+    if let a = Date.parse(iso8601: m.date), let b = Date.parse(iso8601: latest.date), a.isAfter(b) { latest = m }
+  }
+  if isOwnAddress(latest.from.address, identity) { return none }
+  let addressed = latest.to.contains { a in isOwnAddress(a.address, identity) } || latest.cc.contains { a in isOwnAddress(a.address, identity) }
+  if !addressed { return none }
+  guard let sent = Date.parse(iso8601: latest.date) else { return none }
+  let days = Int(floor(now.timeIntervalSince(sent) / 86400.0))
+  if days < threshold { return none }
+  return StaleThread(days: days, reason: looksLikeQuestion(latest.text ?? "") ? .unansweredQuestion : .noReply)
+}
+
+/// How much a message asks of the person (`ImportanceLevel`), worded by `importance.<rawValue>`.
+public enum Importance: String, Equatable {
+  case urgent
+  case action
+  case important
+}
+
+/// Patterns of an urgent message.
+let IMPORTANCE_URGENT: [String] = ["urgent", "asap", "immediately", "time.?sensitive", "deadline.?(today|tomorrow)", "need.{0,10}now"]
+
+/// Patterns of a message that needs the person to act.
+let IMPORTANCE_ACTION: [String] = [
+  "action.?required",
+  "please.{0,15}(sign|approve|review|confirm)",
+  "waiting for (your|a) (response|reply|approval)",
+  "needs? your (attention|approval|signature)",
+  "by (end of day|eod|cob|tomorrow|friday)",
+]
+
+/// Patterns of an important message.
+let IMPORTANCE_IMPORTANT: [String] = ["important", "priority", "critical", "\\[important\\]"]
+
+/// A message's importance from its subject and the first 1000 characters of its text (`detectImportance`): urgent first, then action
+/// needed, then important.
+public func detectImportance(_ message: Message) -> Importance? {
+  let combined = "\(message.subject) \((message.text ?? "").prefix(1000))"
+  if countMatches(combined, IMPORTANCE_URGENT) > 0 { return .urgent }
+  if countMatches(combined, IMPORTANCE_ACTION) > 0 { return .action }
+  if countMatches(combined, IMPORTANCE_IMPORTANT) > 0 { return .important }
+  return none
+}

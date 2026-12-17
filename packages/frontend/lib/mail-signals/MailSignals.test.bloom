@@ -1,0 +1,56 @@
+import EmailApi
+import MailSignals
+import Reply
+
+/// A message read from the wire as the API sends it.
+func mail(from: String, to: [String], subject: String = "Hi", text: String, date: String = "2026-12-10T09:00:00Z") -> Message {
+  let list = to.map { x in "{\"name\":\"\",\"address\":\"\(x)\"}" }.joined(separator: ",")
+  let body = JSON.stringify(String.encode(text))
+  let json = """
+  {"_id":"m","id":"m","mailboxId":"x","messageId":"<m@x>","threadId":"t","from":{"name":"","address":"\(from)"},
+   "to":[\(list)],"cc":[],"bcc":[],"subject":"\(subject)","attachments":[],"text":\(body),
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":null,"references":[],"snoozedUntil":null,"scheduledAt":null,
+   "date":"\(date)","receivedAt":"\(date)","createdAt":"\(date)","updatedAt":"\(date)","draftRevision":1}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+let ada = OwnIdentity(username: "ada", email: "ada@example.com")
+let now = Date.parse(iso8601: "2026-12-16T12:00:00Z") ?? fatal("now")
+
+test("one urgent word is not a label; two signals are") {
+  #expect(detectSentiment(mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "This is urgent.")) == none)
+  #expect(detectSentiment(mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Urgent: the deadline is end of day."))?.type == SentimentType.urgent)
+}
+
+test("thanks twice reads as positive, and urgency wins over it") {
+  #expect(detectSentiment(mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Thank you, great work on the launch!"))?.type == SentimentType.positive)
+  #expect(detectSentiment(mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Thank you, great work! Need it asap, the deadline is today"))?.type == SentimentType.urgent)
+}
+
+test("questions count toward a request, each one") {
+  #expect(detectSentiment(mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Where is it? When? Who has it?"))?.type == SentimentType.request)
+}
+
+test("a message to the person, unanswered for days, waits; a question says so") {
+  let asked = staleThread([mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "What do you think?")], ada, now: now)
+  #expect(asked == StaleThread(days: 6, reason: .unansweredQuestion))
+  let told = staleThread([mail(from: "bo@x.com", to: ["ada+work@oxy.so"], text: "The report is attached.")], ada, now: now)
+  #expect(told == StaleThread(days: 6, reason: .noReply))
+}
+
+test("a conversation does not wait when the person answered last, it is not to them, or it is recent") {
+  let answered = [mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Ok?"), mail(from: "ada@oxy.so", to: ["bo@x.com"], text: "Yes", date: "2026-12-11T09:00:00Z")]
+  #expect(staleThread(answered, ada, now: now) == none)
+  #expect(staleThread([mail(from: "bo@x.com", to: ["cy@x.com"], text: "Ok?")], ada, now: now) == none)
+  #expect(staleThread([mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Ok?", date: "2026-12-15T09:00:00Z")], ada, now: now) == none)
+  #expect(staleThread([mail(from: "bo@x.com", to: ["ada@oxy.so"], text: "Ok?")], OwnIdentity(), now: now) == none)
+}
+
+test("importance: urgent first, then action needed, then important, else none") {
+  #expect(detectImportance(mail(from: "bo@x.com", to: [], subject: "Important: ASAP", text: "")) == Importance.urgent)
+  #expect(detectImportance(mail(from: "bo@x.com", to: [], text: "Please review and sign the contract")) == Importance.action)
+  #expect(detectImportance(mail(from: "bo@x.com", to: [], subject: "[Important] notice", text: "")) == Importance.important)
+  #expect(detectImportance(mail(from: "bo@x.com", to: [], text: "Lunch on Friday")) == none)
+}

@@ -1,0 +1,80 @@
+// What a message says about itself, drawn (the Expo app's `SentimentIndicator`, `ImportanceBadge`, `StaleThreadBanner`): the
+// conversation shows its tone and whether it waits for an answer; the list's rows show the tone and the importance. Categorization is an
+// AI convenience the person can turn off (`aiCategorization`); the row's caller decides, the conversation always shows its tone.
+
+import MailSignals
+
+/// A tone's colour (`TONES`).
+func sentimentTone(_ type: SentimentType) -> Tone {
+  switch type {
+  case .urgent: return .danger
+  case .frustrated: return .warning
+  case .positive: return .success
+  case .formal: return .neutral
+  case .request: return .info
+  }
+}
+
+/// A tone's glyph: a thumb up, a paper plane, an alert, else a face.
+func sentimentGlyph(_ type: SentimentType) -> Glyph {
+  switch type {
+  case .positive: return .thumbUp
+  case .request: return .sendPlane
+  case .urgent, .frustrated: return .alert
+  case .formal: return .emotion
+  }
+}
+
+/// A message's tone as a badge with its words (`SentimentIndicator`): small in a row, larger in the conversation.
+public struct SentimentIndicator: View {
+  let sentiment: Sentiment
+  var large: Bool = false
+
+  public var body: some View {
+    Badge(String(localized: "sentiment.\(sentiment.type.rawValue)"))
+      .tint(sentimentTone(sentiment.type))
+      .style(.subtle)
+      .icon(sentimentGlyph(sentiment.type))
+      .size(large ? .labelMedium : .labelSmall)
+  }
+}
+
+/// An importance's colour (`BADGE_CONFIG`).
+func importanceTone(_ level: Importance) -> Tone {
+  switch level {
+  case .urgent: return .danger
+  case .action: return .warning
+  case .important: return .accent
+  }
+}
+
+/// A message's importance as a small badge (`ImportanceBadge`).
+public struct ImportanceBadge: View {
+  let importance: Importance
+
+  public var body: some View {
+    Badge(String(localized: "importance.\(importance.rawValue)")).tint(importanceTone(importance)).style(.subtle).size(.sm)
+  }
+}
+
+/// A gentle nudge to answer a conversation that waits (`StaleThreadBanner`): how long, a suggestion when it asked a question, Reply when
+/// the screen offers one, and a dismissal that lasts while the conversation is open. A warning, an error after a week.
+public struct StaleThreadBanner: View {
+  let stale: StaleThread
+  var onReply: (() -> Void)? = none
+  @State private var dismissed: Bool = false
+
+  public var body: some View {
+    if !dismissed {
+      Admonition {
+        Text(String(localized: stale.reason == .unansweredQuestion ? "stale.question" : "stale.noReply", count: stale.days)).weight(.semibold)
+        if stale.reason == .unansweredQuestion { Text(String(localized: "stale.suggestion")) }
+        if let reply = onReply {
+          Button(Icon(.reply), Text(String(localized: "message.actions.reply"))).style(.subtle).onPress { reply() }
+        }
+        Button(Icon(.close)).label(String(localized: "stale.dismiss")).style(.outline).tint(.neutral).onPress { dismissed = true }
+      }
+      .style(stale.days >= 7 ? .error : .warning)
+    }
+  }
+}

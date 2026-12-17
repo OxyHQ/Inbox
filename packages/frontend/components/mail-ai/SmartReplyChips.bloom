@@ -1,0 +1,75 @@
+// Quick replies to a message (the Expo app's `SmartReplyChips`, `useSmartReplies`): opt-in behind `aiSmartReply`, a button first, so
+// nothing leaves until the person asks; then up to three replies as chips, and a chip pressed hands its words to the reply being written.
+// The reply composer places it (`InlineReply`): `SmartReplyChips(message: m, onSelectReply: { text in … })`. A failure says why (offline,
+// or it could not) with Retry; while they are written, Bloom's skeleton holds their place.
+
+import EmailApi
+import Illustrations
+import InboxPreferences
+import MailReads
+
+/// A message's quick replies' key, per account (`aiKeys.smartReplies`).
+@MainActor
+func smartRepliesKey(_ messageId: String) -> QueryKey { mailKey(["ai", "smartReplies", messageId]) }
+
+/// The quick replies of `message`: Generate, then the chips.
+public struct SmartReplyChips: View {
+  let message: Message
+  /// The words of the chip pressed, for the reply.
+  let onSelectReply: (String) -> Void
+  @State private var requested: Bool = false
+  @Query(key: smartRepliesKey(message.id), enabled: mailReadable() && requested, staleTime: .minutes(5), gcTime: .minutes(10), retry: .never)
+  private var replies: [String] = { signal in try await mailApi().smartReplies(message.id, cancellation: signal) }
+
+  public var body: some View {
+    if InboxPreferences.shared.prefs.aiSmartReply {
+      if !requested {
+        VStack(alignment: .leading, spacing: .sm) {
+          Button(Icon(.sparkling), Text(String(localized: "smartReply.generate")))
+            .style(.subtle)
+            .disabled(!mailReadable())
+            .onPress { requested = true }
+          Text(String(localized: "smartReply.notice")).font(.caption1)
+          if !mailReadable() { Text(String(localized: "smartReply.unavailable")).font(.caption1) }
+        }
+      } else if let list = replies.value, !list.isEmpty {
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "smartReply.quickReplies")).font(.caption1)
+          HStack(alignment: .center, spacing: .sm) {
+            for (index, reply) in list.enumerated() {
+              Chip(reply).style(.subtle).tint(.accent).onPress { onSelectReply(reply) }.id(index)
+            }
+          }
+          .wrap()
+        }
+      } else if replies.value != none || replies.error != none {
+        let failed = replies.error != none
+        let status = !failed ? String(localized: "smartReply.empty")
+          : !NetworkStatus.isOnline ? String(localized: "smartReply.offline")
+          : String(localized: "smartReply.failed")
+        VStack(alignment: .leading, spacing: .sm) {
+          EmptyState(status)
+            .style(.compact)
+            .illustration(UnavailableIllustration(size: 56.0))
+          if failed {
+            Button(String(localized: "common.retry")).style(.subtle).onPress { Task { try? await replies.refetch() } }
+            Text(String(localized: "smartReply.notice")).font(.caption1)
+          }
+        }
+        .liveRegion(.polite)
+      } else {
+        VStack(alignment: .leading, spacing: .sm) {
+          Text(String(localized: "smartReply.quickReplies")).font(.caption1)
+          SkeletonGroup {
+            HStack(alignment: .center, spacing: .sm) {
+              Skeleton("box").frame(width: "96", height: "36").corner(.full)
+              Skeleton("box").frame(width: "128", height: "36").corner(.full)
+              Skeleton("box").frame(width: "120", height: "36").corner(.full)
+            }
+          }
+          .label(String(localized: "smartReply.generating"))
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+// The person's Inbox preferences on this device (the Expo app's `contexts/inbox-prefs-context.tsx`): how the list reads (previews,
+// conversations, mark read on open), what a row's swipes do, how long Undo send waits, push, and the AI features. Server-backed
+// settings (signature, vacation responder, forwarding) live in the mail API and are not here.
+//
+// Only what the person chose is kept; everything else follows `InboxPrefs()`'s defaults, so a changed default reaches everyone. Each
+// account keeps its own (`AccountScoped`): one account's choices are never read under another's. They are kept under the Expo app's
+// own key (`inbox_user_prefs_v3:<account>`, `RawLocalStorage`), so on inbo.sh the choices made in the Expo app carry over; a v2 blob
+// is moved to v3 once (`migrateV2InboxPrefs`), and the pre-account blob (`inbox_user_prefs_v1`) is dropped, never copied, as its
+// owner cannot be known.
+
+/// What a swipe across a row does.
+public enum SwipeAction: String, Equatable {
+  case archive
+  case delete
+  case markRead = "mark-read"
+  case snooze
+  /// Nothing (`'none'`).
+  case nothing = "none"
+}
+
+/// The swipe actions in the order the settings offer them.
+public let SWIPE_ACTIONS: [SwipeAction] = [.archive, .delete, .markRead, .snooze, .nothing]
+
+/// The seconds a sent message can still be called back with Undo; 0 sends at once.
+public let UNDO_SEND_SECONDS: [Int] = [0, 5, 10, 20, 30]
+
+/// The preferences, each at its default until the person chooses (`DEFAULT_INBOX_PREFS`).
+public struct InboxPrefs: Equatable {
+  /// Group messages into conversations in the list.
+  public var conversationView: Bool = true
+  /// Mark a message read when it is opened.
+  public var markReadOnOpen: Bool = true
+  /// Show the message previews (snippets) in the list.
+  public var showPreviews: Bool = true
+  /// What a left-to-right swipe does.
+  public var leftSwipeAction: SwipeAction = .archive
+  /// What a right-to-left swipe does.
+  public var rightSwipeAction: SwipeAction = .delete
+  /// Seconds Undo send waits, one of `UNDO_SEND_SECONDS`.
+  public var undoSendSeconds: Int = 5
+  /// Push notifications (Android).
+  public var pushNotifications: Bool = true
+  /// The daily brief, prepared once the account is ready.
+  public var aiBrief: Bool = true
+  /// Smart Reply suggestions.
+  public var aiSmartReply: Bool = true
+  /// The on-demand summary of an open conversation (only a button: nothing is summarised until asked).
+  public var aiThreadSummary: Bool = true
+  /// Sorting messages by priority.
+  public var aiCategorization: Bool = true
+}
+
+/// A preference's name, as it is stored.
+public enum InboxPrefKey: String, Equatable {
+  case conversationView
+  case markReadOnOpen
+  case showPreviews
+  case leftSwipeAction
+  case rightSwipeAction
+  case undoSendSeconds
+  case pushNotifications
+  case aiBrief
+  case aiSmartReply
+  case aiThreadSummary
+  case aiCategorization
+}
+
+let INBOX_PREF_KEYS: [InboxPrefKey] = [
+  .conversationView, .markReadOnOpen, .showPreviews, .leftSwipeAction, .rightSwipeAction, .undoSendSeconds, .pushNotifications,
+  .aiBrief, .aiSmartReply, .aiThreadSummary, .aiCategorization,
+]
+
+/// Whether `value` is a well-formed value of `key`.
+func isValidChoice(_ key: InboxPrefKey, _ value: JSONValue) -> Bool {
+  switch key {
+  case .leftSwipeAction, .rightSwipeAction:
+    return value.string.flatMap { SwipeAction(rawValue: $0) } != none
+  case .undoSendSeconds:
+    return value.int.map { UNDO_SEND_SECONDS.contains($0) } ?? false
+  default:
+    return value.bool != none
+  }
+}
+
+/// The well-formed choices in a stored blob; stale or malformed values are dropped.
+public func readInboxPrefChoices(_ value: JSONValue) -> [String: JSONValue] {
+  guard let stored = value.object else { return [:] }
+  var choices: [String: JSONValue] = [:]
+  for key in INBOX_PREF_KEYS {
+    if let choice = stored[key.rawValue], isValidChoice(key, choice) { choices[key.rawValue] = choice }
+  }
+  return choices
+}
+
+/// The preferences the choices make, every other one at its default.
+public func mergeInboxPrefs(_ choices: [String: JSONValue]) -> InboxPrefs {
+  var prefs = InboxPrefs()
+  let read = readInboxPrefChoices(jsonObject(choices))
+  if let v = read["conversationView"]?.bool { prefs.conversationView = v }
+  if let v = read["markReadOnOpen"]?.bool { prefs.markReadOnOpen = v }
+  if let v = read["showPreviews"]?.bool { prefs.showPreviews = v }
+  if let v = read["leftSwipeAction"]?.string.flatMap({ SwipeAction(rawValue: $0) }) { prefs.leftSwipeAction = v }
+  if let v = read["rightSwipeAction"]?.string.flatMap({ SwipeAction(rawValue: $0) }) { prefs.rightSwipeAction = v }
+  if let v = read["undoSendSeconds"]?.int { prefs.undoSendSeconds = v }
+  if let v = read["pushNotifications"]?.bool { prefs.pushNotifications = v }
+  if let v = read["aiBrief"]?.bool { prefs.aiBrief = v }
+  if let v = read["aiSmartReply"]?.bool { prefs.aiSmartReply = v }
+  if let v = read["aiThreadSummary"]?.bool { prefs.aiThreadSummary = v }
+  if let v = read["aiCategorization"]?.bool { prefs.aiCategorization = v }
+  return prefs
+}
+
+/// A preference's default, as it is stored.
+func defaultChoice(_ key: InboxPrefKey) -> JSONValue {
+  let prefs = InboxPrefs()
+  switch key {
+  case .conversationView:
+    return Bool.encode(prefs.conversationView)
+  case .markReadOnOpen:
+    return Bool.encode(prefs.markReadOnOpen)
+  case .showPreviews:
+    return Bool.encode(prefs.showPreviews)
+  case .leftSwipeAction:
+    return String.encode(prefs.leftSwipeAction.rawValue)
+  case .rightSwipeAction:
+    return String.encode(prefs.rightSwipeAction.rawValue)
+  case .undoSendSeconds:
+    return Int.encode(prefs.undoSendSeconds)
+  case .pushNotifications:
+    return Bool.encode(prefs.pushNotifications)
+  case .aiBrief:
+    return Bool.encode(prefs.aiBrief)
+  case .aiSmartReply:
+    return Bool.encode(prefs.aiSmartReply)
+  case .aiThreadSummary:
+    return Bool.encode(prefs.aiThreadSummary)
+  case .aiCategorization:
+    return Bool.encode(prefs.aiCategorization)
+  }
+}
+
+/// The v2 blob kept every preference, defaults included, so not all its values are choices: a value equal to today's default is
+/// dropped, so it keeps following the default. `aiBrief` is dropped outright: it was off by default then, and a stored `false` cannot
+/// tell that default from a choice.
+public func migrateV2InboxPrefs(_ value: JSONValue) -> [String: JSONValue] {
+  let read = readInboxPrefChoices(value)
+  var choices: [String: JSONValue] = [:]
+  for key in INBOX_PREF_KEYS {
+    if key == .aiBrief { continue }
+    if let choice = read[key.rawValue], JSON.stringify(choice) != JSON.stringify(defaultChoice(key)) { choices[key.rawValue] = choice }
+  }
+  return choices
+}
+
+/// A device key owned by one account (`accountStorageKey`): the prefix and the account, URI-encoded, `anonymous` for nobody.
+public func accountStorageKey(_ prefix: String, _ scope: String?) -> String {
+  let account = scope ?? ""
+  return "\(prefix)\(percentEncoded(account.isEmpty ? "anonymous" : account))"
+}
+
+/// Where an account's choices are kept: v3 holds only what the person chose.
+public func inboxPrefsStorageKey(_ scope: String?) -> String { accountStorageKey("inbox_user_prefs_v3:", scope) }
+
+/// Where the v2 blob was kept.
+public func v2InboxPrefsStorageKey(_ scope: String?) -> String { accountStorageKey("inbox_user_prefs_v2:", scope) }
+
+/// The pre-account blob, whose owner cannot be known.
+let LEGACY_INBOX_PREFS_KEY = "inbox_user_prefs_v1"
+
+/// The stored text as choices: none for none, and none for text that is not JSON.
+func parsedChoices(_ text: String?, _ read: (JSONValue) -> [String: JSONValue]) -> [String: JSONValue]? {
+  guard let raw = text else { return none }
+  guard let value = try? JSON.parse(raw) else { return [:] }
+  return read(value)
+}
+
+/// One account's preferences: what it chose, and the preferences they make.
+@Observable
+public final class InboxPreferences {
+  /// Each account's own, made the first time it reads them.
+  static let scoped = AccountScoped { account in InboxPreferences(scope: account) }
+
+  /// The preferences of the account in front (`""`: nobody signed in). A view that reads them is drawn again when another account
+  /// comes in front or a choice changes.
+  public static var shared: InboxPreferences { scoped.current }
+
+  /// The account they belong to, `""` for nobody.
+  public let scope: String
+  /// What the person chose; every other preference follows its default.
+  public private(set) var choices: [String: JSONValue] = [:]
+
+  /// The account's preferences, read from the device: v3, else the v2 blob moved to v3.
+  public init(scope: String) {
+    self.scope = scope
+    RawLocalStorage.remove(LEGACY_INBOX_PREFS_KEY)
+    let v3 = parsedChoices(RawLocalStorage.string(inboxPrefsStorageKey(scope)), readInboxPrefChoices)
+    choices = v3 ?? parsedChoices(RawLocalStorage.string(v2InboxPrefsStorageKey(scope)), migrateV2InboxPrefs) ?? [:]
+    persist()
+  }
+
+  /// The preferences in force.
+  public var prefs: InboxPrefs { mergeInboxPrefs(choices) }
+
+  /// Keeps the choices under v3; the v2 blob goes once v3 holds what was moved from it.
+  func persist() {
+    RawLocalStorage.set(JSON.stringify(jsonObject(choices)), for: inboxPrefsStorageKey(scope))
+    RawLocalStorage.remove(v2InboxPrefsStorageKey(scope))
+  }
+
+  /// Chooses `value` for `key`, the other choices kept. A value `key` cannot hold is refused.
+  public func set(_ key: InboxPrefKey, _ value: JSONValue) {
+    if !isValidChoice(key, value) { return }
+    var next = choices
+    next[key.rawValue] = value
+    choices = next
+    persist()
+  }
+
+  /// Turns a switch preference on or off.
+  public func setBool(_ key: InboxPrefKey, _ on: Bool) { set(key, Bool.encode(on)) }
+
+  /// What a swipe does: `leftSwipeAction` or `rightSwipeAction`.
+  public func setSwipe(_ key: InboxPrefKey, _ action: SwipeAction) { set(key, String.encode(action.rawValue)) }
+
+  /// How long Undo send waits, one of `UNDO_SEND_SECONDS`.
+  public func setUndoSendSeconds(_ seconds: Int) { set(.undoSendSeconds, Int.encode(seconds)) }
+}

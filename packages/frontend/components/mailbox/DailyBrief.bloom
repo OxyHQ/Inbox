@@ -57,9 +57,12 @@ public func markBriefOpened(_ messageId: String) {
   }
 }
 
-/// The brief's card over the list: its words and actions, then `rows`, the messages it names as the list draws them (`renderMessage`).
+/// The brief's card over the list: its words and actions, then the messages it names (`BriefMessageRow`): as the list draws one it
+/// holds (`listRow`, `renderMessage`), else from the brief.
 struct DailyBriefCard: View {
-  let rows: View
+  /// A message the list holds, drawn as the list draws it with the brief's note; none for one it does not hold.
+  let listRow: (BriefItem) -> View?
+  let onOpen: (String) -> Void
   let onAction: (BriefAction) -> Void
   @Query(key: briefKey(localDayWindow(Date.now).0, Session.shared.language), enabled: mailReadable(), staleTime: BRIEF_STALE, retry: .never)
   private var brief: DailyBrief = { signal in
@@ -100,7 +103,16 @@ struct DailyBriefCard: View {
               }
             }
           }
-          if hasItems { rows }
+          if hasItems {
+            for item in brief.value?.items ?? [] {
+              if let drawn = listRow(item) {
+                VStack(alignment: .leading, spacing: .none) { drawn }.id(item.messageId)
+              } else {
+                MailRow(data: briefRowData(item, now: Date.now), strings: rowStrings(), onPress: { if mailReadable() { onOpen(item.messageId) } })
+                  .id(item.messageId)
+              }
+            }
+          }
         }
       }
     }

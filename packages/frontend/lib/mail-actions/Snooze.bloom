@@ -1,0 +1,45 @@
+// Snooze (the Expo app's `useSnoozeMessage`, `useUnsnoozeMessage`): a conversation snoozed is one change, with one toast and one Undo
+// that covers exactly its messages; it leaves the lists at once and comes back if the server says no.
+
+import EmailApi
+import MailReads
+
+/// Snoozes a conversation until a moment (`snooze`): out of the lists at once, back if the server says no, Undo in its toast.
+public func snooze(_ conversation: [Message], until: Date) {
+  if conversation.isEmpty { return }
+  let snapshot = removeFromLists(conversation)
+  let ids = conversation.map { m in m.id }
+  Task {
+    do {
+      for id in ids { try await mailApi().snoozeMessage(id, until: until) }
+      toast(String(localized: "ui.mutations.snoozed"), action: String(localized: "common.undo"), onAction: {
+        snapshot.restore()
+        Task {
+          do {
+            for id in ids { try await mailApi().unsnoozeMessage(id) }
+          } catch {
+            toast.error(String(localized: "ui.mutations.partialMessagesFailed"))
+          }
+          invalidateMailViews()
+        }
+      })
+    } catch {
+      snapshot.restore()
+      toast.error(String(localized: "ui.mutations.partialMessagesFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Brings a snoozed message back now (`unsnooze`).
+public func unsnooze(_ messageId: String) {
+  Task {
+    do {
+      try await mailApi().unsnoozeMessage(messageId)
+      toast.success(String(localized: "ui.mutations.unsnoozed"))
+    } catch {
+      toast.error(String(localized: "ui.mutations.unsnoozeFailed"))
+    }
+    invalidateMailViews()
+  }
+}

@@ -1,0 +1,51 @@
+import TimePresets
+
+func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+  Calendar.current.date(year: year, month: month, day: day, hour: hour, minute: minute)
+}
+
+func labels(_ presets: [TimePreset]) -> [String] { presets.map { p in p.label } }
+
+// 2026-12-16 is a Wednesday, 2026-12-19 a Saturday, 2026-12-20 a Sunday.
+
+test("on a weekday morning the snooze sheet offers all four, at their hours") {
+  let presets = snoozePresets(now: at(2026, 12, 16, 10))
+  #expect(labels(presets) == ["snooze.options.laterToday", "snooze.options.tomorrow", "snooze.options.thisWeekend", "snooze.options.nextWeek"])
+  #expect(presets[0].date == at(2026, 12, 16, 18))
+  #expect(presets[1].date == at(2026, 12, 17, 9))
+  #expect(presets[2].date == at(2026, 12, 19, 9))
+  #expect(presets[3].date == at(2026, 12, 21, 9))
+}
+
+test("after 3 PM later today is three hours on, and after 9 PM it is not offered (it would be tomorrow)") {
+  #expect(snoozePresets(now: at(2026, 12, 16, 16, 30))[0].date == at(2026, 12, 16, 19, 30))
+  #expect(!labels(snoozePresets(now: at(2026, 12, 16, 22))).contains("snooze.options.laterToday"))
+  #expect(!labels(reminderPresets(now: at(2026, 12, 16, 22))).contains("reminder.create.presets.laterToday"))
+}
+
+test("this weekend is only offered on a weekday") {
+  #expect(!labels(snoozePresets(now: at(2026, 12, 19, 10))).contains("snooze.options.thisWeekend"))
+  #expect(!labels(reminderPresets(now: at(2026, 12, 20, 10))).contains("reminder.create.presets.thisWeekend"))
+}
+
+test("on a Sunday tomorrow morning and next week are one moment, offered once") {
+  let presets = reminderPresets(now: at(2026, 12, 20, 10))
+  #expect(labels(presets) == ["reminder.create.presets.laterToday", "reminder.create.presets.tomorrowMorning"])
+  #expect(presets[1].date == at(2026, 12, 21, 9))
+}
+
+test("a reminder later today after 3 PM is on the hour three hours on") {
+  #expect(reminderPresets(now: at(2026, 12, 16, 16, 30))[0].date == at(2026, 12, 16, 19))
+}
+
+test("past choices are dropped and the rest keep their order") {
+  let now = at(2026, 12, 16, 12)
+  let kept = presetsThatMakeSense([TimePreset(label: "a.past", date: at(2026, 12, 16, 11)), TimePreset(label: "a.next", date: at(2026, 12, 17, 9))], now: now)
+  #expect(labels(kept) == ["a.next"])
+}
+
+test("the next Saturday and Monday roll over the month's end") {
+  let presets = snoozePresets(now: at(2026, 12, 30, 10))
+  #expect(presets[2].date == at(2027, 1, 2, 9))
+  #expect(presets[3].date == at(2027, 1, 4, 9))
+}

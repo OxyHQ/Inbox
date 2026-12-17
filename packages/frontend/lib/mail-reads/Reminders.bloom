@@ -1,0 +1,10 @@
+// The person's reminders (the Expo app's `emailKeys.reminders`, `useReminders`).
+
+import EmailApi
+
+/// Every reminder read (`emailKeys.reminders.root`): a change to one reads them again.
+@MainActor
+public func remindersKey(_ parts: [String] = []) -> QueryKey { mailKey(["reminders"] + parts) }
+
+/// Whether a key is one of the reminders' reads.
+public func isRemindersKey(_ key: QueryKey) -> Bool { key.first == String.encode("reminders") }

@@ -1,0 +1,82 @@
+// The quick time choices of the snooze and reminder sheets (the Expo app's `utils/timePresets.ts`, `SnoozeSheet`'s `getSnoozeOptions`
+// and `CreateReminderSheet`'s `getReminderPresets`), minus the ones that would mislead:
+//
+// - "Later today" is now + 3 h after 3 PM, which after 9 PM is TOMORROW: it was offered as "Later today · 1:00 AM".
+// - "This weekend" picked on a Saturday jumped a whole week; it is only offered on a weekday.
+// - Two choices that land on the same moment (on a Sunday, "Tomorrow morning" and "Monday morning") are one choice.
+
+/// One quick choice: its words' key (`snooze.options.tomorrow`) and the moment it stands for.
+public struct TimePreset: Equatable {
+  public let label: String
+  public let date: Date
+}
+
+/// The day of the week as JavaScript counts it (`getDay`): 0 Sunday … 6 Saturday.
+func weekdayIndex(_ date: Date) -> Int { date.components().weekday - 1 }
+
+/// `date`'s day moved `days` on, at `hour`:00.
+func dayAt(_ date: Date, plusDays days: Int, hour: Int) -> Date {
+  let c = date.components()
+  return Calendar.current.date(year: c.year, month: c.month, day: c.day + days, hour: hour)
+}
+
+/// The choices worth offering (`presetsThatMakeSense`): only future ones, "Later today" only while it is today, "This weekend" only on a
+/// weekday, and one choice per moment.
+public func presetsThatMakeSense(_ options: [TimePreset], now: Date) -> [TimePreset] {
+  var seen: Set<Double> = []
+  var out: [TimePreset] = []
+  for option in options {
+    let at = option.date.millisecondsSince1970
+    if at <= now.millisecondsSince1970 { continue }
+    if option.label.hasSuffix(".laterToday") && !Calendar.current.isSameDay(option.date, now) { continue }
+    let day = weekdayIndex(now)
+    if option.label.hasSuffix(".thisWeekend") && (day == 0 || day == 6) { continue }
+    if seen.contains(at) { continue }
+    seen.insert(at)
+    out.append(option)
+  }
+  return out
+}
+
+/// The snooze sheet's choices (`getSnoozeOptions`): later today (6 PM, or 3 hours on after 3 PM), tomorrow at 9, Saturday at 9, Monday
+/// at 9.
+public func snoozePresets(now: Date) -> [TimePreset] {
+  let c = now.components()
+  let laterToday = c.hour < 15 ? dayAt(now, plusDays: 0, hour: 18) : now.addingTimeInterval(3.0 * 3600.0)
+  let day = weekdayIndex(now)
+  let untilSaturday = day == 6 ? 7 : 6 - day
+  let untilMonday = day == 1 ? 7 : (8 - day) % 7
+  return presetsThatMakeSense(
+    [
+      TimePreset(label: "snooze.options.laterToday", date: laterToday),
+      TimePreset(label: "snooze.options.tomorrow", date: dayAt(now, plusDays: 1, hour: 9)),
+      TimePreset(label: "snooze.options.thisWeekend", date: dayAt(now, plusDays: untilSaturday, hour: 9)),
+      TimePreset(label: "snooze.options.nextWeek", date: dayAt(now, plusDays: untilMonday, hour: 9)),
+    ],
+    now: now,
+  )
+}
+
+/// The reminder sheet's choices (`getReminderPresets`): later today (6 PM, or on the hour 3 hours on after 3 PM), tomorrow morning at 9,
+/// the coming Saturday at 9, the coming Monday at 9.
+public func reminderPresets(now: Date) -> [TimePreset] {
+  let c = now.components()
+  let day = weekdayIndex(now)
+  let untilSaturday = (6 - day + 7) % 7 == 0 ? 7 : (6 - day + 7) % 7
+  let untilMonday = (1 - day + 7) % 7 == 0 ? 7 : (1 - day + 7) % 7
+  return presetsThatMakeSense(
+    [
+      TimePreset(label: "reminder.create.presets.laterToday", date: dayAt(now, plusDays: 0, hour: max(c.hour + 3, 18))),
+      TimePreset(label: "reminder.create.presets.tomorrowMorning", date: dayAt(now, plusDays: 1, hour: 9)),
+      TimePreset(label: "reminder.create.presets.thisWeekend", date: dayAt(now, plusDays: untilSaturday, hour: 9)),
+      TimePreset(label: "reminder.create.presets.nextWeek", date: dayAt(now, plusDays: untilMonday, hour: 9)),
+    ],
+    now: now,
+  )
+}
+
+/// A time of day as a choice says it (`formatTime`): "6:00 PM".
+public func presetTime(_ date: Date) -> String { date.formatted(.dateTime.hour().minute(.twoDigits)) }
+
+/// A day as a choice says it (`formatDay`): "Sat, Dec 19".
+public func presetDay(_ date: Date) -> String { date.formatted(.dateTime.weekday().month().day()) }

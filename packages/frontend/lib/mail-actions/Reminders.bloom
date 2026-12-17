@@ -1,0 +1,48 @@
+// What a person does to a reminder (the Expo app's `useReminderMutations`): create, change, delete. Each reads the reminders again
+// after it; a save the server did not confirm says so and keeps the sheet's words, so nothing typed is lost.
+
+import EmailApi
+import MailReads
+
+/// Marks the reminders' reads stale; the ones on screen are read again.
+public func invalidateReminders() {
+  QueryCache.shared.invalidate(where: { key in isRemindersKey(key) })
+}
+
+/// A new reminder (`useCreateReminder`): true once the server has it.
+public func createReminder(_ text: String, remindAt: Date, relatedMessageId: String? = none) async -> Bool {
+  do {
+    let _ = try await mailApi().createReminder(text, remindAt: remindAt, relatedMessageId: relatedMessageId)
+    invalidateReminders()
+    return true
+  } catch {
+    toast.error(String(localized: "ui.mutations.reminderSaveUnconfirmed"))
+    invalidateReminders()
+    return false
+  }
+}
+
+/// Changes a reminder (`useUpdateReminder`): true once the server has it.
+public func updateReminder(_ reminderId: String, _ change: ReminderChange) async -> Bool {
+  do {
+    let _ = try await mailApi().updateReminder(reminderId, change)
+    invalidateReminders()
+    return true
+  } catch {
+    toast.error(String(localized: "ui.mutations.reminderSaveUnconfirmed"))
+    invalidateReminders()
+    return false
+  }
+}
+
+/// Deletes a reminder (`useDeleteReminder`).
+public func deleteReminder(_ reminderId: String) {
+  Task {
+    do {
+      try await mailApi().deleteReminder(reminderId)
+    } catch {
+      toast.error(String(localized: "ui.mutations.reminderDeleteFailed"))
+    }
+    invalidateReminders()
+  }
+}

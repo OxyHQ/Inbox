@@ -508,10 +508,27 @@
   },
   "landing": {
     "ai": "Inbosh can write a daily brief, summarize a long thread, suggest replies, help you draft a message and search with a question in plain language. You can also ask Alia about your inbox. These features send mail content to Oxy to produce an answer.",
-    "aiTitle": "AI help with your inbox",
+    "aiMore": "The daily brief covers what arrived today, who needs a reply and what can wait. Verification codes and encrypted mail are left out of it. Messages that look urgent or ask you to act are marked in the list by keyword checks that run on your device, not by an AI model.",
+    "aiTitle": "What AI help does Inbosh give?",
+    "code": "The web and Android app is public at github.com/OxyHQ/Inbox under the GNU Affero General Public License v3.0. Mailboxes, message delivery and federation run on the Oxy platform, whose code lives at github.com/OxyHQ/oxy.",
+    "codeTitle": "Where is the source code of Inbosh?",
     "intro": "Inbosh by Oxy is an email client for the web and Android. Sign in with your Oxy account to read, write and organize your mail, and to exchange messages with any email address.",
+    "madeBy": "Inbosh is made by {{oxy}}.",
     "organize": "Sort mail with folders and labels, save the searches you repeat, snooze messages, set reminders, reuse templates, schedule a message to send later and review your mailing-list subscriptions in one place.",
-    "organizeTitle": "Keep your mail in order"
+    "organizeMore": "Filters sort incoming mail for you. You can also forward mail to another address, set an auto-reply, call a message back for a few seconds after pressing Send, move around with keyboard shortcuts on the web and import emails from .eml files. It also keeps a contact list of the people you write to often, so addressing a message is quicker.",
+    "organizeTitle": "What can you do with Inbosh?",
+    "platforms": "Inbosh runs in a web browser at inbo.sh and as an Android app, which can notify you when new mail arrives. The Android app is published as a signed APK on the GitHub releases page of the project. Nothing has to be installed to use it on the web, and your mail stays in sync between your devices.",
+    "platformsTitle": "Which platforms does Inbosh run on?",
+    "privacy": "Privacy",
+    "signIn": "You sign in with the same Oxy account you use in other Oxy apps, so there is no separate Inbosh password. The sign-in dialog opens on top of the page. Your address is your username at oxy.so, and plus-addresses such as name+receipts@oxy.so reach the same mailbox.",
+    "signInTitle": "How does signing in with an Oxy account work?",
+    "sourceCode": "Source code",
+    "terms": "Terms",
+    "trackersTitle": "Does Inbosh block email trackers?",
+    "what": "Inbosh is an email client made by Oxy. It is where you read, write and organize your mail, and where you exchange messages with any email address, whichever provider the other person uses. Mail is delivered and stored by the email service of the Oxy platform.",
+    "whatTitle": "What is Inbosh?",
+    "who": "Inbosh is for people with an Oxy account who want their mail in one calm place: to sort what arrives, come back to what can wait, and keep track of who still needs a reply.",
+    "whoTitle": "Who is Inbosh for?"
   },
   "message": {
     "actions": {
@@ -940,6 +957,7 @@
     },
     "settings": {
       "about": {
+        "healthPrivacy": "Consumer Health Data Privacy",
         "help": "Help center",
         "legal": "Legal & support",
         "linkFailed": "Failed to open link.",

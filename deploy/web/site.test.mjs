@@ -69,6 +69,9 @@ describe("the site's files (main: deploy.yml's crawler smoke)", () => {
     '/apple-touch-icon.png': 'image/png',
     '/favicon.ico': 'image/x-icon',
     '/sw.js': 'text/javascript',
+    // The Expo app's manifest and icons, kept for the web apps installed from it and the home page's JSON-LD logo.
+    '/manifest.json': 'application/json',
+    '/icon-512.png': 'image/png',
   };
   for (const [path, type] of Object.entries(files)) {
     it(`${path} is the file, never the app's page`, async () => {
@@ -83,6 +86,16 @@ describe("the site's files (main: deploy.yml's crawler smoke)", () => {
     assert.ok(manifest.icons.length > 0);
     for (const { src } of manifest.icons) {
       const response = await ask(new URL(src, 'https://inbo.sh/').pathname);
+      assert.equal(response.status, 200, src);
+      assert.ok(response.headers.get('content-type').startsWith('image/'), src);
+    }
+  });
+
+  it("manifest.json's icons, the Expo app's, are files of the build", async () => {
+    const manifest = JSON.parse(readFileSync(join(web, 'manifest.json'), 'utf8'));
+    assert.ok(manifest.icons.length > 0);
+    for (const { src } of manifest.icons) {
+      const response = await ask(src);
       assert.equal(response.status, 200, src);
       assert.ok(response.headers.get('content-type').startsWith('image/'), src);
     }

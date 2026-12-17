@@ -1,0 +1,83 @@
+// What the public home page says of itself (the Expo app's `constants/home-landing.ts`, `home-structured-data.ts` and
+// `legal-links.ts`): its title, the product's one-line definition, its links, and the entity graph it declares as JSON-LD.
+// The Oxy node and the `@id` scheme are shared by every Oxy product's home page; a product references Oxy by `@id` only.
+
+/// The public home page's `<title>` (`HOME_PAGE_TITLE`): what the product is, then who makes it. bloom.json's `app.title` is the
+/// same text, so the build's head says it before the app runs.
+public let homePageTitle = "Inbosh: email client for the web and Android | Oxy"
+
+/// The product's one-line definition (`PRODUCT_DESCRIPTION`), as `public/llms.txt` and bloom.json's `app.description` say it.
+public let productDescription = "Inbosh by Oxy is an email client for the web and Android, with AI help for your inbox."
+
+/// The app's source code (`SOURCE_CODE_URL`).
+public let sourceCodeURL = "https://github.com/OxyHQ/Inbox"
+
+/// Oxy's site, the "made by" sentence's link.
+public let oxyURL = "https://oxy.so/"
+
+/// Public Oxy pages, linked from the signed-out home page (`LEGAL_LINKS`).
+public let termsURL = "https://oxy.so/transparency/legal/terms/"
+public let privacyURL = "https://oxy.so/transparency/legal/privacy/"
+public let healthPrivacyURL = "https://oxy.so/transparency/legal/health-privacy/"
+public let helpURL = "https://oxy.so/help/"
+
+let siteURL = "https://inbo.sh/"
+let oxyID = "https://oxy.so/#organization"
+let brandID = "https://inbo.sh/#organization"
+
+func text(_ value: String) -> JSONValue { String.encode(value) }
+func reference(_ id: String) -> JSONValue { jsonObject(["@id": text(id)]) }
+
+/// The home page's JSON-LD (`HOME_STRUCTURED_DATA`): Oxy, Inbosh as Oxy's brand, the site and the app. The app claims no price
+/// and no rating.
+public func homeStructuredData() -> JSONValue {
+  jsonObject([
+    "@context": text("https://schema.org"),
+    "@graph": Array.encode([
+      jsonObject([
+        "@type": text("Organization"),
+        "@id": text(oxyID),
+        "name": text("Oxy"),
+        "legalName": text("Oxy Platforms, Inc."),
+        "url": text(oxyURL),
+      ]),
+      jsonObject([
+        "@type": Array.encode(["Organization", "Brand"], { text($0) }),
+        "@id": text(brandID),
+        "name": text("Inbosh"),
+        "alternateName": text("Inbosh by Oxy"),
+        "url": text(siteURL),
+        "logo": jsonObject([
+          "@type": text("ImageObject"),
+          "url": text("\(siteURL)icon-512.png"),
+          "width": Int.encode(512),
+          "height": Int.encode(512),
+        ]),
+        "description": text(productDescription),
+        "parentOrganization": reference(oxyID),
+        "sameAs": Array.encode([sourceCodeURL, "https://oxy.so/apps/inbox/"], { text($0) }),
+      ]),
+      jsonObject([
+        "@type": text("WebSite"),
+        "@id": text("\(siteURL)#website"),
+        "name": text("Inbosh"),
+        "url": text(siteURL),
+        "inLanguage": text("en"),
+        "publisher": reference(brandID),
+      ]),
+      jsonObject([
+        "@type": text("SoftwareApplication"),
+        "@id": text("\(siteURL)#app"),
+        "name": text("Inbosh"),
+        "url": text(siteURL),
+        "applicationCategory": text("CommunicationApplication"),
+        "operatingSystem": text("Web, Android"),
+        "publisher": reference(oxyID),
+        "brand": reference(brandID),
+      ]),
+    ], { $0 }),
+  ])
+}
+
+/// The JSON-LD as the page's `<script type="application/ld+json">` holds it.
+public func homeStructuredDataText() -> String { JSON.stringify(homeStructuredData()) }

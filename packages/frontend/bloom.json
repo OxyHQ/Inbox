@@ -15,6 +15,9 @@
     "version": "1.3.0",
     "build": 1003000,
     "displayName": "Inbosh by Oxy",
+    // The short name the site goes by (main's #317): the share card's site name, the home-screen label and the web manifest's
+    // short name. `application-name` and the manifest's name stay `displayName`.
+    "siteName": "Inbosh",
     // The page's title and its share title (the Expo app's `HOME_PAGE_TITLE`, lib/home-page): what the product is, then who makes it.
     "title": "Inbosh: email client for the web and Android | Oxy",
     // The Expo app's head (app/+html.tsx).

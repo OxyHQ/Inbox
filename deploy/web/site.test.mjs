@@ -194,6 +194,13 @@ describe("the app's pages (main: worker/index.js)", () => {
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   });
 
+  it('the share card names the site Inbosh, the app keeps its full name (main: #317)', async () => {
+    const page = await (await ask('/')).text();
+    assert.match(page, /<meta property="og:site_name" content="Inbosh">/);
+    assert.match(page, /<meta name="apple-mobile-web-app-title" content="Inbosh">/);
+    assert.match(page, /<meta name="application-name" content="Inbosh by Oxy">/);
+  });
+
   it('the beta is noindex on every answer', async () => {
     for (const path of ['/', '/robots.txt', '/sent']) {
       assert.equal(

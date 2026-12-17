@@ -1,29 +1,12 @@
 // Settings → Appearance (`AppearanceSection.tsx`): the theme (light, system or dark), kept on this device (Bloom's `Appearance`, which
 // the root wears through `.colorScope`), and, signed in, the account's colour: the one every Oxy app wears, limited to what the account
-// may wear (`useAccountColorSave`), written to the account so the root's `.colorPreset` follows it.
+// may wear (`useAccountColorSave`: oxy's `entitledAccountColors`, so a Plus account sees `mono` as in the Expo app), written to the
+// account (`OxyAccount.saveAccountColor`) so the root's `.colorPreset` follows it.
 
+import OxyClient
 import OxyHost
 import Session
 import SettingsDialog
-
-/// Whether the account with `username` (none signed out) may wear the preset `name` (`entitledAccountColors`): a free preset, or the
-/// handle preset that is its own handle (`oxy` is @oxy's); a premium preset or a name no preset has is never offered.
-public func isColorEntitled(_ name: String, username: String?) -> Bool {
-  if !colorPresets().contains(name) || premiumColorPresets().contains(name) { return false }
-  if !handleColorPresets().contains(name) { return true }
-  return (username ?? "").trimmed().lowercased() == name
-}
-
-/// The account's colour mode as its portable theme keeps it: light, dark, else system.
-func portableThemeMode(_ mode: String) -> String { mode == "light" || mode == "dark" ? mode : "system" }
-
-/// `PUT /users/me` for the account's colour (`saveColor`): `color` and the portable theme together, the account's mode kept.
-public func accountColorUpdate(_ name: String, mode: String) -> JSONValue {
-  jsonObject([
-    "color": String.encode(name),
-    "themePreference": jsonObject(["mode": String.encode(portableThemeMode(mode)), "colorPreset": String.encode(name)]),
-  ])
-}
 
 struct AppearanceSettings: View {
   private let appearance = Appearance.shared
@@ -31,10 +14,8 @@ struct AppearanceSettings: View {
   /// The colour just chosen, worn here until the account answers.
   @State private var chosen: String? = none
 
-  /// The presets the account may wear, in the registry's order.
-  func colors() -> [String] {
-    colorPresets().filter { name in isColorEntitled(name, username: session.user?.username) }
-  }
+  /// The presets the account may wear, in the registry's order (oxy's rule, every Oxy app's).
+  func colors() -> [String] { entitledAccountColors(session.user) }
 
   /// The colour the select shows: the one just chosen, else the account's, else the app's.
   func currentColor() -> String { chosen ?? session.accountColor ?? "blue" }
@@ -43,10 +24,9 @@ struct AppearanceSettings: View {
   func chooseColor(_ name: String) {
     if !colors().contains(name) { return }
     chosen = name
-    let mode = session.user?.raw.object?["themePreference"]?.object?["mode"]?.string ?? appearance.mode.rawValue
     Task {
       do {
-        _ = try await session.account.updateProfile(accountColorUpdate(name, mode: mode))
+        _ = try await session.account.saveAccountColor(name, mode: appearance.mode.rawValue)
       } catch {
         toast.error(String(localized: "ui.settings.appearance.accentColorFailed"))
       }

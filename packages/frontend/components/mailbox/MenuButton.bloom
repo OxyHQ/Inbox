@@ -1,5 +1,7 @@
 // The app's menu button (the Expo app's `PageHeader` leading `RiMenuLine`): opens the reveal drawer on a compact window, hidden from
-// `lg` where the sidebar is docked. One view, led with by every toolbar that has it (Bloom's toolbar contract).
+// `lg` where the sidebar is docked. One view, led with by every root screen's toolbar that has it (Bloom's toolbar contract, B0521).
+// It goes away with Bloom's AppShell menu button (`AppShell(menuButton: true, menuLabel:)`, `.rootToolbarLeading`): once that reaches
+// the app's pin, InboxShell turns it on and this view and every `.toolbarLeading(MenuButton())` are deleted.
 
 import ShellKit
 

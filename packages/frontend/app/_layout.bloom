@@ -44,7 +44,12 @@ struct RootLayout: View {
     // load: anything opens her with `askAlia(…)`.
     .overlay(Deferred { InboxAliaHost() }, .bottom)
     // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
-    .task { await session.start() }
+    .task {
+      // A read due while the device is offline waits for the network and says so (`isPaused`), as the Expo app's TanStack reads did
+      // (`networkMode: 'online'`): the search's "waiting for a connection" notices read it.
+      QueryCache.shared.configure(pausesOffline: true)
+      await session.start()
+    }
     // Every read of the previous account is dropped when the account in front changes (`InboxAccountCache`): none is ever drawn
     // for another; the first sign-in reads nothing again.
     .onChange(of: session.accountId) {

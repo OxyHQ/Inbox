@@ -1,0 +1,13 @@
+/// Where there is no hardware keyboard to speak of (the app on Android): no keys. `ListShortcuts.web.bloom` is the web's.
+
+import EmailApi
+import MailList
+
+/// The list's keys: none here.
+struct ListShortcuts: View {
+  let groups: [ThreadGroup]
+  let source: MailListSource
+  let mailboxes: [Mailbox]
+
+  var body: some View { Group {} }
+}

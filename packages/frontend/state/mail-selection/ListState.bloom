@@ -1,0 +1,63 @@
+// What the list remembers between its views (the Expo app's `useEmailStore`): the row the keyboard is on when it is not an open
+// conversation (a draft, which `j` and `k` choose but do not open), the rows chosen for a bulk action, with whether they stand for
+// the whole folder, and whether the keyboard shortcuts' help is open. One observable store: the list, its toolbar and the keys read it; leaving the folder ends the choosing.
+
+@Observable
+public final class ListState {
+  public static let shared = ListState()
+
+  /// The row `j`/`k` chose when it opened nothing (`selectedMessageId` without a conversation open): a draft's.
+  public private(set) var cursor: String? = none
+  /// The rows chosen, by their message id (`selectedMessageIds`).
+  public private(set) var chosen: Set<String> = []
+  /// The list the rows were chosen in (`viewKey`): another list ends the choosing.
+  public private(set) var chosenList: String = ""
+  /// Every message of the folder is chosen, not only the rows read (`wholeFolderView`): the actions then run on the server.
+  public private(set) var wholeFolder: Bool = false
+
+  /// The keyboard shortcuts' help is open (`KeyboardShortcutsHelp`): `?` over the list, or Settings' "Keyboard shortcuts" row.
+  public private(set) var shortcutsHelp: Bool = false
+
+  public init() {}
+
+  public func showShortcuts() { shortcutsHelp = true }
+
+  public func hideShortcuts() { shortcutsHelp = false }
+
+  /// Choosing rows (`isSelectionMode`).
+  public var selecting: Bool { !chosen.isEmpty }
+
+  public func setCursor(_ id: String?) { cursor = id }
+
+  /// Chooses or leaves a row (`toggleMessageSelection`, `enterSelectionMode`); choosing starts the list's selection afresh when it was
+  /// another list's.
+  public func choose(_ id: String, _ on: Bool, list: String) {
+    var next = chosenList == list ? chosen : []
+    if on { next.insert(id) } else { next.remove(id) }
+    if chosenList != list || !on { wholeFolder = false }
+    chosenList = list
+    chosen = next
+  }
+
+  /// Chooses exactly these rows (`selectAll`); none ends the choosing.
+  public func chooseAll(_ ids: [String], list: String) {
+    chosen = Set(ids)
+    chosenList = list
+    if ids.isEmpty { wholeFolder = false }
+  }
+
+  /// Every message of the folder, or only the rows read again.
+  public func setWholeFolder(_ on: Bool) { wholeFolder = on && !chosen.isEmpty }
+
+  /// Ends the choosing (`clearSelection`).
+  public func clear() {
+    chosen = []
+    wholeFolder = false
+  }
+
+  /// The rows chosen in `list`: none when they were chosen in another.
+  public func rows(in list: String) -> Set<String> { chosenList == list ? chosen : [] }
+}
+
+/// Opens the keyboard shortcuts' help (Settings' "Keyboard shortcuts" row): drawn once, by the shell.
+public func openKeyboardShortcuts() { ListState.shared.showShortcuts() }

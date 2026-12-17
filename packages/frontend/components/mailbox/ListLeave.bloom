@@ -1,0 +1,32 @@
+// Leaving a conversation the list is about to lose (the Expo app's `useLeaveRemovedRows`): Archive, Delete, Spam and Snooze take a
+// conversation out of the list, and when it is the one open beside the list, the reading pane goes to its neighbour first, so the next
+// key acts on a conversation the person sees. Called before the action, while the list still holds the rows.
+
+import EmailApi
+import MailList
+import MailSelection
+
+/// The conversation open beside the list (`/conversation/<id>`).
+public func openConversationId(_ pathname: String) -> String? {
+  let parts = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }
+  if parts.count >= 2 && parts[0] == "conversation" { return parts[1] }
+  return none
+}
+
+/// Moves off the open (or chosen) conversation when `removed` takes it out of the list: to the next row that stays, the one before it at
+/// the end, else the list alone. A draft is chosen, not opened.
+public func leaveRemovedRows(_ groups: [ThreadGroup], _ removed: [Message], source: MailListSource, mailboxes: [Mailbox], pathname: String) {
+  let open = openConversationId(pathname)
+  guard let current = open ?? ListState.shared.cursor else { return }
+  let ids = Set(removed.map { m in m.id })
+  if !ids.contains(current) { return }
+  let next = rowAfterRemoving(groups, current: current, removed: ids)
+  ListState.shared.setCursor(next?.row.id)
+  // Below `lg` the list is the screen: nothing is open beside it.
+  if open == none || !Viewport.shared.wide { return }
+  if let row = next, !row.row.flags.draft {
+    replace(href: "/conversation/\(percentEncoded(row.row.id))")
+  } else {
+    replace(href: sourceHref(source, mailboxes))
+  }
+}

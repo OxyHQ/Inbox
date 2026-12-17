@@ -1,0 +1,44 @@
+// What a person does to a whole folder (the Expo app's `useEmptyMailbox`, `useMarkMailboxRead`, `useMoveMailbox`): the server does it in
+// one request, its toast says so, and the mail views are read again after it.
+
+import EmailApi
+import MailReads
+
+/// Empties Trash or Spam for good (`emptyMailbox`).
+public func emptyMailbox(_ mailboxId: String) {
+  Task {
+    do {
+      try await mailApi().emptyMailbox(mailboxId)
+      toast.success(String(localized: "ui.mutations.emptied"))
+    } catch {
+      toast.error(String(localized: "ui.mutations.emptyFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Marks a whole folder read (`markMailboxRead`).
+public func markMailboxRead(_ mailboxId: String) {
+  Task {
+    do {
+      try await mailApi().markMailboxRead(mailboxId)
+      toast.success(String(localized: "ui.mutations.allRead"))
+    } catch {
+      toast.error(String(localized: "ui.mutations.readFailed"))
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Moves a whole folder into another (`moveMailbox`): Archive, back to the Inbox, Trash, for "every message of the folder".
+public func moveMailbox(_ fromMailboxId: String, to toMailboxId: String) {
+  Task {
+    do {
+      try await mailApi().moveMailbox(fromMailboxId, to: toMailboxId)
+      toast.success(String(localized: "ui.mutations.folderMoved"))
+    } catch {
+      toast.error(String(localized: "ui.mutations.moveFailed"))
+    }
+    invalidateMailViews()
+  }
+}

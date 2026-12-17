@@ -1,0 +1,19 @@
+// A whole folder at once (the Expo app's `services/emailApi.ts`: `emptyMailbox`, `moveMailbox`, `markMailboxRead`): one request each,
+// done on the server, so the app never has to read the folder to act on all of it.
+
+extension EmailApi {
+  /// Deletes every message of Trash or Spam for good (`POST /email/mailboxes/:id/empty`).
+  public func emptyMailbox(_ mailboxId: String) async throws {
+    let _ = try await write(.post, "email/mailboxes/\(percentEncoded(mailboxId))/empty")
+  }
+
+  /// Moves every message of a folder into another (`POST /email/mailboxes/:id/move`).
+  public func moveMailbox(_ fromMailboxId: String, to toMailboxId: String) async throws {
+    let _ = try await write(.post, "email/mailboxes/\(percentEncoded(fromMailboxId))/move", json: jsonObject(["mailboxId": String.encode(toMailboxId)]))
+  }
+
+  /// Marks every unread message of a folder read (`POST /email/mailboxes/:id/read`).
+  public func markMailboxRead(_ mailboxId: String) async throws {
+    let _ = try await write(.post, "email/mailboxes/\(percentEncoded(mailboxId))/read")
+  }
+}

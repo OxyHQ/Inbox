@@ -4,7 +4,9 @@
 // the first page is read it draws Bloom's skeleton, never a spinner; a failure says so with Try again, and an empty folder says what
 // will be there.
 
+import AskAlia
 import EmailApi
+import InboxAlia
 import Illustrations
 import InboxPreferences
 import Mail
@@ -20,8 +22,6 @@ import Session
 import SettingsDialog
 import ShellKit
 
-/// The art's square in an empty state (`EmptyStateIllustration`'s 120).
-public let EMPTY_ART = 120.0
 
 /// A folder's title in the toolbar (`mailboxTitle`): the folder's name, Starred, or the label's.
 func listTitle(_ source: MailListSource?, _ mailboxes: [Mailbox], _ labels: [MailLabel]) -> String {
@@ -204,6 +204,8 @@ struct MailListToolbar: View {
       .toolbar(
         HStack(alignment: .center, spacing: .xs) {
           if actions {
+            // Alia about the Inbox (`ask`): her likeness and her name, opening her sheet.
+            Button(GemieAvatarIcon(), Text(String(localized: "inbox.askAlia"))).style(.plain).onPress { askAlia() }
             Button(Icon(.search)).style(.plain).label(String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()])).onPress { push(href: "/search") }
             Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).onPress { onRefresh() }
             Button(Icon(.mailCheck)).style(.plain).label(String(localized: "message.actions.markRead")).onPress { onMarkRead() }
@@ -228,6 +230,8 @@ struct MailListBody: View {
   @PagedQuery(key: mailKey(["messages", sourceKey(source)]), initialPage: "", nextPage: { last, _ in last.pagination.hasMore ? last.pagination.nextCursor : none }, enabled: mailReadable())
   private var pages: MessagePage = { cursor, signal in try await mailApi().listMessages(sourceQuery(source, cursor: cursor.isEmpty ? none : cursor), cancellation: signal) }
   @Environment(\.pathname) private var pathname
+  /// A pull (or Refresh) is reading the list again: its spinner is the pull's, never every background read's (`pulling`).
+  @State private var pulling: Bool = false
   /// "Empty Trash" asks first (`emptyDialog`).
   @State private var confirmEmpty: Bool = false
   /// The person's reminders, in the Inbox (`useReminders`).
@@ -237,6 +241,12 @@ struct MailListBody: View {
   @State private var reminderClock: Date = Date.now
   /// The reminder of its own being edited (`editReminderTarget`).
   @State private var editing: Reminder? = none
+  /// Today's brief, as its card reads it (one read for both): the list leaves out the messages it names.
+  @Query(key: briefKey(localDayWindow(Date.now).0, Session.shared.language), enabled: mailReadable() && isInboxSource(source, mailboxes) && InboxPreferences.shared.prefs.aiBrief, staleTime: BRIEF_STALE, retry: .never)
+  private var brief: DailyBrief = { signal in
+    let (_, start, end) = localDayWindow(Date.now)
+    return try await mailApi().dailyBrief(startAt: start, endAt: end, locale: Session.shared.language, cancellation: signal)
+  }
   /// The row whose snooze sheet is open (`snoozeTargetId`).
   @State private var snoozing: String? = none
   /// "Delete forever" for the rows chosen in Trash or Spam asks first.
@@ -531,6 +541,15 @@ struct MailListBody: View {
     }
   }
 
+  /// Reads the list again for a pull or Refresh (`handleRefresh`).
+  func pull() {
+    pulling = true
+    Task {
+      try? await pages.refetch()
+      pulling = false
+    }
+  }
+
   /// The top toolbar: the selection's while rows are chosen, else the folder's.
   func toolbar(_ groups: [ThreadGroup], _ messages: [Message]) -> View {
     let ids = chosen()
@@ -549,12 +568,23 @@ struct MailListBody: View {
         title: title,
         subtitle: subtitle(),
         actions: true,
-        onRefresh: { Task { try? await pages.refetch() } },
+        onRefresh: { pull() },
         onMarkRead: { markAllRead(messages) },
         emptyLabel: emptyLabel(),
         onEmpty: { confirmEmpty = true },
       )
     }
+  }
+
+  /// The daily brief shows in the Inbox while the person keeps it on (`briefVisible`).
+  func briefVisible() -> Bool { isInboxSource(source, mailboxes) && InboxPreferences.shared.prefs.aiBrief }
+
+  /// A message the brief names, drawn as the list draws it when the list holds it, with the brief's note (`renderMessage`).
+  func briefRow(_ item: BriefItem, _ groups: [ThreadGroup], _ active: String?, _ now: Date) -> View? {
+    for group in groups where group.row.id == item.messageId || group.members.contains(where: { m in m.id == item.messageId }) {
+      return messageRow(group, active, now, note: item.note, onOpen: { push(href: "/conversation/\(percentEncoded(item.messageId))") })
+    }
+    return none
   }
 
   /// Under the selection's toolbar, the offer to take the whole folder.
@@ -580,6 +610,8 @@ struct MailListBody: View {
     let groups = rows()
     let now = Date.now
     let inbox = isInboxSource(source, mailboxes)
+    // The brief's messages show once, in its card (`shownAboveIds`), unless it failed.
+    let shownAbove: Set<String> = briefVisible() && !brief.isFailed ? Set(brief.value?.items.map { i in i.messageId } ?? []) : Set([])
     let shownReminders = inbox ? (reminders.value?.reminders ?? []) : []
     let lines = mailListLines(
       groups,
@@ -589,18 +621,35 @@ struct MailListBody: View {
         // Rows the API sent that the app could not read: first, so one that failed is noticed rather than silently missing.
         unreadable: pages.pages.flatMap { p in p.unreadable },
         pinsFirst: !isSnoozedSource(source, mailboxes),
+        // The brief's messages show once, in its card (`shownAboveIds`).
+        hidden: shownAbove,
       ),
     )
     let nextDue = nextReminderDelay(shownReminders, now: reminderClock)
+    let briefHolds = !shownAbove.isEmpty
     let active = openConversationId(pathname) ?? ListState.shared.cursor
     Group {
       ListShortcuts(groups: groups, source: source, mailboxes: mailboxes)
       VirtualList(lines, { entry in line(entry.item, active, now) })
         .itemKey { line, _ in line.id }
-        .emptyState(empty())
+        .emptyState(briefHolds ? Group {} : empty())
+        .refreshable({ refreshing: pulling, onRefresh: { pull() } })
+        // Back to where it was in this folder, for this account (`useScrollRestoration`).
+        .restorationKey("mailbox:\(Session.shared.accountId ?? ""):\(sourceKey(source))")
         .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
         .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
-        .headerContent(banner(groups))
+        .headerContent(
+          VStack(alignment: .leading, spacing: .none) {
+            banner(groups)
+            if briefVisible() {
+              DailyBriefCard(
+                listRow: { item in briefRow(item, groups, active, now) },
+                onOpen: { id in push(href: "/conversation/\(percentEncoded(id))") },
+                onAction: { action in askAlia(prompt: action.prompt, messageIds: action.messageIds) },
+              )
+            }
+          },
+        )
         .topToolbar(toolbar(groups, messages))
         .frame(width: .full, height: .full)
       Dialog()

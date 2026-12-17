@@ -1,0 +1,21 @@
+import EmailApi
+
+test("the brief's day is the person's calendar day: from its midnight to the next, across a month's end") {
+  let now = Calendar.current.date(year: 2026, month: 12, day: 31, hour: 15, minute: 30, second: 0)
+  let (day, start, end) = localDayWindow(now)
+  #expect(day == "2026-12-31")
+  #expect(start.components().hour == 0)
+  #expect(start.components().day == 31)
+  #expect(end.components().year == 2027)
+  #expect(end.components().month == 1)
+  #expect(end.components().day == 1)
+  #expect(end.components().hour == 0)
+}
+
+test("a brief reads as the server writes it, its actions optional") {
+  let text = "{\"schemaVersion\":1,\"requestId\":\"r\",\"summary\":\"Two need you.\",\"counts\":{\"received\":3,\"unread\":2,\"starred\":0,\"earlierUnread\":0},\"items\":[{\"messageId\":\"m1\",\"section\":\"needs_you\",\"note\":\"Reply today\",\"from\":{\"name\":null,\"address\":\"ada@x.com\"},\"subject\":\"Hi\",\"receivedAt\":\"2026-12-17T09:00:00.000Z\",\"unread\":true,\"hasAttachments\":false}]}"
+  let brief = try? JSON.decode(DailyBrief.self, from: text)
+  #expect(brief?.summary == "Two need you.")
+  #expect(brief?.items.first?.from.address == "ada@x.com")
+  #expect(brief?.actions == none)
+}

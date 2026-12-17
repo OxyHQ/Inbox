@@ -1,7 +1,7 @@
 // What a folder's address shows beside its list from `lg` where no conversation is open (`MailboxView`'s `InboxAliaPanel`): Alia's
 // own conversation screen, the reader's empty state while it loads. Signed out there is no Alia to talk to: the empty state stays.
 
-import Mailbox
+import Illustrations
 import Session
 
 import lazy { AliaPanelBody } from "./AliaPanelBody"

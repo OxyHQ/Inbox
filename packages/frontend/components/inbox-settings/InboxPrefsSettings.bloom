@@ -1,7 +1,9 @@
 // Settings → Inbox (`InboxPrefsSection.tsx`): how the list reads, what a row's swipes do and how long Undo send waits, each the
 // person's preference on this device (`InboxPreferences`).
 
+import EmailApi
 import InboxPreferences
+import MailReads
 import SettingsDialog
 
 /// A swipe action's name in the select (`SWIPE_OPTIONS`).
@@ -34,6 +36,24 @@ struct DisplayToggle {
 }
 
 struct InboxPrefsSettings: View {
+  @Query(key: savedSearchesKey(), enabled: mailReadable())
+  private var savedSearches: [SavedSearch] = { signal in try await mailApi().listSavedSearches(cancellation: signal) }
+  @State private var deleting = false
+
+  /// Deletes a saved search (`useDeleteSavedSearch`).
+  func deleteSaved(_ search: SavedSearch) {
+    deleting = true
+    Task {
+      do {
+        try await mailApi().deleteSavedSearch(search.id)
+      } catch {
+        toast.error(String(localized: "search.saved.deleteFailed"))
+      }
+      deleting = false
+      QueryCache.shared.invalidate(savedSearchesKey())
+    }
+  }
+
   func toggles(_ prefs: InboxPrefs) -> [DisplayToggle] {
     [
       DisplayToggle(
@@ -108,6 +128,24 @@ struct InboxPrefsSettings: View {
           )
         },
       )
+      let saved = savedSearches.value ?? []
+      if saved.isEmpty {
+        SettingsBlock(label: String(localized: "ui.settings.inbox.savedSearches"), description: String(localized: "ui.settings.inbox.savedSearchesEmpty"))
+      } else {
+        SettingsBlock(
+          label: String(localized: "ui.settings.inbox.savedSearches"),
+          rows: {
+            ForEach(saved, id: \.id) { search in
+              settingsRow(
+                search.name,
+                search.query.isEmpty ? none : search.query,
+                Button(String(localized: "common.delete")).style(.subtle).tint(.danger).disabled(deleting).onPress { deleteSaved(search) },
+              )
+            }
+          },
+        )
+      }
+      KeyboardShortcutsRow()
     }
   }
 }

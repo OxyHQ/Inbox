@@ -1,0 +1,6 @@
+// Settings → Inbox's keyboard shortcuts on Android: none (`Platform.OS === 'web'` only in the Expo app). The web's is
+// `KeyboardShortcutsRow.web.bloom`.
+
+struct KeyboardShortcutsRow: View {
+  var body: some View { EmptyView() }
+}

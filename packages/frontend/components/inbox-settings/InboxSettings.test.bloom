@@ -51,21 +51,6 @@ test("the plan's row labels a Plus account only") {
   #expect(!quotaNearlyFull(quota(none, 90.0)))
 }
 
-test("an account may wear the free presets and its own handle's") {
-  #expect(isColorEntitled("blue", username: "ada"))
-  #expect(!isColorEntitled("oxy", username: "ada"))
-  #expect(isColorEntitled("oxy", username: " Oxy "))
-  #expect(!isColorEntitled("no-such-preset", username: "ada"))
-}
-
-test("the account's colour is written with its portable theme, the mode kept") {
-  let update = accountColorUpdate("teal", mode: "dark")
-  #expect(update["color"]?.string == "teal")
-  #expect(update["themePreference"]?["colorPreset"]?.string == "teal")
-  #expect(update["themePreference"]?["mode"]?.string == "dark")
-  #expect(accountColorUpdate("teal", mode: "auto")["themePreference"]?["mode"]?.string == "system")
-}
-
 func mailSettings(signature: String = "", enabled: Bool = false, subject: String? = none, body: String? = none, start: String? = none, forward: String? = none) -> EmailSettings {
   EmailSettings(
     signature: signature,

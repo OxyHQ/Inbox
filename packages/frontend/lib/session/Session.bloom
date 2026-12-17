@@ -45,6 +45,9 @@ func languageClient(_ base: String, _ language: String) -> HTTPClient {
   return language.isEmpty ? client : client.adding(header: "Accept-Language", value: language)
 }
 
+/// oxy's `accountColor`, under a name the session's own `accountColor` does not shadow.
+func sharedAccountColor(_ user: OxyUser?) -> String? { accountColor(user) }
+
 @Observable
 @MainActor
 public final class Session {
@@ -94,11 +97,10 @@ public final class Session {
     account.user?.languages.first ?? ""
   }
 
-  /// The account's own colour (`color`, else `themePreference.colorPreset`), once read: the colour every Oxy app wears for them
-  /// (`useAccountColor`).
+  /// The account's own colour (`color`, else `themePreference.colorPreset`, a preset's name), once read: the colour every Oxy app
+  /// wears for them (oxy's `accountColor`, `useAccountColor`).
   public var accountColor: String? {
-    guard let user = account.user else { return none }
-    return user.color ?? user.raw.object?["themePreference"]?.object?["colorPreset"]?.string
+    sharedAccountColor(account.user)
   }
 
   /// The colour the app wears: the account's own, else Inbosh's blue (`INBOX_THEME_BOOTSTRAP.defaultColorPreset`).

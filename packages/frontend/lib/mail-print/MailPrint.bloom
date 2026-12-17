@@ -1,0 +1,76 @@
+// The printable document of one message (the Expo app's `utils/printMessage.ts`). The message's HTML is someone else's markup: it is made
+// safe and its remote pictures routed through Oxy's proxy exactly as the reader draws it (`sanitizeHTML` with the reader's policy, its
+// `cid:` pictures resolved), the header's fields are escaped, and Bloom prints it where nothing in it may run (`printDocument`).
+
+import EmailApi
+
+/// What the document's header says, in the person's language: the subject when there is none, the date already formatted, and the field
+/// labels with their punctuation ("From:", "De :", "差出人:").
+public struct PrintStrings: Equatable {
+  public let noSubject: String
+  public let date: String
+  public let from: String
+  public let to: String
+  public let cc: String
+  public let dateLabel: String
+}
+
+/// Text made safe for HTML, attributes included (`escapeHtml`).
+public func escapeHTML(_ text: String) -> String {
+  text.replacingOccurrences(of: "&", with: "&amp;")
+    .replacingOccurrences(of: "<", with: "&lt;")
+    .replacingOccurrences(of: ">", with: "&gt;")
+    .replacingOccurrences(of: "\"", with: "&quot;")
+    .replacingOccurrences(of: "'", with: "&#39;")
+}
+
+/// People as a header line (`addressLine`): `Name <address>`, or the address alone.
+func addressLine(_ list: [EmailAddress]) -> String {
+  list.map { a in a.name.isEmpty ? a.address : "\(a.name) <\(a.address)>" }.joined(separator: ", ")
+}
+
+/// The printable document of `message` (`buildPrintHtml`): its HTML made safe under `policy`, else its text with its line breaks.
+public func printHTML(_ message: Message, policy: HTMLPolicy, strings: PrintStrings) -> String {
+  let subject = escapeHTML(message.subject.isEmpty ? strings.noSubject : message.subject)
+  let from = escapeHTML(addressLine([message.from]))
+  let to = escapeHTML(addressLine(message.to))
+  let cc = escapeHTML(addressLine(message.cc))
+  var content = ""
+  if let html = message.html, !html.trimmed().isEmpty {
+    content = serializeHTML(sanitizeHTML(html, policy: policy).nodes)
+  } else {
+    let text = (message.text ?? "").replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+    let lines = (try? Regex.compile("\\r?\\n"))?.replacing(in: text, with: "<br>") ?? text
+    content = "<div style=\"white-space:pre-wrap\">\(lines)</div>"
+  }
+  let ccLine = cc.isEmpty ? "" : "<div class=\"field\"><span class=\"label\">\(escapeHTML(strings.cc))</span> \(cc)</div>"
+  return """
+  <!DOCTYPE html>
+  <html>
+  <head>
+  <meta charset="utf-8">
+  <title>\(subject)</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #fff; color: #000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; }
+    .header { border-bottom: 1px solid #ddd; padding-bottom: 16px; margin-bottom: 16px; }
+    .subject { font-size: 20px; font-weight: 400; margin: 0 0 12px 0; }
+    .field { margin: 2px 0; }
+    .label { font-weight: 600; display: inline-block; min-width: 50px; }
+    .body { margin-top: 16px; }
+    img { max-width: 100%; height: auto; }
+    @media print { body { padding: 0; } }
+  </style>
+  </head>
+  <body>
+  <div class="header">
+    <h1 class="subject">\(subject)</h1>
+    <div class="field"><span class="label">\(escapeHTML(strings.from))</span> \(from)</div>
+    <div class="field"><span class="label">\(escapeHTML(strings.to))</span> \(to)</div>
+    \(ccLine)
+    <div class="field"><span class="label">\(escapeHTML(strings.dateLabel))</span> \(escapeHTML(strings.date))</div>
+  </div>
+  <div class="body">\(content)</div>
+  </body>
+  </html>
+  """
+}

@@ -1,0 +1,18 @@
+// Trying a failed delivery again (the Expo app's `useRetryDelivery`): once, never retried by itself (a retried POST can start a second
+// delivery), its outcome said, the lists read again.
+
+import EmailApi
+import MailReads
+
+/// Tries a message whose delivery failed again.
+public func retryDelivery(_ messageId: String) {
+  Task {
+    do {
+      try await mailApi().retryDelivery(messageId)
+      toast.success(String(localized: "delivery.retryStarted"))
+    } catch {
+      toast.error(String(localized: "delivery.retryError"))
+    }
+    invalidateMailViews()
+  }
+}

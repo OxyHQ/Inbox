@@ -1,0 +1,8 @@
+// A failed delivery tried again (the Expo app's `retryDelivery`).
+
+extension EmailApi {
+  /// Tries a message whose delivery failed again, with a fresh retry budget (`POST /email/messages/:id/delivery/retry`).
+  public func retryDelivery(_ messageId: String) async throws {
+    let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/delivery/retry")
+  }
+}

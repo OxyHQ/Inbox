@@ -84,6 +84,8 @@ public struct Message: Codable, Equatable, Identifiable {
   public let threadCount: Int?
   public let threadParticipants: [String]?
   public let delivery: MessageDelivery?
+  /// The AI extraction's card, as it came (`MessageCard.of` reads it).
+  public let card: WireCard?
 }
 
 /// A list row the API returned that does not read as a `Message` (the Expo app's `UnreadableMessage`): deliberately not a message, so

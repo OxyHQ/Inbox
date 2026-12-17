@@ -1,0 +1,66 @@
+// Reading a sent message's delivery (the Expo app's `utils/delivery.ts`, `useDeliveryLabel`). A send is filed in Sent the moment the API
+// accepts it and delivered in the background, so "it is in Sent" no longer means "it left": `delivery` on the message says whether it
+// did, and these are the questions the screens ask of it.
+
+import EmailApi
+
+/// The states a delivery can be in (`emailMessageDeliverySchema`); another is a delivery this client cannot read, so nothing to report.
+let DELIVERY_STATES: [String] = ["sending", "retrying", "sent", "failed"]
+
+/// The reasons the contract names (`errorCode`); another is a newer server's, shown only by the relay's own words.
+let DELIVERY_REASONS: [String] = ["relay_unavailable", "relay_unconfigured", "relay_auth", "rejected", "retries_exhausted", "bounced", "cancelled"]
+
+/// Still on its way or stopped: anything the person should be told about (`isOutstanding`).
+public func isOutstanding(_ delivery: MessageDelivery?) -> Bool {
+  guard let d = delivery, DELIVERY_STATES.contains(d.state) else { return false }
+  return d.state != "sent"
+}
+
+/// It will not go out on its own; the person must act (`isUndelivered`).
+public func isUndelivered(_ delivery: MessageDelivery?) -> Bool { delivery?.state == "failed" }
+
+/// The words' key explaining why, by the contract's code (`deliveryReasonKey`); none with no code, or one this client does not know.
+public func deliveryReasonKey(_ delivery: MessageDelivery) -> String? {
+  guard let code = delivery.errorCode, DELIVERY_REASONS.contains(code) else { return none }
+  return "delivery.reason.\(code)"
+}
+
+/// Whether Retry can help (`canRetry`): not for a bounce, which the recipient's server already refused (edit the message instead).
+public func canRetry(_ delivery: MessageDelivery) -> Bool { delivery.state == "failed" && delivery.errorCode != "bounced" }
+
+/// The one-line label of a delivery (`useDeliveryLabel`): "Sending…", "Retrying (2)", "Not delivered"; nothing once sent.
+public func deliveryLabel(_ delivery: MessageDelivery) -> String {
+  switch delivery.state {
+  case "sending": return String(localized: "delivery.sending")
+  case "retrying": return String(localized: "delivery.retrying", count: delivery.attempts)
+  case "failed": return String(localized: "delivery.failed")
+  default: return ""
+  }
+}
+
+/// Of a page of Sent, the messages still outstanding, the stuck ones apart (`outstandingDeliveries`).
+public func outstandingDeliveries(_ messages: [Message]) -> ([Message], [Message]) {
+  var failed: [Message] = []
+  var pending: [Message] = []
+  for m in messages {
+    if isUndelivered(m.delivery) {
+      failed.append(m)
+    } else if isOutstanding(m.delivery) {
+      pending.append(m)
+    }
+  }
+  return (failed, pending)
+}
+
+/// The label of a delivery still outstanding, or none (what a message shows where its time would be).
+public func outstandingLabel(_ delivery: MessageDelivery?) -> String? {
+  guard let d = delivery, isOutstanding(d) else { return none }
+  return deliveryLabel(d)
+}
+
+/// The colour a delivery is painted with (`deliveryTone`): a failure is loud, waiting is not.
+public func deliveryTone(_ delivery: MessageDelivery) -> Tone {
+  if delivery.state == "failed" { return .danger }
+  if delivery.state == "retrying" { return .warning }
+  return .neutral
+}

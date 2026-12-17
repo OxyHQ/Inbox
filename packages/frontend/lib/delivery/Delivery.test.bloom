@@ -1,0 +1,56 @@
+import Delivery
+import EmailApi
+
+/// A sent message read from the wire, with `delivery` as JSON (or none).
+func sent(_ id: String, _ delivery: String?) -> Message {
+  let d = delivery.map { x in ",\"delivery\":\(x)" } ?? ""
+  let json = """
+  {"_id":"\(id)","id":"\(id)","mailboxId":"x","messageId":"<\(id)@x>","threadId":"t","from":{"name":"","address":"ada@oxy.so"},
+   "to":[],"cc":[],"bcc":[],"subject":"Hi","attachments":[],
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":null,"references":[],"snoozedUntil":null,"scheduledAt":null,
+   "date":"2026-12-14T09:00:00Z","receivedAt":"2026-12-14T09:00:00Z","createdAt":"2026-12-14T09:00:00Z",
+   "updatedAt":"2026-12-14T09:00:00Z","draftRevision":1\(d)}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+/// A delivery's JSON (`wireDelivery`): failed and rejected unless told otherwise.
+func wire(state: String = "failed", code: String? = "rejected") -> String {
+  let c = code.map { x in "\"\(x)\"" } ?? "null"
+  return "{\"state\":\"\(state)\",\"attempts\":2,\"maxAttempts\":5,\"nextAttemptAt\":null,\"error\":\"550 no\",\"errorCode\":\(c),\"updatedAt\":\"2026-12-14T09:00:00Z\"}"
+}
+
+test("received and delivered mail is nothing to report") {
+  #expect(!isOutstanding(sent("m", none).delivery))
+  #expect(!isOutstanding(sent("m", wire(state: "sent", code: none)).delivery))
+}
+
+test("sending, retrying and failed are reported; only failed needs the person") {
+  for state in ["sending", "retrying", "failed"] { #expect(isOutstanding(sent("m", wire(state: state)).delivery)) }
+  #expect(!isUndelivered(sent("m", wire(state: "retrying")).delivery))
+  #expect(isUndelivered(sent("m", wire()).delivery))
+}
+
+test("a reason is explained by its code, and one it does not know says nothing") {
+  #expect(deliveryReasonKey(sent("m", wire()).delivery ?? fatal("d")) == "delivery.reason.rejected")
+  let unknown = sent("m", wire(code: "quarantined")).delivery ?? fatal("d")
+  #expect(unknown.state == "failed")
+  #expect(deliveryReasonKey(unknown) == none)
+}
+
+test("Retry for a failure, not for a bounce, nor while it retries by itself") {
+  #expect(canRetry(sent("m", wire()).delivery ?? fatal("d")))
+  #expect(!canRetry(sent("m", wire(code: "bounced")).delivery ?? fatal("d")))
+  #expect(!canRetry(sent("m", wire(state: "retrying", code: "relay_unavailable")).delivery ?? fatal("d")))
+}
+
+test("a delivery in a state this client does not know is nothing to report") {
+  #expect(!isOutstanding(sent("m", wire(state: "teleported")).delivery))
+}
+
+test("the stuck ones are listed apart from the waiting ones") {
+  let (failed, pending) = outstandingDeliveries([sent("f", wire()), sent("r", wire(state: "retrying")), sent("received", none), sent("s", wire(state: "sent", code: none))])
+  #expect(failed.map { m in m.id } == ["f"])
+  #expect(pending.map { m in m.id } == ["r"])
+}

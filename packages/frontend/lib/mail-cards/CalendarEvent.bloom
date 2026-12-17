@@ -1,0 +1,182 @@
+// An event card as a calendar entry (the Expo app's `utils/calendarEvent.ts`): an RFC 5545 `.ics` file and a Google Calendar link. Built
+// only from a start that reads: an event without one cannot be put in a calendar.
+
+/// An event's interval; a date-only start is an all-day event, not midnight UTC.
+public struct CalendarTimes: Equatable {
+  public let start: Date
+  public let end: Date
+  public let allDay: Bool
+}
+
+/// The words an export writes into the event, in the app's language.
+public struct CalendarLabels {
+  /// A line naming the organizer in the notes (`Organizer: Ann`).
+  public let organizer: (String) -> String
+  /// The title of an event that has none.
+  public let untitled: String
+}
+
+/// The labels in the person's language (`cards.event.organizer`, `cards.event.defaultTitle`).
+public func calendarLabels() -> CalendarLabels {
+  CalendarLabels(organizer: { name in String(localized: "cards.event.organizer", args: ["name": name]) }, untitled: String(localized: "cards.event.defaultTitle"))
+}
+
+/// The local day after `date`'s, at midnight, only when that civil day exists here (`followingLocalDay`): a day a time zone skipped is
+/// none.
+func followingLocalDay(_ date: Date) -> Date? {
+  let c = date.components()
+  let expected = Calendar(utc: true).date(year: c.year, month: c.month, day: c.day + 1).components(utc: true)
+  if expected.year < 0 || expected.year > 9999 { return none }
+  let next = Calendar.current.date(year: c.year, month: c.month, day: c.day + 1)
+  let n = next.components()
+  return n.year == expected.year && n.month == expected.month && n.day == expected.day ? next : none
+}
+
+/// An event's interval (`calendarTimes`), or none: its start must read; its end is the one it names when that is later, else an hour
+/// on (the next day for an all-day event).
+public func calendarTimes(_ data: CardData) -> CalendarTimes? {
+  guard let start = parseCardDate(data.startTime) else { return none }
+  let allDay = isDateOnly(data.startTime)
+  var end: Date? = none
+  if let parsed = parseCardDate(data.endTime), parsed.isAfter(start) {
+    end = allDay && isDateOnly(data.endTime) ? followingLocalDay(parsed) : parsed
+  } else {
+    end = allDay ? followingLocalDay(start) : start.addingTimeInterval(3600.0)
+  }
+  guard let found = end else { return none }
+  var last = found
+  if allDay && Calendar.current.isSameDay(last, start) {
+    guard let next = followingLocalDay(start) else { return none }
+    last = next
+  }
+  return CalendarTimes(start: start, end: last, allDay: allDay)
+}
+
+/// RFC 5545's line break.
+let CRLF = "\u{0D}\n"
+
+/// Two digits.
+func pad2(_ n: Int) -> String { "\(n)".paddingStart(to: 2, with: "0") }
+
+/// `20260415T090000Z`, or `20260415` for an all-day value (`icsValue`).
+func icsValue(_ date: Date, _ allDay: Bool) -> String {
+  if allDay {
+    let c = date.components()
+    return "\("\(c.year)".paddingStart(to: 4, with: "0"))\(pad2(c.month))\(pad2(c.day))"
+  }
+  let c = date.components(utc: true)
+  return "\("\(c.year)".paddingStart(to: 4, with: "0"))\(pad2(c.month))\(pad2(c.day))T\(pad2(c.hour))\(pad2(c.minute))\(pad2(c.second))Z"
+}
+
+/// RFC 5545 TEXT escaping (§3.3.11), once, of text with real line breaks: `\\`, `\;`, `\,` and `\n`.
+func escapeText(_ value: String) -> String {
+  let backslash = "\\"
+  let escaped = value
+    .replacingOccurrences(of: backslash, with: backslash + backslash)
+    .replacingOccurrences(of: ";", with: backslash + ";")
+    .replacingOccurrences(of: ",", with: backslash + ",")
+  return (try? Regex.compile("\\r\\n|\\r|\\n"))?.replacing(in: escaped, with: backslash + "n") ?? escaped
+}
+
+/// A line folded at 75 octets (RFC 5545 §3.1), by UTF-8 bytes and never inside a character; a continuation starts with one space, which
+/// counts.
+func fold(_ line: String) -> String {
+  let units = line.utf16.codeUnits
+  var out: [String] = []
+  var current = ""
+  var octets = 0
+  var i = 0
+  while i < units.count {
+    let unit = units[i]
+    let pair = unit >= 0xD800 && unit <= 0xDBFF && i + 1 < units.count && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF
+    let width = pair ? 2 : 1
+    let size = pair ? 4 : unit < 0x80 ? 1 : unit < 0x800 ? 2 : 3
+    if octets + size > 75 {
+      out.append(current)
+      current = " "
+      octets = 1
+    }
+    current += line.utf16.slice(i, i + width)
+    octets += size
+    i += width
+  }
+  out.append(current)
+  return out.joined(separator: CRLF)
+}
+
+/// `n` in base 36.
+func base36(_ n: Int) -> String {
+  let digits = Array("0123456789abcdefghijklmnopqrstuvwxyz".characters)
+  if n == 0 { return "0" }
+  var value = n
+  var out = ""
+  while value > 0 {
+    out = "\(digits[value % 36])\(out)"
+    value = value / 36
+  }
+  return out
+}
+
+/// A stable UID, so importing the same event twice updates it rather than duplicating it (`eventUid`): a 32-bit hash of its title,
+/// start and place.
+func eventUid(_ data: CardData, _ times: CalendarTimes) -> String {
+  let source = "\(data.title ?? "")|\(times.start.iso8601)|\(data.location ?? "")"
+  var hash = 0
+  for unit in source.utf16.codeUnits { hash = ((hash &* 31) &+ unit) & 0xFFFFFFFF }
+  return "\(base36(hash))-\(icsValue(times.start, false))@inbox.oxy.so"
+}
+
+/// The `.ics` file of an event (`generateIcs`): UID and DTSTAMP as RFC 5545 requires, its title (or `untitled`), its place, and its notes
+/// with the organizer.
+public func generateIcs(_ data: CardData, _ times: CalendarTimes, now: Date, labels: CalendarLabels) -> String {
+  let dateParam = times.allDay ? ";VALUE=DATE" : ""
+  var lines: [String] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Oxy Inbox//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:\(eventUid(data, times))",
+    "DTSTAMP:\(icsValue(now, false))",
+    "DTSTART\(dateParam):\(icsValue(times.start, times.allDay))",
+    "DTEND\(dateParam):\(icsValue(times.end, times.allDay))",
+  ]
+  lines.append("SUMMARY:\(escapeText(data.title ?? labels.untitled))")
+  if let place = data.location { lines.append("LOCATION:\(escapeText(place))") }
+  let notes = [data.description, data.organizer.map { name in labels.organizer(name) }].compactMap { s in s }.filter { s in !s.isEmpty }
+  if !notes.isEmpty { lines.append("DESCRIPTION:\(escapeText(notes.joined(separator: "\n")))") }
+  lines.append("END:VEVENT")
+  lines.append("END:VCALENDAR")
+  return lines.map { l in fold(l) }.joined(separator: CRLF)
+}
+
+/// A form-encoded value (`URLSearchParams`): spaces as `+`, and `!'()~` escaped too.
+func formEncoded(_ value: String) -> String {
+  percentEncoded(value)
+    .replacingOccurrences(of: "%20", with: "+")
+    .replacingOccurrences(of: "!", with: "%21")
+    .replacingOccurrences(of: "'", with: "%27")
+    .replacingOccurrences(of: "(", with: "%28")
+    .replacingOccurrences(of: ")", with: "%29")
+    .replacingOccurrences(of: "~", with: "%7E")
+}
+
+/// The event in Google Calendar's new-event page (`googleCalendarUrl`).
+public func googleCalendarUrl(_ data: CardData, _ times: CalendarTimes, labels: CalendarLabels) -> String {
+  var params: [(String, String)] = [
+    ("action", "TEMPLATE"),
+    ("text", data.title ?? labels.untitled),
+    ("dates", "\(icsValue(times.start, times.allDay))/\(icsValue(times.end, times.allDay))"),
+  ]
+  if let place = data.location { params.append(("location", place)) }
+  if let notes = data.description { params.append(("details", notes)) }
+  let query = params.map { (k, v) in "\(k)=\(formEncoded(v))" }.joined(separator: "&")
+  return "https://calendar.google.com/calendar/render?\(query)"
+}
+
+/// The `.ics` file's name (`(title || 'event').replace(/[^a-zA-Z0-9]/g, '_')`).
+public func icsFilename(_ data: CardData) -> String {
+  let name = (try? Regex.compile("[^a-zA-Z0-9]"))?.replacing(in: data.title ?? "event", with: "_") ?? "event"
+  return "\(name).ics"
+}

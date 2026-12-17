@@ -1,0 +1,27 @@
+// The person's mail behind the sign-in (the Expo app's `PrivateInboxContent`): signed out, Oxy's gate (the Inbox's art, the gate's
+// words and Sign in) in the content's place; while the session is read, nothing (the screen's own skeleton is around it); signed in,
+// the content.
+
+import Illustrations
+import OxyAccountSheet
+import Session
+
+public struct PrivateContent: View {
+  public let content: View
+  private let session = Session.shared
+
+  public var body: some View {
+    if session.signedIn {
+      content
+    } else if !session.resolving {
+      VStack(alignment: .center, spacing: .none) {
+        EmptyState(String(localized: "auth.gate.title"))
+          .illustration(MailboxIllustration(size: EMPTY_ART))
+          .description(String(localized: "auth.gate.subtitle"))
+          .caption(OxySignInButton(contained: true) { session.signIn() })
+      }
+      .frame(width: .full, height: .full)
+      .justify(.center)
+    }
+  }
+}

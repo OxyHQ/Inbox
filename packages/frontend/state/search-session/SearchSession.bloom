@@ -1,0 +1,216 @@
+// The search in progress (the Expo app's `SearchSessionProvider`, the search half of `SearchList` and `useRecentSearches`): what is
+// typed, the text the results are for, the chips, the AI's reading and what it says, and the recent searches. One per account
+// (Bloom's `AccountScoped`): a search never follows the person into another account, and the list's views read it wherever the shell
+// draws them, so it outlives a width change.
+//
+// Typing searches after a pause without AI; Enter searches at once and then asks Oxy's natural-language search to refine it. Every
+// change starts a new run, and an answer for a run that is no longer the last is dropped.
+
+import EmailApi
+import MailReads
+import MailSearch
+import Session
+
+/// The pause between a keystroke and its search (`setTimeout(…, 300)`).
+let TYPING_PAUSE = Duration.milliseconds(300)
+
+/// The words of a reading's key with its `value` (`search.nl.fromValue`…).
+public func nlWords(_ key: String, _ value: String) -> String { String(localized: key, args: ["value": value]) }
+
+@Observable
+@MainActor
+public final class SearchSession {
+  static let scoped = AccountScoped { account in SearchSession(account: account) }
+  /// The search of the account in front.
+  public static var shared: SearchSession { scoped.current }
+
+  /// Whose search this is: the account's id, `""` for nobody.
+  @ObservationIgnored let account: String
+  /// Each change's number: an answer for an older one is dropped (`searchRunIdRef`).
+  @ObservationIgnored var run: Int = 0
+
+  /// What the field says.
+  public private(set) var query: String = ""
+  /// The text the results are for, operators included; `""` while the AI's reading (or no text) is the search.
+  public private(set) var submittedQuery: String = ""
+  /// The chips.
+  public private(set) var filters: SearchOptions = SearchOptions()
+  /// What the search was read as (`nlInterpretation`), shown above the results.
+  public private(set) var interpretation: String = ""
+  /// The AI's or the quick patterns' reading, which wins over the text's operators and the chips (`nlParsedOptions`).
+  public private(set) var natural: NaturalSearchQuery? = none
+  /// The AI is reading the text.
+  public private(set) var parsing: Bool = false
+  /// The recent searches, newest first.
+  public private(set) var recent: [String] = []
+
+  public init(account: String) {
+    self.account = account
+    self.recent = readRecentSearches(RawLocalStorage.string(recentSearchesKey(account.isEmpty ? none : account)))
+  }
+
+  /// "Searching: …" for a reading.
+  func searching(_ reading: NaturalSearchQuery) -> String {
+    String(localized: "search.nl.searching", args: ["filters": searchInterpretation(reading, say: nlWords)])
+  }
+
+  /// A new run: whatever an older one would still write is dropped.
+  func next() -> Int {
+    run += 1
+    parsing = false
+    return run
+  }
+
+  /// Searches `raw` (`runSearch`): the operators as they are, else the quick patterns, else the plain words at once and, when `allowAI`,
+  /// the AI's reading after, if it says something. A date that is no day or a folder that is none is left for the screen to say.
+  public func search(_ raw: String, allowAI: Bool, mailboxes: [Mailbox]) async {
+    let id = next()
+    let trimmed = raw.trimmed()
+    if trimmed.isEmpty {
+      submittedQuery = ""
+      interpretation = ""
+      natural = none
+      return
+    }
+    let parsed = parseSearchQuery(trimmed)
+    let candidate = parsed.mailbox ?? filters.mailbox
+    let unresolved = candidate != none && resolveMailbox(candidate, mailboxes) == none
+    let badDate = hasInvalidSearchDate(trimmed) || isInvalidSearchDate(parsed.after ?? filters.dateAfter) || isInvalidSearchDate(parsed.before ?? filters.dateBefore)
+    if badDate || unresolved || parsed.hasOperators {
+      submittedQuery = trimmed
+      interpretation = ""
+      natural = none
+      return
+    }
+    if let quick = quickParseSearch(trimmed) {
+      natural = quick
+      interpretation = searching(quick)
+      submittedQuery = ""
+      return
+    }
+    // The plain words at once, so results do not wait for the AI.
+    submittedQuery = trimmed
+    interpretation = ""
+    natural = none
+    if !allowAI { return }
+    parsing = true
+    let reading = await naturalReading(trimmed)
+    if id != run { return }
+    parsing = false
+    guard let result = reading else {
+      interpretation = ""
+      return
+    }
+    if hasUsefulFilters(result.query) {
+      natural = result.query
+      interpretation = result.interpretation.isEmpty ? searching(result.query) : result.interpretation
+      submittedQuery = ""
+    }
+  }
+
+  /// The AI's reading of `text` (`useNaturalLanguageSearch`'s `parseQuery`): a failure reads as the plain words, a cancellation as none.
+  func naturalReading(_ text: String) async -> NaturalSearchResult? {
+    do {
+      return try await mailApi().naturalSearch(text)
+    } catch {
+      if isCancelled(error) { return none }
+      return NaturalSearchResult(
+        query: NaturalSearchQuery(q: text),
+        interpretation: String(localized: "search.nl.searchingFor", args: ["value": text]),
+      )
+    }
+  }
+
+  /// The field changed (`handleQueryChange`): its text searches after a pause, without AI; emptied, the search ends at once.
+  public func change(_ text: String, mailboxes: [Mailbox]) {
+    let id = next()
+    query = text
+    natural = none
+    interpretation = ""
+    if text.trimmed().isEmpty {
+      submittedQuery = ""
+      return
+    }
+    Task {
+      do { try await sleep(for: TYPING_PAUSE) } catch { return }
+      if id != self.run { return }
+      await self.search(text, allowAI: false, mailboxes: mailboxes)
+    }
+  }
+
+  /// Enter (`handleSubmit`): remembered, searched at once and refined by the AI.
+  public func submit(mailboxes: [Mailbox]) {
+    let text = query.trimmed()
+    if text.isEmpty { return }
+    remember(text)
+    Task { await self.search(self.query, allowAI: true, mailboxes: mailboxes) }
+  }
+
+  /// A recent search pressed: in the field and searched, without AI.
+  public func pickRecent(_ text: String, mailboxes: [Mailbox]) {
+    let _ = next()
+    query = text
+    Task { await self.search(text, allowAI: false, mailboxes: mailboxes) }
+  }
+
+  /// Clear (`handleClear`): the field, the chips and the reading.
+  public func clear() {
+    let _ = next()
+    query = ""
+    submittedQuery = ""
+    filters = SearchOptions()
+    interpretation = ""
+    natural = none
+  }
+
+  /// The chips changed (`handleFiltersChange`): the search's words stay as the text, and every filter, the operators' and the AI's
+  /// included, becomes a chip, so removing a chip removes the real filter. Typed words not searched yet are searched with the new chips.
+  /// `words` is the search's words as it ran.
+  public func changeFilters(_ next: SearchOptions, words: String?, mailboxes: [Mailbox]) {
+    let _ = self.next()
+    if natural == none && query.trimmed() != submittedQuery.trimmed() {
+      filters = next
+      Task { await self.search(self.query, allowAI: false, mailboxes: mailboxes) }
+      return
+    }
+    let text = words ?? ""
+    query = text
+    submittedQuery = ""
+    filters = next
+    natural = text.isEmpty ? none : NaturalSearchQuery(q: text)
+    interpretation = ""
+  }
+
+  /// A saved search pressed (`handleApplySavedSearch`): its filters are the search it ran, read=false and labels included; one saved
+  /// before filters were kept is its text, searched for its operators.
+  public func applySaved(_ saved: SavedSearch) {
+    let _ = next()
+    let kept = saved.filters ?? SearchOptions()
+    query = saved.query
+    filters = pickSearchFilters(kept)
+    let hasFilters = hasSearchCriteria(kept) || kept.q != none
+    submittedQuery = hasFilters ? "" : saved.query
+    natural = hasFilters ? NaturalSearchQuery(q: kept.q ?? "") : none
+    interpretation = ""
+  }
+
+  /// The reading dismissed (its close button): the text searched as typed.
+  public func dismissReading() {
+    let _ = next()
+    interpretation = ""
+    natural = none
+    submittedQuery = query.trimmed()
+  }
+
+  /// A submitted search, first among the recent ones.
+  func remember(_ text: String) {
+    recent = addRecentSearch(recent, text)
+    RawLocalStorage.set(storedRecentSearches(recent), for: recentSearchesKey(account.isEmpty ? none : account))
+  }
+
+  /// The recent searches forgotten.
+  public func clearRecent() {
+    recent = []
+    RawLocalStorage.set(storedRecentSearches([]), for: recentSearchesKey(account.isEmpty ? none : account))
+  }
+}

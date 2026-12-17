@@ -5,6 +5,7 @@
 // label a search names, the dates as the API compares them, the result rows and the recent searches.
 
 import EmailApi
+import MailList
 import Mailboxes
 
 // ─── Filters ───────────────────────────────────────────────────
@@ -354,17 +355,57 @@ public func combinedSearch(
   )
 }
 
+/// What a search screen runs and says (`SearchList`'s derivations), from what is typed, submitted, chosen and read.
+public struct SearchPlan: Equatable {
+  /// The search the API is asked.
+  public let options: SearchOptions
+  /// The filters the chips show: the search's, with a folder that names none as it was written.
+  public let shown: SearchOptions
+  /// A date names no day: nothing is asked, the screen says so.
+  public let invalidDate: Bool
+  /// A folder names none of the person's: nothing is asked (it is not "every folder"), the screen says why.
+  public let mailboxUnresolved: Bool
+  /// Anything is asked for.
+  public let hasSearched: Bool
+
+  /// Whether the API is asked.
+  public var runs: Bool { hasSearched && !invalidDate && !mailboxUnresolved }
+}
+
+public func searchPlan(
+  query: String,
+  submitted: String,
+  filters: SearchOptions,
+  natural: NaturalSearchQuery?,
+  mailboxes: [Mailbox],
+  labels: [MailLabel],
+) -> SearchPlan {
+  let parsed = parseSearchQuery(submitted)
+  let invalidDate = (natural == none && hasInvalidSearchDate(query)) || hasInvalidSearchDate(submitted)
+    || isInvalidSearchDate(natural?.after ?? parsed.after ?? filters.dateAfter)
+    || isInvalidSearchDate(natural?.before ?? parsed.before ?? filters.dateBefore)
+  let requested = natural?.mailbox ?? parsed.mailbox ?? filters.mailbox
+  let mailboxId = resolveMailbox(requested, mailboxes)
+  let pending = natural == none && query.trimmed() != submitted.trimmed() ? parseSearchQuery(query).mailbox : none
+  let unresolved = (requested != none && mailboxId == none) || (pending != none && resolveMailbox(pending, mailboxes) == none)
+  let label = resolveLabel(parsed.label ?? filters.label, labels)
+  let options = combinedSearch(natural: natural, parsed: parsed, filters: filters, mailboxId: mailboxId, label: label)
+  var shown = pickSearchFilters(options)
+  if requested != none && mailboxId == none { shown.mailbox = requested }
+  return SearchPlan(options: options, shown: shown, invalidDate: invalidDate, mailboxUnresolved: unresolved, hasSearched: hasSearchCriteria(options))
+}
+
 // ─── The rows ──────────────────────────────────────────────────
 
-/// A row of the results (`SearchItem`): a message, or one the client could not read, kept as a degraded row so a message the server
-/// found never silently disappears.
+/// A row of the results (`SearchItem`): a conversation (its messages among the results, `collapseThreads`), or a message the client
+/// could not read, kept as a degraded row so a message the server found never silently disappears.
 public enum SearchItem: Equatable, Identifiable {
-  case message(Message)
+  case conversation(ThreadGroup)
   case unreadable(UnreadableMessage, Int)
 
   public var id: String {
     switch self {
-    case let .message(message): return message.id
+    case let .conversation(group): return group.row.id
     case let .unreadable(row, index): return "unreadable-\(row.id ?? "\(index)")"
     }
   }
@@ -386,41 +427,54 @@ public func collectUnreadable(_ pages: [MessagePage]) -> [UnreadableMessage] {
   return rows
 }
 
-/// The rows in order (`buildSearchItems`): the unreadable ones first, then the messages.
-public func buildSearchItems(_ results: [Message], _ unreadable: [UnreadableMessage]) -> [SearchItem] {
+/// The rows in order (`buildSearchItems`): the unreadable ones first, then the conversations.
+public func buildSearchItems(_ results: [ThreadGroup], _ unreadable: [UnreadableMessage]) -> [SearchItem] {
   var items: [SearchItem] = []
   var index = 0
   for row in unreadable {
     items.append(.unreadable(row, index))
     index += 1
   }
-  for message in results { items.append(.message(message)) }
+  for group in results { items.append(.conversation(group)) }
   return items
 }
 
-/// Where the next page of results starts (`nextMessagePage`): the server's cursor when it gives one, else the next offset while there
-/// are more; none at the end, for a page of no size, and for a page already read.
+/// Where a page of results starts: the first, the server's cursor, or an offset. A paged read keeps it as text (`token`).
 public enum SearchPageParam: Equatable {
   case first
   case cursor(String)
   case offset(Int)
+
+  /// As a paged read keeps it: `""`, `c:<cursor>`, `o:<offset>`.
+  public var token: String {
+    switch self {
+    case .first: return ""
+    case let .cursor(cursor): return "c:\(cursor)"
+    case let .offset(offset): return "o:\(offset)"
+    }
+  }
+
+  /// A kept token read back; anything else is the first page.
+  public static func of(_ token: String) -> SearchPageParam {
+    if token.hasPrefix("c:") { return .cursor(String(token.dropFirst(2))) }
+    if token.hasPrefix("o:"), let offset = String(token.dropFirst(2)).toInt() { return .offset(offset) }
+    return .first
+  }
 }
 
-/// Whether `page` is one of `read`, compared by value.
-func wasRead(_ read: [SearchPageParam], _ page: SearchPageParam) -> Bool {
-  for one in read where one == page { return true }
-  return false
-}
-
-public func nextSearchPage(_ pagination: Pagination, _ read: [SearchPageParam]) -> SearchPageParam? {
+/// Where the next page starts (`nextMessagePage`): the server's cursor when it gives one, else the next offset while there are more;
+/// none at the end, for a page of no size, and for a page already read (`read`, the kept tokens).
+public func nextSearchPage(_ pagination: Pagination, _ read: [String]) -> String? {
   if !pagination.hasMore || pagination.limit <= 0 { return none }
   if let cursor = pagination.nextCursor {
-    if cursor.isEmpty || wasRead(read, .cursor(cursor)) { return none }
-    return .cursor(cursor)
+    let next = SearchPageParam.cursor(cursor).token
+    if cursor.isEmpty || read.contains(next) { return none }
+    return next
   }
-  let next = pagination.offset + pagination.limit
-  if next >= pagination.total || wasRead(read, .offset(next)) { return none }
-  return .offset(next)
+  let offset = pagination.offset + pagination.limit
+  let next = SearchPageParam.offset(offset).token
+  if offset >= pagination.total || read.contains(next) { return none }
+  return next
 }
 
 // ─── Recent searches ───────────────────────────────────────────

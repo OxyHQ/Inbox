@@ -195,14 +195,11 @@ struct MailListToolbar: View {
   /// Trash or Spam with mail in it: "Empty Trash" / "Empty Spam" (`inbox.emptyTrash`), which asks first.
   var emptyLabel: String? = none
   var onEmpty: () -> Void = {}
-  private let menu = MenuState.shared
 
   var body: some View {
     TopToolbar(title)
       .subtitle(subtitle ?? "")
-      .toolbarLeading(
-        Button(Icon(.menuLine)).style(.plain).label(String(localized: "search.openMenu")).onPress { menu.show() }.when(.lg) { v in v.hidden() },
-      )
+      .toolbarLeading(MenuButton())
       .toolbar(
         HStack(alignment: .center, spacing: .xs) {
           if actions {

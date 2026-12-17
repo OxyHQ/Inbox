@@ -188,11 +188,14 @@ test("a saved search's filters send only what is set") {
 }
 
 test("the next page follows the server's cursor, else its offset, and stops at the end or a loop") {
-  #expect(nextSearchPage(Pagination(total: 125, limit: 50, offset: 0, hasMore: true, nextCursor: none), [.first]) == SearchPageParam.offset(50))
-  #expect(nextSearchPage(Pagination(total: 50, limit: 50, offset: 0, hasMore: false, nextCursor: none), [.first]) == none)
-  #expect(nextSearchPage(Pagination(total: 100, limit: 0, offset: 50, hasMore: true, nextCursor: none), [.first]) == none)
-  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), [.first]) == SearchPageParam.cursor("c2"))
-  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), [.first, .cursor("c2")]) == none)
+  #expect(nextSearchPage(Pagination(total: 125, limit: 50, offset: 0, hasMore: true, nextCursor: none), [""]) == "o:50")
+  #expect(nextSearchPage(Pagination(total: 50, limit: 50, offset: 0, hasMore: false, nextCursor: none), [""]) == none)
+  #expect(nextSearchPage(Pagination(total: 100, limit: 0, offset: 50, hasMore: true, nextCursor: none), [""]) == none)
+  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), [""]) == "c:c2")
+  #expect(nextSearchPage(Pagination(total: 200, limit: 50, offset: 0, hasMore: true, nextCursor: "c2"), ["", "c:c2"]) == none)
+  #expect(SearchPageParam.of("o:50") == SearchPageParam.offset(50))
+  #expect(SearchPageParam.of("c:x:y") == SearchPageParam.cursor("x:y"))
+  #expect(SearchPageParam.of("") == SearchPageParam.first)
 }
 
 test("unreadable results come first, each once across pages") {
@@ -227,4 +230,38 @@ test("recent searches are kept per account, under the Expo app's key") {
 test("the filter count counts a full date range once") {
   #expect(activeFilterCount(SearchOptions(dateAfter: "a", dateBefore: "b", unread: false)) == 2)
   #expect(activeFilterCount(SearchOptions(hasAttachment: false)) == 0)
+}
+
+test("a folder that names none asks nothing and keeps its name on the chip") {
+  let folders = [folder("in", "INBOX", special: "\\Inbox")]
+  let plan = searchPlan(query: "in:nowhere budget", submitted: "in:nowhere budget", filters: SearchOptions(), natural: none, mailboxes: folders, labels: [])
+  #expect(plan.mailboxUnresolved == true)
+  #expect(plan.runs == false)
+  #expect(plan.shown.mailbox == "nowhere")
+  let known = searchPlan(query: "in:inbox", submitted: "in:inbox", filters: SearchOptions(), natural: none, mailboxes: folders, labels: [])
+  #expect(known.options.mailbox == "in")
+  #expect(known.runs == true)
+}
+
+test("a folder still being typed is checked before it is searched") {
+  let folders = [folder("in", "INBOX", special: "\\Inbox")]
+  let plan = searchPlan(query: "in:nowhere", submitted: "", filters: SearchOptions(), natural: none, mailboxes: folders, labels: [])
+  #expect(plan.mailboxUnresolved == true)
+}
+
+test("a date that names no day asks nothing") {
+  let plan = searchPlan(query: "after:2026-02-30", submitted: "after:2026-02-30", filters: SearchOptions(), natural: none, mailboxes: [], labels: [])
+  #expect(plan.invalidDate == true)
+  #expect(plan.runs == false)
+}
+
+test("nothing typed or chosen is no search") {
+  let plan = searchPlan(query: "", submitted: "", filters: SearchOptions(), natural: none, mailboxes: [], labels: [])
+  #expect(plan.hasSearched == false)
+  let chips = searchPlan(query: "", submitted: "", filters: SearchOptions(unread: false), natural: none, mailboxes: [], labels: [])
+  #expect(chips.hasSearched == true)
+}
+
+test("a page after the first names its offset") {
+  #expect(searchParams(SearchOptions(q: "x"), limit: 50, offset: 50)["offset"] == "50")
 }

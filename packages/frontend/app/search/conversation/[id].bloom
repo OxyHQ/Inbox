@@ -1,0 +1,9 @@
+import MailConversation
+
+/// A conversation opened from the search (`/search/conversation/<id>`): the same reader as a folder's, beside the results from `lg` and in
+/// their place below it.
+struct SearchConversationRoute: View {
+  let id: String
+
+  var body: some View { ConversationScreen(messageId: id) }
+}

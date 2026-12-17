@@ -68,11 +68,12 @@ public func removeFromLists(_ conversation: [Message]) -> ListSnapshot {
   return ListSnapshot(values: values)
 }
 
-/// Whether a key is one of the person's mail reads that a change makes stale: the lists, the conversations, the folders' counts.
+/// Whether a key is one of the person's mail reads that a change makes stale: the lists, the conversations, the search's results, the
+/// folders' counts.
 func isMailView(_ key: QueryKey) -> Bool {
   guard let head = key.first else { return false }
   return head == String.encode("messages") || head == String.encode("thread") || head == String.encode("message") ||
-    head == String.encode("mailboxes")
+    head == String.encode("search") || head == String.encode("mailboxes")
 }
 
 /// Marks the mail views stale; the ones on screen are read again (`invalidateMailViews`).

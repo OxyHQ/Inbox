@@ -1,0 +1,167 @@
+// The saved searches (the Expo app's `SavedSearchBar`, `useSavedSearches`, `useSavedSearchMutations`): their chips, each pressed to run
+// it and closed to delete it, and Save search once a search has run. Saving names it in a dialog; the name typed and closed unsaved is
+// offered again. A failed read says so under the chips (the last list still shown), a failed save or delete in a toast. A draft
+// belongs to the account it was opened for.
+
+import EmailApi
+import MailReads
+import Session
+
+public struct SavedSearchBar: View {
+  /// What the field says, saved as the search's text.
+  public let query: String
+  /// The search that ran, saved as its filters.
+  public let filters: SearchOptions
+  /// A search has run and can be saved.
+  public let enabled: Bool
+  public let onApply: (SavedSearch) -> Void
+  @Query(key: savedSearchesKey(), enabled: mailReadable())
+  private var saved: [SavedSearch] = { signal in try await mailApi().listSavedSearches(cancellation: signal) }
+  /// The name being typed, while the dialog is open.
+  @State private var draft: String? = none
+  @State private var draftAccount: String? = none
+  /// The name typed and closed unsaved, offered again for the same account.
+  @State private var closedName: String = ""
+  @State private var closedAccount: String? = none
+  @State private var saving = false
+  @State private var deleting = false
+
+  func open() {
+    if draft != none { return }
+    let account = Session.shared.accountId
+    draftAccount = account
+    draft = closedAccount == account ? closedName : ""
+  }
+
+  func close() {
+    if let name = draft {
+      closedName = name
+      closedAccount = draftAccount
+    }
+    draft = none
+    draftAccount = none
+  }
+
+  func draftCurrent() -> Bool { draft != none && draftAccount == Session.shared.accountId }
+
+  func save() {
+    guard draftCurrent(), enabled, !saving, let name = draft?.trimmed(), !name.isEmpty else { return }
+    let account = draftAccount
+    saving = true
+    Task {
+      do {
+        let _ = try await mailApi().createSavedSearch(name: name, query: query.trimmed(), filters: filters)
+        if account == draftAccount {
+          draft = none
+          draftAccount = none
+          closedName = ""
+          closedAccount = none
+        }
+      } catch {
+        if !isCancelled(error) && account == Session.shared.accountId { toast.error(String(localized: "search.saved.saveFailed")) }
+      }
+      saving = false
+      QueryCache.shared.invalidate(savedSearchesKey())
+    }
+  }
+
+  func delete(_ search: SavedSearch) {
+    if deleting { return }
+    let account = Session.shared.accountId
+    deleting = true
+    Task {
+      do {
+        try await mailApi().deleteSavedSearch(search.id)
+      } catch {
+        if !isCancelled(error) && account == Session.shared.accountId { toast.error(String(localized: "search.saved.deleteFailed")) }
+      }
+      deleting = false
+      QueryCache.shared.invalidate(savedSearchesKey())
+    }
+  }
+
+  func dialog() -> View {
+    Dialog(
+      VStack(alignment: .leading, spacing: .none) {
+        if let name = draft {
+          if draftCurrent() {
+            TextField(Binding(get: name, set: { text in if draftCurrent() { draft = text } }), String(localized: "search.ui.searchName"))
+              .maxLength(100)
+              .submitLabel(.done)
+              .onSubmit { save() }
+              .autoFocus()
+          } else {
+            Text(String(localized: "search.ui.savedDraftUnavailable")).liveRegion(.polite)
+          }
+        }
+      }
+      .padding(.horizontal, .lg),
+    )
+    .title(String(localized: "search.ui.saveSearch"))
+    .message(String(localized: "search.ui.saveSearchDescription"))
+    .presentAt(.bottom, { md: .center })
+    .buttons([
+      { label: String(localized: "common.close"), color: "cancel" },
+      {
+        label: String(localized: "common.save"),
+        disabled: !draftCurrent() || !enabled || (draft ?? "").trimmed().isEmpty || saving,
+        loading: saving,
+        shouldCloseOnPress: false,
+        onPress: { save() },
+      },
+    ])
+    .testID("save-search-dialog")
+    .presented(Binding(get: draft != none, set: { on in if !on { close() } }))
+  }
+
+  public var body: some View {
+    let list = saved.value ?? []
+    let failed = saved.error != none
+    let status = saved.value == none ? String(localized: "search.saved.loadFailed") : String(localized: "search.saved.refreshFailed")
+    if !list.isEmpty || enabled || failed || saving || deleting {
+      VStack(alignment: .leading, spacing: .sm) {
+        HStack(alignment: .center, spacing: .sm) {
+          if !list.isEmpty || failed {
+            Text(String(localized: "search.ui.savedSearches")).font(.caption1).weight(.medium)
+          }
+          if enabled {
+            Button(Icon(.bookmark), Text(String(localized: "search.ui.saveSearch"))).style(.plain).onPress { open() }
+          }
+        }
+        .wrap()
+        .justify(.between)
+        if !list.isEmpty {
+          HStack(alignment: .center, spacing: .sm) {
+            for search in list {
+              // While a delete is out, no chip offers another (`onClose={deleting ? undefined : …}`).
+              if deleting {
+                Chip(Text(search.name))
+                  .style(.outline)
+                  .tint(.neutral)
+                  .label(String(localized: "search.ui.runSaved", args: ["name": search.name]))
+                  .onPress { onApply(search) }
+                  .id(search.id)
+              } else {
+                Chip(Text(search.name))
+                  .style(.outline)
+                  .tint(.neutral)
+                  .label(String(localized: "search.ui.runSaved", args: ["name": search.name]))
+                  .onPress { onApply(search) }
+                  .onClose({ delete(search) }, String(localized: "search.ui.deleteSaved", args: ["name": search.name]))
+                  .id(search.id)
+              }
+            }
+          }
+          .wrap()
+        }
+        if failed { Text(status).liveRegion(.polite) }
+        if saving || deleting { Text(String(localized: "common.loading")).liveRegion(.polite) }
+        dialog()
+      }
+      .padding(.horizontal, .lg)
+      .padding(.bottom, .md)
+    } else {
+      dialog()
+    }
+  }
+}

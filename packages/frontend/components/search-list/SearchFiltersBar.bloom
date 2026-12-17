@@ -30,7 +30,7 @@ func filterChips(_ filters: SearchOptions, mailboxes: [Mailbox], locale: String)
     out.append(FilterChipItem(id: "subject", label: "\(String(localized: "compose.placeholders.subject")): \(v)"))
   }
   if let v = filters.mailbox, !v.isEmpty {
-    var name: String = v
+    var name = v
     for mailbox in mailboxes where mailbox.id == v { name = mailbox.name }
     out.append(FilterChipItem(id: "mailbox", label: name))
   }

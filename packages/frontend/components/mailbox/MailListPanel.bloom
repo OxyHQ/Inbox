@@ -205,7 +205,6 @@ struct MailListToolbar: View {
   var body: some View {
     TopToolbar(title)
       .subtitle(subtitle ?? "")
-      .toolbarLeading(MenuButton())
       .toolbar(
         HStack(alignment: .center, spacing: .xs) {
           if actions {

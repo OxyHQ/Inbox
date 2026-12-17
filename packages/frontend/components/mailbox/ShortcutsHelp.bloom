@@ -1,0 +1,50 @@
+// The keyboard shortcuts' help (the Expo app's `KeyboardShortcutsHelp`): each key as Bloom's `Kbd` beside what it does, in a dialog the
+// shell draws once (`?` over the list, or Settings' "Keyboard shortcuts" row, opens it: `openKeyboardShortcuts()`).
+
+import MailSelection
+
+/// A key as the help lists it, and what it does (`ShortcutRow`).
+public struct ShortcutLine: Equatable {
+  public let key: String
+  public let action: String
+}
+
+/// The keys the help lists, in its order.
+public func shortcutLines() -> [ShortcutLine] {
+  [
+    ShortcutLine(key: "c", action: String(localized: "shortcuts.actions.compose")),
+    ShortcutLine(key: "r", action: String(localized: "shortcuts.actions.reply")),
+    ShortcutLine(key: "a", action: String(localized: "shortcuts.actions.replyAll")),
+    ShortcutLine(key: "f", action: String(localized: "shortcuts.actions.forward")),
+    ShortcutLine(key: "e", action: String(localized: "shortcuts.actions.archive")),
+    ShortcutLine(key: "#", action: String(localized: "shortcuts.actions.delete")),
+    ShortcutLine(key: "j", action: String(localized: "shortcuts.actions.nextMessage")),
+    ShortcutLine(key: "k", action: String(localized: "shortcuts.actions.previousMessage")),
+    ShortcutLine(key: "s", action: String(localized: "shortcuts.actions.starUnstar")),
+    ShortcutLine(key: "u", action: String(localized: "shortcuts.actions.markUnread")),
+    ShortcutLine(key: "/", action: String(localized: "shortcuts.actions.search")),
+    ShortcutLine(key: "?", action: String(localized: "shortcuts.actions.help")),
+  ]
+}
+
+/// The help's list: a key and its action a line.
+public struct ShortcutsHelpList: View {
+  public init() {}
+
+  public var body: some View {
+    VStack(alignment: .leading, spacing: .sm) {
+      for shortcut in shortcutLines() {
+        HStack(alignment: .center, spacing: .md) {
+          Kbd(shortcut.key)
+          Text(shortcut.action).grow()
+        }
+        .id(shortcut.key)
+      }
+    }
+  }
+}
+
+/// Whether the help is open, as the shell's dialog binds it.
+public func shortcutsHelpBinding() -> Binding<Bool> {
+  Binding(get: ListState.shared.shortcutsHelp, set: { on in if on { ListState.shared.showShortcuts() } else { ListState.shared.hideShortcuts() } })
+}

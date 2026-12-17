@@ -1,0 +1,55 @@
+// Moving through a list (the Expo app's inbox layout, `useLeaveRemovedRows`): which row holds a conversation, the row to go to when the
+// one open leaves the list, and the address of the list itself.
+
+import EmailApi
+import Mailboxes
+
+/// Whether a row holds one of `ids`: its own message, or one of the conversation's.
+public func rowHolds(_ group: ThreadGroup, _ ids: Set<String>) -> Bool {
+  ids.contains(group.row.id) || group.members.contains(where: { m in ids.contains(m.id) })
+}
+
+/// The row of the conversation `id` names (`currentIndex`): the row named by it, else the one whose conversation holds it (a reply renamed
+/// the row, or it was opened by an older message); -1 when no row does.
+public func rowIndex(_ groups: [ThreadGroup], _ id: String?) -> Int {
+  guard let wanted = id else { return -1 }
+  if let exact = groups.firstIndex(where: { g in g.row.id == wanted }) { return exact }
+  return groups.firstIndex(where: { g in rowHolds(g, [wanted]) }) ?? -1
+}
+
+/// The row to go to when the conversation `current` names leaves with the messages `removed` (`useLeaveRemovedRows`): the next row that
+/// stays, else the one before it; none when `current` is not one of them or no row stays.
+public func rowAfterRemoving(_ groups: [ThreadGroup], current: String?, removed: Set<String>) -> ThreadGroup? {
+  guard let open = current, removed.contains(open) else { return none }
+  let index = rowIndex(groups, open)
+  if index < 0 { return none }
+  var i = index + 1
+  while i < groups.count {
+    if !rowHolds(groups[i], removed) { return groups[i] }
+    i += 1
+  }
+  i = index - 1
+  while i >= 0 {
+    if !rowHolds(groups[i], removed) { return groups[i] }
+    i -= 1
+  }
+  return none
+}
+
+/// The address of a list (`viewHref`): `/` the Inbox, `/<view>` a special folder, `/<id>` one of the person's, `/starred`, `/label/<name>`.
+public func sourceHref(_ source: MailListSource, _ mailboxes: [Mailbox]) -> String {
+  switch source {
+  case .starred:
+    return "/starred"
+  case let .label(name):
+    return "/label/\(percentEncoded(name))"
+  case let .mailbox(id):
+    for mailbox in mailboxes where mailbox.id == id {
+      if let special = mailbox.specialUse, let view = specialView(special) {
+        return view == "inbox" ? "/" : "/\(view)"
+      }
+      return "/\(percentEncoded(mailbox.id))"
+    }
+    return "/"
+  }
+}

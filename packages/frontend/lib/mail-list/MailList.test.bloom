@@ -90,3 +90,45 @@ test("the address names the list's source") {
   #expect(listSource("/nothing", boxes) == none)
   #expect(sourceQuery(.starred, cursor: "c").params == ["starred": "true", "limit": "50", "cursor": "c"])
 }
+
+test("a conversation's row is found by its own message or one of the conversation's") {
+  let (messages, _) = parsedList([
+    wire("new", thread: "t1", date: "2026-12-14T10:00:00Z"),
+    wire("other", thread: "t2", date: "2026-12-14T09:30:00Z"),
+    wire("old", thread: "t1", date: "2026-12-14T09:00:00Z"),
+  ])
+  let groups = groupThreads(messages)
+  #expect(rowIndex(groups, "other") == 1)
+  // Opened by an older message of the conversation (from search, a reminder): still its row.
+  #expect(rowIndex(groups, "old") == 0)
+  #expect(rowIndex(groups, "gone") == -1)
+  #expect(rowIndex(groups, none) == -1)
+}
+
+test("leaving a removed conversation goes to the next row that stays, else the one before it") {
+  let (messages, _) = parsedList([
+    wire("a", thread: "t1", date: "2026-12-14T10:00:00Z"),
+    wire("b", thread: "t2", date: "2026-12-14T09:30:00Z"),
+    wire("c", thread: "t3", date: "2026-12-14T09:00:00Z"),
+  ])
+  let groups = groupThreads(messages)
+  #expect(rowAfterRemoving(groups, current: "a", removed: ["a"])?.row.id == "b")
+  #expect(rowAfterRemoving(groups, current: "c", removed: ["c"])?.row.id == "b")
+  // Bulk: the next that stays.
+  #expect(rowAfterRemoving(groups, current: "a", removed: ["a", "b"])?.row.id == "c")
+  #expect(rowAfterRemoving(groups, current: "a", removed: ["a", "b", "c"]) == none)
+  // The open one stays: nothing to leave.
+  #expect(rowAfterRemoving(groups, current: "a", removed: ["b"]) == none)
+}
+
+test("a list's address: the Inbox at /, a special folder by its view, a folder of one's own by its id, Starred and a label") {
+  let inbox = Mailbox(id: "in", name: "INBOX", path: "INBOX", specialUse: SPECIAL_INBOX, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let sent = Mailbox(id: "se", name: "Sent", path: "Sent", specialUse: SPECIAL_SENT, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let own = Mailbox(id: "abc", name: "Receipts", path: "Receipts", specialUse: none, totalMessages: 0, unseenMessages: 0, size: 0.0)
+  let boxes = [inbox, sent, own]
+  #expect(sourceHref(.mailbox("in"), boxes) == "/")
+  #expect(sourceHref(.mailbox("se"), boxes) == "/sent")
+  #expect(sourceHref(.mailbox("abc"), boxes) == "/abc")
+  #expect(sourceHref(.starred, boxes) == "/starred")
+  #expect(sourceHref(.label("my work"), boxes) == "/label/my%20work")
+}

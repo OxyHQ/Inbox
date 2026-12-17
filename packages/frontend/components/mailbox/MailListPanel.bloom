@@ -7,8 +7,10 @@
 import EmailApi
 import Illustrations
 import Mail
+import MailActions
 import MailList
 import MailReads
+import MailSelection
 import Mailboxes
 import OxyAccountSheet
 import Session
@@ -171,6 +173,9 @@ struct MailListToolbar: View {
   let actions: Bool
   var onRefresh: () -> Void = {}
   var onMarkRead: () -> Void = {}
+  /// Trash or Spam with mail in it: "Empty Trash" / "Empty Spam" (`inbox.emptyTrash`), which asks first.
+  var emptyLabel: String? = none
+  var onEmpty: () -> Void = {}
   private let menu = MenuState.shared
 
   var body: some View {
@@ -185,6 +190,9 @@ struct MailListToolbar: View {
             Button(Icon(.search)).style(.plain).label(String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()])).onPress { push(href: "/search") }
             Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).onPress { onRefresh() }
             Button(Icon(.mailCheck)).style(.plain).label(String(localized: "message.actions.markRead")).onPress { onMarkRead() }
+            if let empty = emptyLabel {
+              Button(Icon(.deleteBinLine), Text(empty)).style(.plain).onPress { onEmpty() }
+            }
             Button(Icon(.edit)).style(.plain).label(String(localized: "inbox.composeFabLabel")).onPress { push(href: "/compose") }
           }
         },
@@ -201,18 +209,42 @@ struct MailListBody: View {
   @PagedQuery(key: mailKey(["messages", sourceKey(source)]), initialPage: "", nextPage: { last, _ in last.pagination.hasMore ? last.pagination.nextCursor : none }, enabled: mailReadable())
   private var pages: MessagePage = { cursor, signal in try await mailApi().listMessages(sourceQuery(source, cursor: cursor.isEmpty ? none : cursor), cancellation: signal) }
   @Environment(\.pathname) private var pathname
+  /// "Empty Trash" asks first (`emptyDialog`).
+  @State private var confirmEmpty: Bool = false
 
-  /// The conversation open beside the list (`/conversation/<id>`).
-  func openId() -> String? {
-    let parts = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }
-    if parts.count >= 2 && parts[0] == "conversation" { return parts[1] }
+  /// The folder the list reads, when it is one (not Starred or a label).
+  func folder() -> Mailbox? {
+    guard case let .mailbox(id) = source else { return none }
+    for mailbox in mailboxes where mailbox.id == id { return mailbox }
     return none
+  }
+
+  /// Trash or Spam (`restoreKind`): the first action puts mail back in the Inbox, and Delete there is for good.
+  func restoreKind() -> String? {
+    let special = folder()?.specialUse ?? ""
+    if special == SPECIAL_TRASH { return "trash" }
+    if special == SPECIAL_SPAM { return "spam" }
+    return none
+  }
+
+  /// Mark as read: the whole folder on the server, or the rows read for Starred and a label.
+  func markAllRead(_ messages: [Message]) {
+    if let box = folder() {
+      markMailboxRead(box.id)
+    } else {
+      setRead(messages, true)
+    }
+  }
+
+  func emptyLabel() -> String? {
+    guard let kind = restoreKind(), (folder()?.totalMessages ?? 0) > 0 else { return none }
+    return String(localized: kind == "trash" ? "inbox.emptyTrash" : "inbox.emptySpam")
   }
 
   func open(_ group: ThreadGroup) {
     let message = group.row
     if message.flags.draft {
-      push(href: "/compose?draft=\(percentEncoded(message.id))")
+      push(href: "/compose?draftId=\(percentEncoded(message.id))")
     } else {
       push(href: "/conversation/\(percentEncoded(message.id))")
     }
@@ -258,20 +290,34 @@ struct MailListBody: View {
   var body: some View {
     let groups = groupThreads(uniqueMessages(pages.pages))
     let lines = mailListLines(groups, now: Date.now)
-    let active = openId()
-    VirtualList(lines, { entry in line(entry.item, active) })
-      .itemKey { line, _ in line.id }
-      .emptyState(empty())
-      .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
-      .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
-      .topToolbar(
-        MailListToolbar(
-          title: title,
-          subtitle: subtitle(),
-          actions: true,
-          onRefresh: { Task { try? await pages.refetch() } },
-        ),
-      )
-      .frame(width: .full, height: .full)
+    let active = openConversationId(pathname) ?? ListState.shared.cursor
+    Group {
+      ListShortcuts(groups: groups, source: source, mailboxes: mailboxes)
+      VirtualList(lines, { entry in line(entry.item, active) })
+        .itemKey { line, _ in line.id }
+        .emptyState(empty())
+        .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
+        .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
+        .topToolbar(
+          MailListToolbar(
+            title: title,
+            subtitle: subtitle(),
+            actions: true,
+            onRefresh: { Task { try? await pages.refetch() } },
+            onMarkRead: { markAllRead(uniqueMessages(pages.pages)) },
+            emptyLabel: emptyLabel(),
+            onEmpty: { confirmEmpty = true },
+          ),
+        )
+        .frame(width: .full, height: .full)
+      Dialog()
+        .title(String(localized: restoreKind() == "spam" ? "inbox.emptySpam" : "inbox.emptyTrash"))
+        .message(String(localized: "inbox.emptyDialog.description"))
+        .buttons([
+          { label: String(localized: "inbox.emptyDialog.confirm"), color: .destructive, onPress: { if let box = folder() { emptyMailbox(box.id) }; ListState.shared.clear() } },
+          { label: String(localized: "common.cancel"), color: .cancel },
+        ])
+        .presented(Binding(get: confirmEmpty, set: { on in confirmEmpty = on }))
+    }
   }
 }

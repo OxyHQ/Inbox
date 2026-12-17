@@ -1,0 +1,21 @@
+import MailSelection
+
+test("choosing rows starts afresh in another list, and the whole folder ends with the choosing") {
+  let state = ListState()
+  state.choose("a", true, list: "mailbox:in")
+  state.choose("b", true, list: "mailbox:in")
+  #expect(state.rows(in: "mailbox:in") == Set(["a", "b"]))
+  #expect(state.selecting)
+  state.setWholeFolder(true)
+  #expect(state.wholeFolder)
+  // Leaving one row is no longer the whole folder.
+  state.choose("b", false, list: "mailbox:in")
+  #expect(!state.wholeFolder)
+  #expect(state.rows(in: "starred").isEmpty)
+  state.choose("c", true, list: "starred")
+  #expect(state.rows(in: "starred") == Set(["c"]))
+  state.clear()
+  #expect(!state.selecting)
+  state.setWholeFolder(true)
+  #expect(!state.wholeFolder)
+}

@@ -45,6 +45,13 @@ public struct InboxShell: View {
       navWidth: sidebarWidth(.sm, collapsed: collapsed && !open, hasAction: true),
       expandedNavWidth: sidebarWidth(.sm, collapsed: false, hasAction: true),
     )
+    // The keyboard shortcuts' help, drawn once (`?` over the list, Settings' row).
+    .dialog(
+      shortcutsHelpBinding(),
+      Dialog(ShortcutsHelpList())
+        .title(String(localized: "shortcuts.title"))
+        .buttons([{ label: String(localized: "shortcuts.close"), color: .cancel }]),
+    )
   }
 }
 

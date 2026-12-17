@@ -1,0 +1,104 @@
+// The list's keyboard shortcuts on the web (the Expo app's `useKeyboardShortcuts`, wired in its inbox layout), `?` opening their help
+// (`ShortcutsHelp.bloom`): Gmail's keys over the list as it is on screen, from `lg` (the list beside the conversation), on the lists and
+// a conversation but not under the composer, Search, Subscriptions or Settings. Each key is Bloom's `.keyboardShortcut`: a key typed in
+// a text field is the field's, and while a dialog, a sheet or a menu is open the list's keys wait. `ListShortcuts.bloom` is the native
+// one.
+
+import EmailApi
+import MailActions
+import MailList
+import MailSelection
+import Reply
+import Session
+
+/// Whether the list's keys work at an address: the lists and a conversation, never the composer, Search, Subscriptions or Settings.
+func shortcutsHere(_ pathname: String) -> Bool {
+  let head = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }.first ?? ""
+  return head != "compose" && head != "search" && head != "subscriptions" && head != "settings"
+}
+
+/// The list's keys and their help, drawn nowhere: they hang on a node that is hidden.
+struct ListShortcuts: View {
+  let groups: [ThreadGroup]
+  let source: MailListSource
+  let mailboxes: [Mailbox]
+  @Environment(\.pathname) private var pathname
+
+  /// The row the keys act on: the open conversation's, else the one `j`/`k` chose.
+  func current() -> ThreadGroup? {
+    let index = rowIndex(groups, openConversationId(pathname) ?? ListState.shared.cursor)
+    return index >= 0 ? groups[index] : none
+  }
+
+  func active() -> Bool { Viewport.shared.wide && shortcutsHere(pathname) && !ListState.shared.shortcutsHelp }
+
+  /// Chooses a row and shows it (`showRow`): a draft is chosen but not opened, as opening it is the composer.
+  func show(_ group: ThreadGroup) {
+    ListState.shared.setCursor(group.row.id)
+    if !group.row.flags.draft { replace(href: "/conversation/\(percentEncoded(group.row.id))") }
+  }
+
+  func step(_ by: Int) {
+    if !active() { return }
+    let index = rowIndex(groups, openConversationId(pathname) ?? ListState.shared.cursor)
+    let next = index + by
+    // Nothing chosen yet: `j` starts at the top.
+    if index < 0 && by > 0 && !groups.isEmpty { show(groups[0]) } else if index >= 0 && next >= 0 && next < groups.count { show(groups[next]) }
+  }
+
+  func reply(_ mode: ReplyMode?) {
+    guard active(), let group = current() else { return }
+    let message = group.row
+    // Answering your own unsent draft is finishing it.
+    if message.flags.draft {
+      push(href: "/compose?draftId=\(percentEncoded(message.id))")
+      return
+    }
+    guard let m = mode else {
+      push(href: "/compose?forward=\(percentEncoded(message.id))&subject=\(percentEncoded(forwardSubject(message.subject)))")
+      return
+    }
+    let user = Session.shared.user
+    let (to, cc) = replyRecipients(message, m, OwnIdentity(username: user?.username, email: user?.email))
+    var href = "/compose?replyTo=\(percentEncoded(message.id))&to=\(percentEncoded(joinAddresses(to)))"
+    if !cc.isEmpty { href += "&cc=\(percentEncoded(joinAddresses(cc)))" }
+    push(href: "\(href)&subject=\(percentEncoded(replySubject(message.subject)))")
+  }
+
+  func remove(_ archiving: Bool) {
+    guard active(), let group = current() else { return }
+    leaveRemovedRows(groups, group.members, source: source, mailboxes: mailboxes, pathname: pathname)
+    if archiving { archive(group.members, mailboxes) } else { deleteConversation(group.members, mailboxes) }
+  }
+
+  func star() {
+    guard active(), let group = current() else { return }
+    setStarred(group.row.id, !group.row.flags.starred)
+  }
+
+  func markUnread() {
+    guard active(), let group = current() else { return }
+    setRead(group.members, false)
+  }
+
+  var body: some View {
+    VStack {
+      Text("").keyboardShortcut("c") { if active() { push(href: "/compose") } }
+      Text("").keyboardShortcut("r") { reply(.reply) }
+      Text("").keyboardShortcut("shift+r") { reply(.replyAll) }
+      Text("").keyboardShortcut("a") { reply(.replyAll) }
+      Text("").keyboardShortcut("f") { reply(none) }
+      Text("").keyboardShortcut("e") { remove(true) }
+      Text("").keyboardShortcut("#") { remove(false) }
+      Text("").keyboardShortcut("shift+Delete") { remove(false) }
+      Text("").keyboardShortcut("shift+Backspace") { remove(false) }
+      Text("").keyboardShortcut("j") { step(1) }
+      Text("").keyboardShortcut("k") { step(-1) }
+      Text("").keyboardShortcut("s") { star() }
+      Text("").keyboardShortcut("u") { markUnread() }
+      Text("").keyboardShortcut("/") { if active() { push(href: "/search") } }
+      Text("").keyboardShortcut("?") { if Viewport.shared.wide && shortcutsHere(pathname) { ListState.shared.showShortcuts() } }
+    }
+    .hidden()
+  }
+}

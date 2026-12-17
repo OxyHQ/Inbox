@@ -4,6 +4,7 @@
 // whole width. The compact window's bottom bar holds Inbox, Search and Settings with Compose beside them.
 
 import AppShell
+import InboxSettings
 import Mailbox
 import Session
 import ShellKit
@@ -61,7 +62,8 @@ struct InboxBottomBar: View {
     .selection(
       Binding(
         get: pathname.hasPrefix("/search") ? "search" : "inbox",
-        set: { id in if id == "search" { push(href: "/search") } else if id == "inbox" { push(href: "/") } },
+        // Settings is no place of its own: it opens the settings (`openSettings()`), the tab in front staying chosen.
+        set: { id in if id == "search" { push(href: "/search") } else if id == "inbox" { push(href: "/") } else if id == "settings" { openInboxSettings() } },
       ),
     )
     .action(FAB(Icon(.edit)).label(String(localized: "inbox.composeFab")).onPress { push(href: "/compose") })

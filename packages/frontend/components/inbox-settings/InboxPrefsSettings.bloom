@@ -1,0 +1,113 @@
+// Settings → Inbox (`InboxPrefsSection.tsx`): how the list reads, what a row's swipes do and how long Undo send waits, each the
+// person's preference on this device (`InboxPreferences`).
+
+import InboxPreferences
+import SettingsDialog
+
+/// A swipe action's name in the select (`SWIPE_OPTIONS`).
+func swipeActionLabel(_ action: SwipeAction) -> String {
+  switch action {
+  case .archive:
+    String(localized: "message.actions.archive")
+  case .delete:
+    String(localized: "message.actions.delete")
+  case .markRead:
+    String(localized: "message.actions.markRead")
+  case .snooze:
+    String(localized: "message.actions.snooze")
+  case .nothing:
+    String(localized: "common.no")
+  }
+}
+
+/// Undo send's wait in the select: "No" for none, else its seconds.
+func undoSendLabel(_ seconds: Int) -> String {
+  seconds == 0 ? String(localized: "common.no") : String(localized: "ui.settings.inbox.undoSendSeconds", count: seconds)
+}
+
+/// A display switch: its preference, its title and its description.
+struct DisplayToggle {
+  let key: InboxPrefKey
+  let label: String
+  let description: String
+  let on: Bool
+}
+
+struct InboxPrefsSettings: View {
+  func toggles(_ prefs: InboxPrefs) -> [DisplayToggle] {
+    [
+      DisplayToggle(
+        key: .showPreviews,
+        label: String(localized: "ui.settings.inbox.previews"),
+        description: String(localized: "ui.settings.inbox.previewsDescription"),
+        on: prefs.showPreviews,
+      ),
+      DisplayToggle(
+        key: .conversationView,
+        label: String(localized: "ui.settings.inbox.threads"),
+        description: String(localized: "ui.settings.inbox.threadsDescription"),
+        on: prefs.conversationView,
+      ),
+      DisplayToggle(
+        key: .markReadOnOpen,
+        label: String(localized: "ui.settings.inbox.markRead"),
+        description: String(localized: "ui.settings.inbox.markReadDescription"),
+        on: prefs.markReadOnOpen,
+      ),
+    ]
+  }
+
+  /// A swipe's select.
+  func swipeSelect(_ label: String, _ key: InboxPrefKey, _ value: SwipeAction, _ store: InboxPreferences) -> some View {
+    SettingsSelect(
+      label,
+      Binding(get: value.rawValue, set: { raw in store.setSwipe(key, SwipeAction(rawValue: raw) ?? value) }),
+      SWIPE_ACTIONS.map { action in ({ value: action.rawValue, label: swipeActionLabel(action) }) },
+    )
+  }
+
+  var body: some View {
+    // The account in front's preferences: the page draws again when a choice changes or another account comes in front.
+    let store = InboxPreferences.shared
+    let prefs = store.prefs
+    let swipeRight = String(localized: "ui.settings.inbox.swipeRight")
+    let swipeLeft = String(localized: "ui.settings.inbox.swipeLeft")
+    let undoSend = String(localized: "ui.settings.inbox.undoSend")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: String(localized: "ui.settings.inbox.display"),
+        rows: {
+          ForEach(toggles(prefs), id: \.label) { toggle in
+            settingsRow(
+              toggle.label,
+              toggle.description,
+              Toggle(Binding(get: toggle.on, set: { on in store.setBool(toggle.key, on) })).label(toggle.label),
+            )
+          }
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.inbox.swipeActions"),
+        description: String(localized: "ui.settings.inbox.swipeHint"),
+        rows: {
+          settingsRow(swipeRight, none, swipeSelect(swipeRight, .leftSwipeAction, prefs.leftSwipeAction, store))
+          settingsRow(swipeLeft, none, swipeSelect(swipeLeft, .rightSwipeAction, prefs.rightSwipeAction, store))
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.inbox.sending"),
+        rows: {
+          settingsRow(
+            undoSend,
+            String(localized: "ui.settings.inbox.undoSendDescription"),
+            SettingsSelect(
+              undoSend,
+              Binding(get: "\(prefs.undoSendSeconds)", set: { raw in store.setUndoSendSeconds(Int(raw) ?? prefs.undoSendSeconds) }),
+              UNDO_SEND_SECONDS.map { seconds in ({ value: "\(seconds)", label: undoSendLabel(seconds) }) },
+            ),
+          )
+        },
+      )
+    }
+  }
+}

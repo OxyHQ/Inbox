@@ -1,0 +1,51 @@
+// What each settings page draws (the Expo app's `sectionContent`): plain content, which the settings frame (the dialog's pane on the
+// web, a screen of the stack on Android) gives its scroll, title and Back. The pages are the Kit's general pages: labelled sections 24
+// apart (`SettingsGeneralPage`), each a card of rows with their controls.
+
+import SettingsDialog
+
+/// A settings page's view by its address.
+public struct InboxSettingsPage: View {
+  let id: String
+
+  public var body: some View {
+    if id == "appearance" {
+      AppearanceSettings()
+    } else if id == "notifications" {
+      NotificationsSettings()
+    } else if id == "inbox-prefs" {
+      InboxPrefsSettings()
+    } else if id == "privacy" {
+      PrivacySettings()
+    } else if id == "ai" {
+      AISettings()
+    } else if id == "storage" {
+      StorageSettings()
+    } else if id == "about" {
+      AboutSettings()
+    }
+  }
+}
+
+/// A labelled section of a general page (the Kit's `Sections`): its heading and description, then its card of rows; a section with
+/// no rows is its heading alone.
+struct SettingsBlock: View {
+  let label: String?
+  var description: String? = none
+  var rows: (() -> View)? = none
+
+  var body: some View {
+    SettingsSection(label) {
+      if let content = rows {
+        GroupedSection { content() }.separator(.line)
+      }
+    }
+    .description(description)
+  }
+}
+
+/// A row of a general page (the Kit's row): its title, its description and its control, which wraps below the text when the row is
+/// narrow.
+func settingsRow(_ label: String, _ description: String? = none, _ control: View) -> some View {
+  GroupedSectionItem(label).description(description).wrapControl().trailing(control)
+}

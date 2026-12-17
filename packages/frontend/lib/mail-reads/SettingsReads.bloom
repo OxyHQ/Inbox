@@ -1,0 +1,8 @@
+// Settings' reads (the Expo app's `useQuota`), keyed as every read of the person's mail is: with the account's id.
+
+import Session
+
+/// The mailbox's storage (`emailKeys.quota`).
+@MainActor
+public func quotaKey() -> QueryKey { mailKey(["quota"]) }
+

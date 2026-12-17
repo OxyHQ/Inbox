@@ -1,0 +1,19 @@
+// Settings' calls of the mail API (the Expo app's `services/emailApi.ts`, its Quota section): what Settings → Storage reads.
+
+/// The mailbox's storage (`QuotaUsageSchema`): bytes used, the limit, the API's raw percentage, and the plan the limits came from
+/// (`free`, `plus`, `pro`, `business`; absent on an older server).
+public struct QuotaUsage: Codable, Equatable {
+  public let used: Double
+  public let limit: Double
+  public let percentage: Double
+  public let plan: String?
+}
+
+extension EmailApi {
+  // ─── Quota ──────────────────────────────────────────────────────
+
+  /// The mailbox's storage (`GET /email/quota`).
+  public func getQuota(cancellation: TaskSignal? = none) async throws -> QuotaUsage {
+    try decoded(unwrapped(try await read("email/quota", cancellation: cancellation)), QuotaUsage.self, "email/quota")
+  }
+}

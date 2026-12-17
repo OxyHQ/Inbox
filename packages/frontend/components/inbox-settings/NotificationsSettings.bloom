@@ -1,0 +1,26 @@
+// Settings → Notifications on Android (`NotificationsSection.tsx`): the push switch, the person's preference on this device, and where
+// the system's own permission is managed. The web's page is `NotificationsSettings.web.bloom`.
+
+import InboxPreferences
+
+struct NotificationsSettings: View {
+  var body: some View {
+    // The account in front's preferences: the page draws again when a choice changes or another account comes in front.
+    let store = InboxPreferences.shared
+    let push = String(localized: "ui.settings.notifications.push")
+    VStack(alignment: .leading, spacing: "2xl") {
+      GroupedSection {
+        GroupedSectionItem(push)
+        .lines(0)
+        .descriptionLines(0)
+        .wrapControl()
+        .description(String(localized: "ui.settings.notifications.pushDescription"))
+        .trailing(
+          Toggle(Binding(get: store.prefs.pushNotifications, set: { on in store.setBool(.pushNotifications, on) })).label(push),
+        )
+      }
+      .title(String(localized: "ui.settings.notifications.alerts"))
+      Admonition(Text(String(localized: "ui.settings.notifications.deviceNotice"))).style(.info)
+    }
+  }
+}

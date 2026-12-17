@@ -1,0 +1,20 @@
+import InboxSettings
+import Session
+import SettingsDialog
+
+/// The settings (`/settings`, `/settings/<page>`, the Expo app's `settings/*` routes): BloomUI's `SettingsDialog` as the stack's
+/// screens on Android; on the web the address opens the settings dialog over the mail and goes back to it (`SettingsLink`).
+struct SettingsScreen: View {
+  let page: String?
+
+  var body: some View {
+    SettingsDialogScreen(
+      state: inboxSettings,
+      page: allowedSettingsPage(page, Session.shared.signedIn),
+      title: settingsTitle(),
+      groups: settingsGroups(Session.shared.signedIn),
+      content: { id in InboxSettingsPage(id: id) },
+      labels: settingsLabels(),
+    )
+  }
+}

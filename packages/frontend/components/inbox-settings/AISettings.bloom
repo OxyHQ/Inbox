@@ -1,0 +1,67 @@
+// Settings → AI features (`AISection.tsx`): each feature in a section of its own, its switch the person's preference on this device
+// (`InboxPreferences`), then the tip saying what runs where.
+
+import InboxPreferences
+
+/// An AI feature: its preference, its section's title and its row's title and description (`FEATURES`).
+struct AIFeature {
+  let pref: InboxPrefKey
+  let section: String
+  let title: String
+  let description: String
+  let on: Bool
+}
+
+struct AISettings: View {
+  func features(_ prefs: InboxPrefs) -> [AIFeature] {
+    [
+      AIFeature(
+        pref: .aiBrief,
+        section: String(localized: "ui.settings.ai.dailyBrief"),
+        title: String(localized: "ui.settings.ai.recap"),
+        description: String(localized: "ui.settings.ai.recapDescription"),
+        on: prefs.aiBrief,
+      ),
+      AIFeature(
+        pref: .aiSmartReply,
+        section: String(localized: "ui.settings.ai.smartReply"),
+        title: String(localized: "ui.settings.ai.suggestions"),
+        description: String(localized: "ui.settings.ai.suggestionsDescription"),
+        on: prefs.aiSmartReply,
+      ),
+      AIFeature(
+        pref: .aiThreadSummary,
+        section: String(localized: "ui.settings.ai.summary"),
+        title: String(localized: "ui.settings.ai.summaryTitle"),
+        description: String(localized: "ui.settings.ai.summaryDescription"),
+        on: prefs.aiThreadSummary,
+      ),
+      AIFeature(
+        pref: .aiCategorization,
+        section: String(localized: "ui.settings.ai.priority"),
+        title: String(localized: "ui.settings.ai.priorityTitle"),
+        description: String(localized: "ui.settings.ai.priorityDescription"),
+        on: prefs.aiCategorization,
+      ),
+    ]
+  }
+
+  var body: some View {
+    // The account in front's preferences: the page draws again when a choice changes or another account comes in front.
+    let store = InboxPreferences.shared
+    VStack(alignment: .leading, spacing: "2xl") {
+      ForEach(features(store.prefs), id: \.title) { feature in
+        GroupedSection {
+          GroupedSectionItem(feature.title)
+          .lines(0)
+          .descriptionLines(0)
+          .wrapControl()
+          .description(feature.description)
+          .trailing(Toggle(Binding(get: feature.on, set: { on in store.setBool(feature.pref, on) })).label(feature.title))
+        }
+        .title(feature.section)
+      }
+      Admonition(Text(String(localized: "ui.settings.ai.tip"))).style(.tip)
+    }
+  }
+}

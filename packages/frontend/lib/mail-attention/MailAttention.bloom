@@ -4,6 +4,9 @@
 // looking at it: the folder it landed in is the list on screen, and the screen is a list (not Search, Settings, Subscriptions or the
 // composer, which keep the folder's list beside them).
 
+import EmailApi
+import MailList
+import MailReads
 import Mailboxes
 
 /// Long enough to outlast a push's lag, short enough to stay small (`CLAIM_TTL_MS`).
@@ -36,4 +39,20 @@ public final class NewMailAttention {
 public func isNonListRoute(_ pathname: String) -> Bool {
   let head = pathname.components(separatedBy: "/").filter { p in !p.isEmpty }.first?.lowercased() ?? ""
   return head == "search" || head == "settings" || head == "subscriptions" || head == "compose"
+}
+
+/// The folder on screen (`isLookingAtMailbox`'s): the list's, once the folders are read; none where the screen is no mail list (Search,
+/// Settings, Subscriptions and the composer keep a list beside them, but the person is not looking at it).
+public func viewingMailbox(_ pathname: String) -> String? {
+  if isNonListRoute(pathname) { return none }
+  let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
+  guard let src = listSource(pathname, held ?? []) else { return none }
+  if case let .mailbox(id) = src { return id }
+  return none
+}
+
+/// Whether the person is looking at the list of `mailboxId` at `pathname` (`isLookingAtMailbox`): its new mail appearing in it is
+/// announcement enough, for the toast and for a push shown in front.
+public func isLookingAtMailbox(_ mailboxId: String, pathname: String) -> Bool {
+  !mailboxId.isEmpty && viewingMailbox(pathname) == mailboxId
 }

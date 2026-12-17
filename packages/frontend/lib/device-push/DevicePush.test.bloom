@@ -1,0 +1,55 @@
+import DevicePush
+import EmailApi
+import Session
+
+// Which pushes open what, ported from the Expo app's `__tests__/notifications/email-push.test.ts`, and what Oxy is told, from
+// `__tests__/notifications/push-registration.test.ts`.
+
+test("a new-mail push opens its conversation, at its clean address") {
+  #expect(
+    inboxPushPath(["type": "oxy_inbox_new_message", "messageId": "m1", "mailboxId": "inbox"]) ==
+      "/conversation/m1",
+  )
+  #expect(
+    inboxPushPath(["type": "oxy_inbox_new_message", "messageId": "a/b c"]) ==
+      "/conversation/a%2Fb%20c",
+  )
+}
+
+test("anything that is not a usable new-mail push opens nothing") {
+  #expect(inboxPushPath([:]) == none)
+  #expect(inboxPushPath(["messageId": "m1"]) == none)
+  #expect(inboxPushPath(["type": "oxy_system_notification", "messageId": "m1"]) == none)
+  #expect(inboxPushPath(["type": "oxy_inbox_new_message"]) == none)
+  #expect(inboxPushPath(["type": "oxy_inbox_new_message", "messageId": ""]) == none)
+}
+
+test("an FCM token is registered as FCM's, for Android, scoped to Inbosh's application") {
+  let registration = inboxPushRegistration(PushAddress.fcm(token: "fcm-1"))
+  #expect(
+    registration ==
+      PushRegistration(
+        token: "fcm-1",
+        service: "fcm",
+        platform: "android",
+        clientId: inboxOxyClientId,
+      ),
+  )
+  #expect(
+    JSON.stringify(pushRegistrationBody(registration!)) ==
+      "{\"token\":\"fcm-1\",\"platform\":\"android\",\"service\":\"fcm\",\"clientId\":\"\(inboxOxyClientId)\"}",
+  )
+}
+
+test("an address Oxy does not deliver to registers nothing") {
+  #expect(inboxPushRegistration(PushAddress.fcm(token: "")) == none)
+  #expect(inboxPushRegistration(PushAddress.apns(token: "apns-1")) == none)
+  #expect(
+    inboxPushRegistration(
+      PushAddress.webPush(
+        WebPushSubscription(endpoint: "https://push.example/1", p256dh: "k", auth: "s"),
+      ),
+    ) ==
+      none,
+  )
+}

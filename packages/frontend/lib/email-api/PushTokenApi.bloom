@@ -1,0 +1,49 @@
+// Oxy's push registry (the Expo app reached it through `@oxy.so/core`'s `registerPushToken` / `unregisterPushToken`): where this
+// device's pushes go for the signed-in account. Oxy sends Inbosh's new-mail pushes to the account's installs of Inbosh's application
+// (`clientId`), each through the push service its token is a token of: Firebase Cloud Messaging for this app on Android (`service`
+// `fcm`; the Expo app's tokens were Expo's).
+
+/// What tells Oxy where one device's pushes go.
+public struct PushRegistration: Equatable {
+  /// The device's token: FCM's registration token on Android.
+  public let token: String
+  /// Who delivers it, as Oxy names it (`fcm`).
+  public let service: String
+  /// The platform the token was minted on (`android`).
+  public let platform: String
+  /// Inbosh's application on Oxy, which scopes the install to this app's pushes.
+  public let clientId: String
+}
+
+/// The body of `POST /notifications/push-token`.
+public func pushRegistrationBody(_ registration: PushRegistration) -> JSONValue {
+  jsonObject(
+    [
+      "token": String.encode(registration.token),
+      "platform": String.encode(registration.platform),
+      "service": String.encode(registration.service),
+      "clientId": String.encode(registration.clientId),
+    ],
+  )
+}
+
+extension EmailApi {
+  /// Tells Oxy this device takes the signed-in account's pushes (`POST /notifications/push-token`). The same token again changes
+  /// nothing.
+  public func registerPushToken(_ registration: PushRegistration) async throws {
+    let _ = try await write(
+      .post,
+      "notifications/push-token",
+      json: pushRegistrationBody(registration),
+    )
+  }
+
+  /// Tells Oxy this device no longer takes the signed-in account's pushes (`DELETE /notifications/push-token`).
+  public func unregisterPushToken(_ token: String) async throws {
+    let _ = try await write(
+      .delete,
+      "notifications/push-token",
+      json: jsonObject(["token": String.encode(token)]),
+    )
+  }
+}

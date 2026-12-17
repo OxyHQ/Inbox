@@ -1,0 +1,97 @@
+// This device's new-mail pushes (the Expo app's `hooks/usePushRegistration.ts`, `lib/notifications/push-registration.ts`,
+// `lib/notifications/email-push.ts` and `hooks/notifications/useEmailPushNotifications.ts`). While someone is signed in and the
+// "Push notifications" preference is on, the root asks for the system's notification permission (the preference IS the person
+// asking to be notified), reads the device's push token and tells Oxy this device takes the account's pushes
+// (`registerPushToken`), again whenever the token changes; the preference turned off tells Oxy to stop. A tapped new-mail push
+// opens its conversation (`/conversation/<id>`); nothing in the payload is shown, the screen reads the message from Oxy.
+//
+// Android is Firebase Cloud Messaging (`bloom.json`'s `googleServices`, Oxy's one Firebase project `oxy-apps`; a debug build,
+// `sh.inbo.app.dev`, has no client and gets no token). The web has no push: Oxy sends no Web Push, so there is no VAPID key and
+// `Notifications.pushToken()` is none there, as in the Expo app.
+
+import EmailApi
+import InboxPreferences
+import MailReads
+import Session
+
+/// The new-mail push's type (`@oxy.so/contracts`' `INBOX_EMAIL_PUSH_TYPE`): the only push this app opens.
+public let INBOX_EMAIL_PUSH_TYPE = "oxy_inbox_new_message"
+
+/// Where a tapped push goes (`emailMessageIdFromPush`): a new-mail push opens its conversation; anything else opens nothing.
+public func inboxPushPath(_ data: [String: String]) -> String? {
+  if data["type"] != INBOX_EMAIL_PUSH_TYPE { return none }
+  guard let messageId = data["messageId"] else { return none }
+  if messageId.isEmpty { return none }
+  return "/conversation/\(percentEncoded(messageId))"
+}
+
+/// What Oxy is told for a device's push address: an FCM token, scoped to Inbosh's application; none for an address Oxy does not
+/// deliver to (APNs, Web Push).
+public func inboxPushRegistration(_ address: PushAddress) -> PushRegistration? {
+  switch address {
+  case let .fcm(token):
+    if token.isEmpty { return none }
+    return PushRegistration(
+      token: token,
+      service: "fcm",
+      platform: "android",
+      clientId: inboxOxyClientId,
+    )
+  default:
+    return none
+  }
+}
+
+/// The token Oxy last took for each account on this run, so the same one is never sent twice and the preference turned off knows
+/// what to drop.
+@MainActor
+final class DevicePushState {
+  static let shared = DevicePushState()
+  var registered: [String: String] = [:]
+}
+
+/// Tells Oxy `token` is where `account`'s pushes go on this device. A failure is left for the next launch, token or sign-in, as in
+/// the Expo app: mail still arrives, it just does not buzz.
+@MainActor
+func sendPushToken(_ token: PushToken, account: String) async {
+  guard let registration = inboxPushRegistration(token.address) else { return }
+  if DevicePushState.shared.registered[account] == registration.token { return }
+  // The request carries the bearer of whoever is signed in when it leaves: never another account's.
+  if Session.shared.accountId != account { return }
+  do {
+    try await mailApi().registerPushToken(registration)
+    DevicePushState.shared.registered[account] = registration.token
+  } catch {}
+}
+
+/// Asks for the notification permission (the system's prompt, only while the person can still be asked) and registers the device's
+/// token for `account`: the root's task while that account is signed in with push on.
+@MainActor
+public func registerDevicePush(account: String) async {
+  if await Permissions.request(.notifications) != .granted { return }
+  guard let token = await Notifications.pushToken() else { return }
+  await sendPushToken(token, account: account)
+}
+
+/// While `account` is signed in with push on: a new token is registered again. Ends with the call it returns.
+@MainActor
+public func followDevicePushToken(account: String) -> () -> Void {
+  Notifications.onPushTokenChange { token in Task { await sendPushToken(token, account: account) } }
+}
+
+/// The preference turned off: Oxy stops sending `account`'s pushes to the token this run registered.
+@MainActor
+public func dropDevicePush(account: String) async {
+  guard let token = DevicePushState.shared.registered[account] else { return }
+  if Session.shared.accountId != account { return }
+  do {
+    try await mailApi().unregisterPushToken(token)
+    DevicePushState.shared.registered.removeValue(forKey: account)
+  } catch {}
+}
+
+/// A tapped new-mail push opens its conversation, the one that started the app too. Ends with the call it returns.
+@MainActor
+public func followPushOpens() -> () -> Void {
+  Notifications.onOpen { data in if let path = inboxPushPath(data) { push(href: path) } }
+}

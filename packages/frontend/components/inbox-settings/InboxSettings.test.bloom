@@ -65,3 +65,64 @@ test("the account's colour is written with its portable theme, the mode kept") {
   #expect(update["themePreference"]?["mode"]?.string == "dark")
   #expect(accountColorUpdate("teal", mode: "auto")["themePreference"]?["mode"]?.string == "system")
 }
+
+func mailSettings(signature: String = "", enabled: Bool = false, subject: String? = none, body: String? = none, start: String? = none, forward: String? = none) -> EmailSettings {
+  EmailSettings(
+    signature: signature,
+    autoReply: AutoReply(enabled: enabled, subject: subject, body: body, startDate: start, endDate: none),
+    autoForwardTo: forward,
+    autoForwardKeepCopy: none,
+    address: none,
+  )
+}
+
+test("a field the person never edited takes the settings that arrive late") {
+  var draft = settingsDraft(none)
+  draft.autoReplySubject = "Away"
+  let merged = mergeSettingsDraft(draft, previous: settingsDraft(none), next: settingsDraft(mailSettings(signature: "Ada", subject: "Old")))
+  #expect(merged.signature == "Ada")
+  #expect(merged.autoReplySubject == "Away")
+}
+
+test("an edited vacation subject is kept, the untouched body carried forward") {
+  let before = mailSettings(enabled: true, subject: "Out", body: "Back Monday")
+  var draft = settingsDraft(before)
+  draft.autoReplySubject = "Away"
+  let after = mailSettings(enabled: true, subject: "Out", body: "Back Tuesday")
+  let merged = mergeSettingsDraft(draft, previous: settingsDraft(before), next: settingsDraft(after))
+  #expect(merged.autoReplySubject == "Away")
+  #expect(merged.autoReplyBody == "Back Tuesday")
+}
+
+test("Save sends only what changed, the responder whole with the window the server holds") {
+  let saved = mailSettings(signature: "Ada", enabled: false, start: "2026-12-20")
+  var draft = settingsDraft(saved)
+  #expect(settingsPatch(saved, draft) == none)
+  draft.autoReplyEnabled = true
+  let patch = settingsPatch(saved, draft)
+  #expect(patch?["signature"] == none)
+  #expect(patch?["autoReply"]?["enabled"]?.bool == true)
+  #expect(patch?["autoReply"]?["startDate"]?.string == "2026-12-20")
+  #expect(patch?["autoForwardTo"] == none)
+  var forward = settingsDraft(saved)
+  forward.autoForwardTo = "  ann@oxy.so "
+  #expect(settingsPatch(saved, forward)?["autoForwardTo"]?.string == "ann@oxy.so")
+  #expect(settingsPatch(saved, forward)?["autoReply"] == none)
+}
+
+func label(_ id: String, _ name: String) -> MailLabel { MailLabel(_id: id, name: name, color: "#4285f4", order: 0, system: false) }
+
+test("a label name is taken case-insensitively, the label being renamed aside") {
+  let labels = [label("a", "Work"), label("b", " Travel ")]
+  #expect(isLabelNameTaken(labels, "work"))
+  #expect(isLabelNameTaken(labels, "travel"))
+  #expect(!isLabelNameTaken(labels, "WORK", exceptId: "a"))
+  #expect(!isLabelNameTaken(labels, "Home"))
+}
+
+test("a new label's colours keep the Expo app's names") {
+  #expect(labelColorKey("#4285f4") == "blue")
+  #expect(labelColorKey("#607d8b") == "gray")
+  #expect(labelColorKey("#000000") == "blue")
+  #expect(LABEL_COLORS.count == LABEL_COLOR_NAMES.count)
+}

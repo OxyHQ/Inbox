@@ -1,0 +1,42 @@
+// Making, renaming and deleting the person's labels (the Expo app's `services/emailApi.ts`, its Labels section): Settings → Labels.
+
+// bloom:colour-data a new label's colour is a value the API stores and every Oxy mail client shows; Inbox draws it as data (ADR 0019).
+/// The colours a new label may take (`LABEL_COLORS`), with their names' keys (`ui.settings.labels.colors.*`), in order.
+public let LABEL_COLORS: [String] = [
+  "#4285f4", "#ea4335", "#fbbc04", "#34a853", "#ff6d01", "#46bdc6", "#7b1fa2", "#c2185b", "#795548", "#607d8b",
+]
+
+/// The names of `LABEL_COLORS`, in order (`LABEL_COLOR_NAMES`).
+public let LABEL_COLOR_NAMES: [String] = ["blue", "red", "yellow", "green", "orange", "cyan", "purple", "pink", "brown", "gray"]
+
+/// A label colour's name, `blue` for one the list does not hold.
+public func labelColorKey(_ color: String) -> String {
+  guard let index = LABEL_COLORS.firstIndex(of: color) else { return "blue" }
+  return LABEL_COLOR_NAMES[index]
+}
+
+extension EmailApi {
+  /// A new label (`POST /email/labels`).
+  public func createLabel(name: String, color: String) async throws -> MailLabel {
+    let body = try await write(.post, "email/labels", json: jsonObject(["name": String.encode(name), "color": String.encode(color)]))
+    return try decoded(unwrapped(body), MailLabel.self, "email/labels")
+  }
+
+  /// Renames a label (`PUT /email/labels/:id`).
+  public func renameLabel(_ labelId: String, name: String) async throws -> MailLabel {
+    let path = "email/labels/\(percentEncoded(labelId))"
+    return try decoded(unwrapped(try await write(.put, path, json: jsonObject(["name": String.encode(name)]))), MailLabel.self, path)
+  }
+
+  /// Deletes a label (`DELETE /email/labels/:id`); the messages it was on lose it.
+  public func deleteLabel(_ labelId: String) async throws {
+    let _ = try await write(.delete, "email/labels/\(percentEncoded(labelId))")
+  }
+}
+
+/// Whether `name` is already taken by a label other than `exceptId` (`isLabelNameTaken`): the server compares names
+/// case-insensitively ("Work" and "work" are one label), so this does too, to say so before a round trip.
+public func isLabelNameTaken(_ labels: [MailLabel], _ name: String, exceptId: String? = none) -> Bool {
+  let wanted = name.trimmed().lowercased()
+  return labels.contains(where: { label in label._id != (exceptId ?? "") && label.name.trimmed().lowercased() == wanted })
+}

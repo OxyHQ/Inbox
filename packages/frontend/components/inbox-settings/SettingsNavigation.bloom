@@ -35,7 +35,7 @@ public let SETTINGS_SECTIONS: [SettingsSectionDef] = [
 ]
 
 /// The sections ported so far: a section is listed once its page is drawn here, never as an empty page.
-let PORTED_SECTIONS: [String] = ["appearance", "notifications", "inbox-prefs", "privacy", "ai", "storage", "about"]
+let PORTED_SECTIONS: [String] = ["account", "appearance", "notifications", "inbox-prefs", "privacy", "labels", "ai", "storage", "about"]
 
 /// The sections the person may open: all of them signed in, those that need no account signed out.
 public func visibleSettingsSections(_ signedIn: Bool) -> [SettingsSectionDef] {

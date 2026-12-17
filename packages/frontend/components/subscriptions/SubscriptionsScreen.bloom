@@ -217,7 +217,8 @@ struct SubscriptionsBody: View {
         .onEndReached(pages.hasMore && !pages.isLoadingMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
         .refreshable({ refreshing: pages.isRefetching && !pages.isLoadingMore, onRefresh: { Task { try? await pages.refetch() } } })
         .scrollPosition(id: $target)
-        .restorationKey("subscriptions")
+        // Where the list was left, per account (`useScrollRestoration`'s key).
+        .restorationKey("subscriptions:\(Session.shared.accountId ?? "")")
         .testID("subscriptions-list")
         .topToolbar(toolbar())
         .frame(width: .full, height: .full)

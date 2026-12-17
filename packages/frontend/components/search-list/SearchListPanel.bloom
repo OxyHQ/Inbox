@@ -254,6 +254,8 @@ struct SearchResults: View {
     let active = openId()
     VirtualList(shown, { entry in row(entry.item, active) })
       .itemKey { item, _ in item.id }
+      // Where the results were left, per account and per search (`useScrollRestoration`'s key).
+      .restorationKey("search:\(Session.shared.accountId ?? ""):\(JSON.stringify(searchFiltersJSON(plan.options)))")
       .headerContent(header(shown.count))
       .headerFitsContent()
       .emptyState(empty())

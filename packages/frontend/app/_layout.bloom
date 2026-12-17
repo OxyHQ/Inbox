@@ -53,6 +53,12 @@ struct RootLayout: View {
     }
     // The browser remembers whether it was last signed in, so `/` opens on the mail while the session is read again.
     .onChange(of: session.phase) { _, _ in rememberSession() }
+    // Whichever screen signs an account out, this device's token is dropped first, while its bearer still works.
+    .task {
+      let leave = dropDevicePushOnEverySignOut()
+      defer { leave() }
+      await Task.cancellation
+    }
     // A tapped new-mail push opens its conversation while someone is signed in (one that started the app waits for this).
     .task(id: session.accountId ?? "") {
       if session.accountId == none { return }

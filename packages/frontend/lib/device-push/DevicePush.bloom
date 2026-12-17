@@ -2,7 +2,8 @@
 // `lib/notifications/email-push.ts` and `hooks/notifications/useEmailPushNotifications.ts`). While someone is signed in and the
 // "Push notifications" preference is on, the root asks for the system's notification permission (the preference IS the person
 // asking to be notified), reads the device's push token and tells Oxy this device takes the account's pushes
-// (`registerPushToken`), again whenever the token changes; the preference turned off tells Oxy to stop. A tapped new-mail push
+// (`registerPushToken`), again whenever the token changes; the preference turned off, or the account signing out of the device,
+// tells Oxy to stop. A tapped new-mail push
 // opens its conversation (`/conversation/<id>`); nothing in the payload is shown, the screen reads the message from Oxy.
 //
 // Android is Firebase Cloud Messaging (`bloom.json`'s `googleServices`, Oxy's one Firebase project `oxy-apps`; a debug build,
@@ -12,6 +13,7 @@
 import EmailApi
 import InboxPreferences
 import MailReads
+import OxyHost
 import Session
 
 /// The new-mail push's type (`@oxy.so/contracts`' `INBOX_EMAIL_PUSH_TYPE`): the only push this app opens.
@@ -90,8 +92,34 @@ public func dropDevicePush(account: String) async {
   } catch {}
 }
 
+/// Before `account` signs out of this device, whichever screen signs it out (`OxyAccount.beforeSignOut`): Oxy is told this device
+/// no longer takes its pushes, while the account's bearer still works. Signed out, nothing could drop it, and the account's mail would
+/// keep buzzing on a device it left (the Expo app's retirement could only run while the session was live).
+@MainActor
+public func dropDevicePushOnSignOut(account: String) async {
+  let held = DevicePushState.shared.registered[account]
+  DevicePushState.shared.registered.removeValue(forKey: account)
+  if Session.shared.accountId != account { return }
+  var token = held
+  if token == none, let device = await Notifications.pushToken() {
+    token = inboxPushRegistration(device.address)?.token
+  }
+  guard let dropped = token else { return }
+  do {
+    try await mailApi().unregisterPushToken(dropped)
+  } catch {}
+}
+
+/// Joins the account's sign-out (`OxyAccount.beforeSignOut`), whichever screen signs out: `dropDevicePushOnSignOut` for the
+/// leaving account. Ends with the call it returns.
+@MainActor
+public func dropDevicePushOnEverySignOut() -> () -> Void {
+  Session.shared.account.beforeSignOut { gone in await dropDevicePushOnSignOut(account: gone) }
+}
+
 /// A tapped new-mail push opens its conversation, the one that started the app too. Ends with the call it returns.
 @MainActor
 public func followPushOpens() -> () -> Void {
   Notifications.onOpen { data in if let path = inboxPushPath(data) { push(href: path) } }
 }
+

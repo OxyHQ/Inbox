@@ -11,6 +11,9 @@ import Illustrations
 import InboxPreferences
 import Mail
 import MailActions
+import Delivery
+import MailBadges
+import MailCards
 import MailList
 import MailSignals
 import MailReads
@@ -470,6 +473,10 @@ struct MailListBody: View {
     let archived = isArchived(group.members, mailboxes)
     var data = rowData(group, locale: "", now: now, showPreviews: InboxPreferences.shared.prefs.showPreviews, snoozed: isSnoozedSource(source, mailboxes))
     if let n = note, InboxPreferences.shared.prefs.showPreviews { data.snippet = n }
+    // A message still on its way, or that could not be delivered, says so as a label (`isOutstanding`).
+    if let words = outstandingLabel(group.row.delivery), let d = group.row.delivery {
+      data.labels = [MailRowLabel(id: "delivery", name: words, tone: deliveryTone(d))]
+    }
     return MailRow(
       data: data,
       strings: rowStrings(),
@@ -482,7 +489,7 @@ struct MailListBody: View {
       swipe: rowSwipe(archived),
       onAction: { key in run(key, group) },
       footer: footer(group.row),
-      attachments: fileAttachments(group.row).isEmpty ? none : RowAttachments(message: group.row, disabled: !ids.isEmpty),
+      attachments: fileAttachments(group.row).isEmpty && messageCard(group.row.card) == none ? none : RowAttachments(message: group.row, disabled: !ids.isEmpty),
     )
   }
 
@@ -653,6 +660,8 @@ struct MailListBody: View {
         .headerContent(
           VStack(alignment: .leading, spacing: .none) {
             banner(groups)
+            // Mail that did not leave, over every list (`UndeliveredBanner`).
+            UndeliveredBanner(mailboxes: mailboxes)
             if briefVisible() {
               DailyBriefCard(
                 rows: briefRows(groups, active, now),

@@ -8,15 +8,20 @@
 
 import EmailApi
 import Illustrations
+import InboxPreferences
 import Mail
+import MailAi
+import MailBadges
 import Mailbox
 import SettingsDialog
 import MailActions
 import MailList
 import MailReads
 import MailSheets
+import MailSignals
 import Mailboxes
 import Quotes
+import Reply
 import Session
 import ShellKit
 import Thread
@@ -177,9 +182,9 @@ public struct ConversationScreen: View {
     }
   }
 
-  /// Reading a conversation marks it read, once, when the whole of it is read (`markReadOnOpen`).
+  /// Reading a conversation marks it read, once, when the whole of it is read, unless the person turned it off (`markReadOnOpen`).
   func markRead(_ all: [Message]) {
-    if markedRead || thread.value == none { return }
+    if markedRead || thread.value == none || !InboxPreferences.shared.prefs.markReadOnOpen { return }
     markedRead = true
     setRead(all, true, quiet: true)
   }
@@ -195,7 +200,13 @@ public struct ConversationScreen: View {
             count: (thread.value ?? []).isEmpty ? 1 : (thread.value ?? []).count,
             labels: opened.labels,
             onRemoveLabel: { name in toggleLabel(opened, name) },
+            sentiment: detectSentiment(opened),
+            messageId: messageId,
+            messageCount: all.count,
           )
+          if let stale = staleThread(all, ownIdentity(), now: Date.now) {
+            StaleThreadBanner(stale: stale).padding(.horizontal, .lg).id(messageId)
+          }
           VStack(alignment: .leading, spacing: .md) {
             for entry in thread.value ?? [.message(opened)] {
               switch entry {
@@ -287,17 +298,24 @@ struct ConversationSkeleton: View {
   }
 }
 
-/// Above the messages (`ThreadOverview`): the conversation's count, its subject as the screen's heading, and its labels, each removable.
+/// Above the messages (`ThreadOverview`): the conversation's count and the opened message's tone, its subject as the screen's heading, its
+/// labels, each removable, and its AI summary.
 struct ThreadOverview: View {
   let subject: String
   let count: Int
   let labels: [String]
   let onRemoveLabel: (String) -> Void
+  /// The opened message's tone, beside the count.
+  let sentiment: Sentiment?
+  /// The conversation its AI summary is of (under the labels), and how many messages it holds.
+  let messageId: String
+  let messageCount: Int
 
   var body: some View {
     VStack(alignment: .leading, spacing: .lg) {
       HStack(alignment: .center, spacing: .sm) {
         Chip(String(localized: "ui.message.conversationMessages", count: count))
+        if let tone = sentiment { SentimentIndicator(sentiment: tone, large: true) }
       }
       .wrap()
       Text(subject).font(.title2).weight(.medium).foregroundStyle(.foreground).headingLevel(1).frame(maxWidth: "672")
@@ -309,11 +327,16 @@ struct ThreadOverview: View {
         }
         .wrap()
       }
+      ThreadSummary(messageId: messageId, messageCount: messageCount).id(messageId)
     }
     .padding(.horizontal, .lg)
     .padding(.bottom, .lg)
   }
 }
+
+/// Every address of the person's (`OwnIdentity`): their Oxy name and their account's address.
+@MainActor
+func ownIdentity() -> OwnIdentity { OwnIdentity(username: Session.shared.user?.username, email: Session.shared.user?.email) }
 
 /// One message of the conversation in BloomUI's card: its words, the quote folded under them, its files.
 struct ConversationMessage: View {

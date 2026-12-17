@@ -1,0 +1,92 @@
+// An AI summary of the open conversation, on request (the Expo app's `ThreadSummary`, `useThreadSummary`): a button behind its own
+// preference (`aiThreadSummary`), and nothing leaves until it is pressed. Opening another conversation asks again. Asked for, a failure is
+// said rather than the button just vanishing; while it is written, Bloom's skeleton holds its place.
+
+import EmailApi
+import InboxPreferences
+import MailReads
+
+/// A summary's key, per conversation and account (`aiKeys.threadSummary`).
+@MainActor
+func threadSummaryKey(_ messageId: String) -> QueryKey { mailKey(["ai", "threadSummary", messageId]) }
+
+/// The conversation's summary: Summarize, then the summary in a section that folds, its key points and its action items.
+public struct ThreadSummary: View {
+  let messageId: String
+  /// How many messages the conversation holds; a summary needs `minMessages`.
+  let messageCount: Int
+  var minMessages: Int = 1
+  @State private var requested: Bool = false
+  @State private var open: String = "summary"
+  @Query(key: threadSummaryKey(messageId), enabled: mailReadable() && requested, staleTime: .minutes(10), gcTime: .minutes(30), retry: .never)
+  private var summary: ThreadSummaryResult = { signal in try await mailApi().threadSummary(messageId, cancellation: signal) }
+
+  public var body: some View {
+    if InboxPreferences.shared.prefs.aiThreadSummary && messageCount >= minMessages {
+      VStack(alignment: .leading, spacing: .sm) {
+        if !requested {
+          Button(Icon(.sparkling), Text(String(localized: "threadSummary.summarize")))
+            .style(.subtle)
+            .disabled(!mailReadable())
+            .onPress { requested = true }
+          if !mailReadable() { Text(String(localized: "threadSummary.accountUnavailable")).font(.body2).foregroundStyle(.secondaryText) }
+        } else if let result = summary.value {
+          if !result.isEmpty { SummarySection(result: result, open: $open) }
+        } else if summary.error != none {
+          Text(String(localized: "threadSummary.unavailable")).font(.body2).foregroundStyle(.secondaryText).role(.alert)
+        } else {
+          SkeletonGroup {
+            Skeleton("text").frame(width: "40%")
+            Skeleton("text").frame(width: .full)
+            Skeleton("text").frame(width: "80%")
+          }
+          .label(String(localized: "threadSummary.title"))
+        }
+      }
+      .frame(width: .full, maxWidth: "768")
+    }
+  }
+}
+
+/// The summary's folding section: its words, its key points, its action items (each with who and by when).
+struct SummarySection: View {
+  let result: ThreadSummaryResult
+  @Binding var open: String
+
+  var body: some View {
+    Accordion($open) {
+      AccordionItem("summary") {
+        AccordionTrigger(String(localized: "threadSummary.title"))
+        AccordionContent {
+          VStack(alignment: .leading, spacing: .md) {
+            if !result.summary.isEmpty { Text(result.summary).selectable() }
+            if !result.keyPoints.isEmpty {
+              VStack(alignment: .leading, spacing: .sm) {
+                Text(String(localized: "threadSummary.keyPoints")).font(.caption1).weight(.medium)
+                for (index, point) in result.keyPoints.enumerated() {
+                  Text("• \(point)").selectable().id(index)
+                }
+              }
+            }
+            if !result.actionItems.isEmpty {
+              VStack(alignment: .leading, spacing: .sm) {
+                Divider()
+                Text(String(localized: "threadSummary.actionItems")).font(.caption1).weight(.medium)
+                for (index, item) in result.actionItems.enumerated() {
+                  VStack(alignment: .leading, spacing: .xs) {
+                    Text(item.text).selectable()
+                    if let owner = item.owner, !owner.isEmpty { Text(owner).font(.caption1) }
+                    if let deadline = item.deadline, !deadline.isEmpty {
+                      Text(String(localized: "threadSummary.due", args: ["date": deadline])).font(.caption1)
+                    }
+                  }
+                  .id(index)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

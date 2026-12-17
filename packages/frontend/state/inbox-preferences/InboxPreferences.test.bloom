@@ -1,0 +1,92 @@
+// The Expo app's `__tests__/triage/inbox-prefs.test.tsx`, its cases ported.
+
+import InboxPreferences
+
+func stored(_ key: String) -> JSONValue? { RawLocalStorage.string(key).map { JSON.parse($0) } }
+
+func clean(_ scope: String) {
+  RawLocalStorage.remove(inboxPrefsStorageKey(scope))
+  RawLocalStorage.remove(v2InboxPrefsStorageKey(scope))
+}
+
+test("the daily brief is on by default and malformed values are dropped") {
+  #expect(InboxPrefs().aiBrief)
+  let choices = readInboxPrefChoices(
+    JSON.parse("{\"aiBrief\":false,\"density\":\"invalid\",\"leftSwipeAction\":\"invalid\",\"undoSendSeconds\":7}"),
+  )
+  var expected = InboxPrefs()
+  expected.aiBrief = false
+  #expect(mergeInboxPrefs(choices) == expected)
+  #expect(choices.keys.count == 1)
+}
+
+test("only what the person chose is kept") {
+  clean("solo")
+  let prefs = InboxPreferences(scope: "solo")
+  #expect(RawLocalStorage.string(inboxPrefsStorageKey("solo")) == "{}")
+  prefs.setBool(.conversationView, false)
+  #expect(RawLocalStorage.string(inboxPrefsStorageKey("solo")) == "{\"conversationView\":false}")
+  #expect(!prefs.prefs.conversationView)
+}
+
+test("a v2 blob moves to v3, the brief its old default turned off back on") {
+  clean("user-a")
+  RawLocalStorage.set(
+    "{\"conversationView\":false,\"markReadOnOpen\":true,\"showPreviews\":true,\"leftSwipeAction\":\"archive\",\"aiBrief\":false}",
+    for: v2InboxPrefsStorageKey("user-a"),
+  )
+  let prefs = InboxPreferences(scope: "user-a")
+  var expected = InboxPrefs()
+  expected.conversationView = false
+  #expect(prefs.prefs == expected)
+  #expect(RawLocalStorage.string(inboxPrefsStorageKey("user-a")) == "{\"conversationView\":false}")
+  #expect(RawLocalStorage.string(v2InboxPrefsStorageKey("user-a")) == none)
+}
+
+test("a brief turned off stays off after the move to v3") {
+  clean("user-a")
+  RawLocalStorage.set("{\"aiBrief\":false}", for: inboxPrefsStorageKey("user-a"))
+  RawLocalStorage.set("{\"aiBrief\":true,\"conversationView\":false}", for: v2InboxPrefsStorageKey("user-a"))
+  let prefs = InboxPreferences(scope: "user-a")
+  #expect(!prefs.prefs.aiBrief)
+  #expect(prefs.prefs.conversationView == InboxPrefs().conversationView)
+}
+
+test("a change keeps the other choices") {
+  clean("solo")
+  let prefs = InboxPreferences(scope: "solo")
+  prefs.setSwipe(.leftSwipeAction, .snooze)
+  prefs.setBool(.aiBrief, false)
+  prefs.setUndoSendSeconds(20)
+  #expect(prefs.prefs.leftSwipeAction == SwipeAction.snooze)
+  #expect(!prefs.prefs.aiBrief)
+  #expect(prefs.prefs.undoSendSeconds == 20)
+  #expect(prefs.prefs.conversationView == InboxPrefs().conversationView)
+  #expect(stored(inboxPrefsStorageKey("solo"))?["aiBrief"]?.bool == false)
+}
+
+test("a value a preference cannot hold is refused") {
+  clean("solo")
+  let prefs = InboxPreferences(scope: "solo")
+  prefs.setUndoSendSeconds(7)
+  #expect(prefs.prefs.undoSendSeconds == 5)
+  #expect(RawLocalStorage.string(inboxPrefsStorageKey("solo")) == "{}")
+}
+
+test("each account keeps its own") {
+  clean("user-a")
+  clean("user-b")
+  let first = InboxPreferences(scope: "user-a")
+  first.setBool(.aiBrief, false)
+  let second = InboxPreferences(scope: "user-b")
+  #expect(second.prefs.aiBrief == InboxPrefs().aiBrief)
+  #expect(stored(inboxPrefsStorageKey("user-a"))?["aiBrief"]?.bool == false)
+  #expect(RawLocalStorage.string(inboxPrefsStorageKey("user-b")) == "{}")
+}
+
+test("the keys are the Expo app's") {
+  #expect(inboxPrefsStorageKey("user-a") == "inbox_user_prefs_v3:user-a")
+  #expect(inboxPrefsStorageKey("") == "inbox_user_prefs_v3:anonymous")
+  #expect(inboxPrefsStorageKey("a b") == "inbox_user_prefs_v3:a%20b")
+  #expect(v2InboxPrefsStorageKey(none) == "inbox_user_prefs_v2:anonymous")
+}

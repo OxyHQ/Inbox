@@ -140,7 +140,7 @@ public final class MailLive {
   /// The `email:new` ids heard, oldest first: the same event twice is one new message.
   @ObservationIgnored private var seen: [String] = []
   /// The messages a burst of changes names, and whether any left its folder.
-  @ObservationIgnored private var changedIds: Set<String> = Set([])
+  @ObservationIgnored private var changedIds: Set<String> = []
   @ObservationIgnored private var delivery: [String] = []
   @ObservationIgnored private var burst = 0
 
@@ -196,7 +196,7 @@ public final class MailLive {
       // A later event of the burst reconciles it.
       if mine != self.burst { return }
       let failed = self.delivery
-      self.changedIds = Set([])
+      self.changedIds = []
       self.delivery = []
       invalidateMailViews()
       for messageId in failed { await self.deliveryChanged(messageId) }

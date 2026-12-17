@@ -68,7 +68,7 @@ public func selectionCommands(restore: String?, archived: Bool, wholeFolder: Boo
 /// The selection as the rows change (`followSelectedRows`): an id no row has any more moves to the row whose conversation holds it (a
 /// reply renamed the row), and one no conversation holds goes; ids `kept` (rows shown outside the list) stay. None when nothing
 /// changes.
-public func followSelectedRows(_ selected: Set<String>, _ groups: [ThreadGroup], kept: Set<String> = Set([])) -> Set<String>? {
+public func followSelectedRows(_ selected: Set<String>, _ groups: [ThreadGroup], kept: Set<String> = []) -> Set<String>? {
   let rowIds = Set(groups.map { g in g.row.id })
   let stale = selected.filter { id in !rowIds.contains(id) && !kept.contains(id) }
   if stale.isEmpty { return none }

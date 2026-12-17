@@ -233,7 +233,7 @@ public struct ListExtras {
   /// The pinned conversations lead under Pinned (not in Snoozed, which is ordered by when each comes back).
   public var pinsFirst: Bool = true
   /// Conversations shown above the list (the daily brief's), by their row's id: not repeated in it.
-  public var hidden: Set<String> = Set([])
+  public var hidden: Set<String> = []
 }
 
 /// The rows in sections (`InboxList`'s `listItems` and `pushGroup`): first the rows that could not be read, then the reminders that are

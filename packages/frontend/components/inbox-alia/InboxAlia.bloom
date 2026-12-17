@@ -47,6 +47,19 @@ public func askAlia(prompt: String? = none, messageIds: [String] = []) {
   AskAlia.shared.ask(prompt: prompt)
 }
 
+/// Inbosh as the SDK's host app (`GemieChatSheet`'s `app="inbox"` and `welcomeSuggestions`): its slug, and the three lines an empty
+/// conversation offers over its composer, in the reader's language (`inbox.aliaSuggestions.*`).
+@MainActor
+public func inboxGemieHost() -> GemieHostApp {
+  var host = GemieHostApp(app: "inbox")
+  host.suggestions = [
+    GemieSuggestion(id: "unread", text: String(localized: "inbox.aliaSuggestions.unread.prompt")),
+    GemieSuggestion(id: "today-summary", text: String(localized: "inbox.aliaSuggestions.todaysSummary.prompt")),
+    GemieSuggestion(id: "with-attachments", text: String(localized: "inbox.aliaSuggestions.withAttachments.prompt")),
+  ]
+  return host
+}
+
 /// How Inbosh's Alia reaches the person.
 @MainActor
 public func inboxAliaHost() -> AskAliaHost {
@@ -81,6 +94,9 @@ public struct InboxAliaHost: View {
           InboxAliaRequest.shared.set([])
         } },
       )
-      .task { AskAlia.shared.configure(inboxAliaHost()) }
+      .task {
+        GemieHost.shared.configure(inboxGemieHost())
+        AskAlia.shared.configure(inboxAliaHost())
+      }
   }
 }

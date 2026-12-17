@@ -1,0 +1,36 @@
+# The Bloom web app's beta, https://beta.inbo.sh: every push to `bloom` deploys it (`deploy-web-beta.yml`). Production,
+# https://inbo.sh, is another Worker (`inbox-web-production`, `wrangler.production.toml`), released from `main` only by
+# `deploy-web.yml` behind `vars.BLOOM_WEB_DEPLOY`. Oxy's Inbosh application admits `https://beta.inbo.sh` as a web origin
+# and a redirect URI while the beta lasts (OxyHQ/oxy seedOxyApplicationsSpecs.ts), so sign-in and the API's CORS accept it.
+#
+# The new Inbosh web app: `packages/frontend`, pure Bloom, compiled by `bloom build web --renderer dom --release` to static
+# files (no React, no Expo). A Worker, not a Pages project, for the reason main's `packages/frontend/wrangler.toml` gives: a
+# Pages project always serves `<project>.pages.dev`, which Cloudflare cannot switch off, and that name is in no CORS list.
+#
+# `inbox-web`, never `oxy-inbox` (the Expo web app on inbo.sh and inbox.oxy.so, `packages/frontend` on `main`) and never
+# `inbox-web-production`. `.github/scripts/check-frontend-worker-targets.mjs` fails CI if a name or a host here is one another
+# Worker owns, or if this Worker's one route is anything but `beta.inbo.sh`.
+name = "inbox-web"
+# The Worker is Bloom's, written by `bloom build web` beside the build (Bloom ADR 0013): the build's files (a hashed chunk
+# kept a year), the app's page for every address a route of `packages/frontend/app` answers, a real 404 (`noindex`) for one
+# no route answers, the security headers of bloom.json's `web.security`, and `noindex, nofollow` on a `beta.` host.
+main = "../../packages/frontend/.bloom/dist/web-worker/index.js"
+compatibility_date = "2026-09-09"
+
+# No second copy of the app on a workers.dev or preview hostname: that name is in no CORS list and no `redirectUris`.
+workers_dev = false
+preview_urls = false
+
+# The build's output: one `index.html` (`<base href="/">`, absolute `/entry.js` and `/chunk-*.js`). No single-page fallback:
+# an address that is no file is the Worker's to answer (robots.txt and sitemap.xml are files, an unknown path a 404).
+[assets]
+binding = "ASSETS"
+directory = "../../packages/frontend/.bloom/dist/web"
+run_worker_first = true
+not_found_handling = "none"
+
+# The beta's one host, created by the deploy (a Worker custom domain writes its own DNS record). Never `inbo.sh` or
+# `inbox.oxy.so`: those are production's (the guard refuses them here).
+[[routes]]
+pattern = "beta.inbo.sh"
+custom_domain = true

@@ -1,0 +1,251 @@
+name: Deploy Web (Bloom)
+
+# Releases the Inbosh web app, pure Bloom (`packages/frontend`, `bloom build web --renderer dom --release`), to https://inbo.sh:
+# the Worker `inbox-web-production` of `deploy/web/wrangler.production.toml`. The beta (`beta.inbo.sh`, the Worker `inbox-web`)
+# is `deploy-web-beta.yml`'s, from every push to `bloom`; this workflow never deploys it and it never deploys this one
+# (`.github/scripts/check-frontend-worker-targets.mjs`).
+#
+# PREPARED, NOT ACTIVE. GitHub starts a `workflow_run` workflow only from the file on the DEFAULT branch, and a manual run is
+# held to `main` below, so on `bloom` this file never runs. Once `bloom` is merged into `main` (which retires the Expo app's
+# deploy.yml), the repository variable `vars.BLOOM_WEB_DEPLOY` is the switch: nothing releases until it is `true`. Setting it
+# is the cutover: this Worker takes the custom domain `inbo.sh` from `oxy-inbox`, the Expo web app's Worker, which keeps
+# `inbox.oxy.so` and its 308 to inbo.sh. Rollback: `vars.BLOOM_WEB_DEPLOY` to `false`, then redeploy `oxy-inbox` from main's
+# last Expo commit (its config claims `inbo.sh` back).
+#
+# The gate is main's deploy.yml's: after CI succeeded on a push to main for the exact commit it releases (`workflow_run`), only
+# when no newer main commit is being released, and only when something that reaches the web app changed since the commit
+# inbo.sh serves (`/release.txt`). A dispatch is the manual redeploy of main's head, once CI succeeded for it.
+#
+# What it builds with, as the beta does: the app at the released commit, Bloom at the commit `packages/frontend/bloom.pin`
+# names (its compiler, built from source and cached by that commit, and `ui/`), and OxyHQ/oxy at the head of its `main`. The
+# job summary records the three SHAs.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The commit under release: the head CI tested on `workflow_run`, main's head on a dispatch.
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # The compiler's pinned toolchain, as Bloom's own CI and Inbox's ci.yml pin it.
+  RUST_TOOLCHAIN: 1.99.0
+  WRANGLER_VERSION: "4.130.0"
+
+jobs:
+  # Decides, outside the release's concurrency group, whether this run releases anything (main's deploy.yml says why).
+  gate:
+    if: >-
+      vars.BLOOM_WEB_DEPLOY == 'true' &&
+      github.repository == 'OxyHQ/Inbox' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      release: ${{ steps.newer.outputs.release == 'true' && steps.scope.outputs.release == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a successful CI run on push for this commit (dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$RELEASE_SHA&event=push&branch=main&status=success&per_page=1" --jq '.total_count')
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::CI has not succeeded on push to main for $RELEASE_SHA; refusing to deploy it"
+            exit 1
+          fi
+      # An older commit is held only when a newer main commit has a CI run of its own (queued, running or passed): that
+      # commit's release carries this one. A bot merge starts no CI run and holds nothing.
+      - name: Hold only for a newer main commit that CI is testing or passed
+        id: newer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release() { echo "release=$1" >>"$GITHUB_OUTPUT"; echo "$2"; exit 0; }
+          main=$(git rev-parse origin/main)
+          if [ "$main" = "$RELEASE_SHA" ]; then release true "$RELEASE_SHA is main's head"; fi
+          if ! git merge-base --is-ancestor "$RELEASE_SHA" "$main"; then
+            release false "::notice::$RELEASE_SHA is no longer on main ($main); not releasing it"
+          fi
+          for sha in $(git rev-list --first-parent "$RELEASE_SHA..$main"); do
+            live=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&per_page=20" \
+              --jq '[.workflow_runs[] | select(.status != "completed" or .conclusion == "success")] | length')
+            if [ "$live" -gt 0 ]; then
+              release false "::notice::newer main commit $sha has its own CI run; its release carries $RELEASE_SHA"
+            fi
+          done
+          release true "no newer main commit is being released; releasing $RELEASE_SHA"
+      # Measured from what inbo.sh serves (`/release.txt`, the commit each release was built from): hold a commit the live
+      # one contains, or one whose changes since it cannot reach the web app; release anything else, or anything this cannot
+      # establish (the first release, whose inbo.sh is still the Expo app's). A dispatch always releases.
+      - name: Decide whether this commit changes what inbo.sh serves
+        id: scope
+        if: steps.newer.outputs.release == 'true'
+        run: |
+          set -uo pipefail
+          decide() { echo "release=$1" >>"$GITHUB_OUTPUT"; echo "$2"; exit 0; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then decide true "manual dispatch: releasing $RELEASE_SHA"; fi
+          live=$(curl -fsS --max-time 20 "https://inbo.sh/release.txt?scope=${RELEASE_SHA}" | tr -d '[:space:]') || live=
+          [[ "$live" =~ ^[0-9a-f]{40}$ ]] || decide true "no release marker is live; releasing"
+          git cat-file -e "$live^{commit}" 2>/dev/null || decide true "live commit $live is not in this history; releasing"
+          if git merge-base --is-ancestor "$RELEASE_SHA" "$live"; then
+            decide false "::notice::live commit $live already contains $RELEASE_SHA; nothing to release"
+          fi
+          git merge-base --is-ancestor "$live" "$RELEASE_SHA" || decide true "live commit $live is not an ancestor; releasing"
+          changed=$(git diff --name-only "$live" "$RELEASE_SHA") || decide true "could not diff $live..$RELEASE_SHA; releasing"
+          relevant=$(grep -E '^(packages/frontend/|deploy/web/|\.github/workflows/deploy-web\.yml$|\.github/scripts/check-frontend-worker-targets\.mjs$)' <<<"$changed" \
+            | grep -vE '\.md$|^packages/frontend/[^/]+/.*\.android\.bloom$' || true)
+          if [ -z "$relevant" ]; then
+            decide false "::notice::nothing that reaches the web app changed since live $live; not releasing"
+          fi
+          printf '  %s\n' $relevant
+          decide true "releasing $RELEASE_SHA"
+
+  deploy-web:
+    needs: gate
+    if: github.ref == 'refs/heads/main' && needs.gate.outputs.release == 'true'
+    # One upload to the production Worker at a time; never cancelled mid-upload. Its own group: the beta's Worker is another
+    # one (`deploy-inbox-web`).
+    concurrency:
+      group: deploy-inbox-web-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: Inbox
+          persist-credentials: false
+      - name: The Bloom commit the app pins
+        id: pin
+        run: |
+          set -euo pipefail
+          sha="$(tr -d '[:space:]' <Inbox/packages/frontend/bloom.pin)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
+          echo "bloom=$sha" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/Bloom
+          ref: ${{ steps.pin.outputs.bloom }}
+          path: Bloom
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/oxy
+          ref: main
+          path: oxy
+          persist-credentials: false
+      - name: Record what is built
+        id: sources
+        run: |
+          set -euo pipefail
+          bloom_sha="$(git -C Bloom rev-parse HEAD)"
+          oxy_sha="$(git -C oxy rev-parse HEAD)"
+          echo "bloom=$bloom_sha" >>"$GITHUB_OUTPUT"
+          {
+            echo "### Inbosh web (inbo.sh)"
+            echo
+            echo "| repository | source | commit |"
+            echo "| --- | --- | --- |"
+            echo "| OxyHQ/Inbox | main | \`$RELEASE_SHA\` |"
+            echo "| OxyHQ/Bloom | packages/frontend/bloom.pin | \`$bloom_sha\` |"
+            echo "| OxyHQ/oxy | main | \`$oxy_sha\` |"
+          } >>"$GITHUB_STEP_SUMMARY"
+      - name: Expose Inbox's bun pin to setup-bun
+        run: ln -s Inbox/package.json package.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - name: Restore the compiler of this Bloom commit
+        id: bloom-bin
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bloom-bin
+          key: bloomc-bin-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ steps.sources.outputs.bloom }}
+      - name: Build the Bloom compiler from source
+        if: steps.bloom-bin.outputs.cache-hit != 'true'
+        working-directory: Bloom
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          RUSTUP_TOOLCHAIN="$RUST_TOOLCHAIN" cargo build -p bloomc --bins --locked --release
+          mkdir -p "$RUNNER_TEMP/bloom-bin"
+          install -m 755 target/release/bloom target/release/bloomc "$RUNNER_TEMP/bloom-bin/"
+      - name: Save the compiler of this Bloom commit
+        if: steps.bloom-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bloom-bin
+          key: bloomc-bin-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ steps.sources.outputs.bloom }}
+      - name: Put the compiler on PATH
+        run: echo "$RUNNER_TEMP/bloom-bin" >>"$GITHUB_PATH"
+      # The gate: nothing is uploaded unless the targets are the web app's own Workers and the app checks, passes its tests,
+      # builds, and its Worker answers the site's files, pages and statuses (deploy/web/site.test.mjs).
+      - name: Check the Worker targets
+        working-directory: Inbox
+        run: node .github/scripts/check-frontend-worker-targets.mjs
+      - name: Check the app for the web
+        working-directory: Inbox/packages/frontend
+        run: bloom check --platform web
+      - name: Test the app
+        working-directory: Inbox/packages/frontend
+        run: bloom test
+      - name: Build the web app
+        working-directory: Inbox
+        env:
+          BLOOM_CMD: bloom
+        run: deploy/web/build.sh
+      - name: Test the built Worker
+        working-directory: Inbox
+        run: node --test deploy/web/site.test.mjs
+      - name: Deploy the Worker
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm exec --yes --package="wrangler@$WRANGLER_VERSION" -- wrangler deploy \
+            --config "$GITHUB_WORKSPACE/Inbox/deploy/web/wrangler.production.toml" \
+            --tag "$RELEASE_SHA" --message "Inbosh web $RELEASE_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      - name: inbo.sh is serving this build
+        working-directory: Inbox/deploy/web
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            live="$(curl --silent --max-time 20 "https://inbo.sh/release.txt?build=$RELEASE_SHA" | tr -d '[:space:]' || true)"
+            [[ "$live" == "$RELEASE_SHA" ]] && break
+            if [[ "$attempt" -eq 18 ]]; then echo "::error::https://inbo.sh/release.txt is '${live:0:40}', not $RELEASE_SHA"; exit 1; fi
+            sleep 10
+          done
+          ./verify.sh inbo.sh
+          echo "Deployed to https://inbo.sh" >>"$GITHUB_STEP_SUMMARY"
+      # The old host stays the Expo Worker's redirect; it reports and never fails the release.
+      - name: The old host still redirects to inbo.sh (informational)
+        continue-on-error: true
+        run: |
+          headers=$(curl -sSI --max-time 20 "https://inbox.oxy.so/conversation/x?build=${RELEASE_SHA}" | tr -d '\r')
+          echo "$headers" | head -3
+          echo "$headers" | grep -qiE '^location: https://inbo\.sh/conversation/x\?build='

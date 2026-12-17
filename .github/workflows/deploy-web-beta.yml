@@ -1,0 +1,169 @@
+name: Deploy Web Beta (Bloom)
+
+# Every push to `bloom` publishes the Bloom web app (`packages/frontend`, `bloom build web --renderer dom --release`) to
+# https://beta.inbo.sh: the Worker `inbox-web` of `deploy/web/wrangler.toml`, whose custom domain `beta.inbo.sh` the deploy
+# creates (its DNS record is Cloudflare's own). Production is never touched: inbo.sh is main's Expo app (`oxy-inbox`, main's
+# deploy.yml) until the cutover, and then `deploy-web.yml`'s (`inbox-web-production`, from `main` behind
+# `vars.BLOOM_WEB_DEPLOY`). A push here deploys only the beta (`.github/scripts/check-frontend-worker-targets.mjs`).
+#
+# Why `push` and not `workflow_run` of CI: GitHub starts a `workflow_run` workflow only from the file on the DEFAULT branch
+# (`main`, which has no such file until the cutover). So this file lives on `bloom`, starts on the push itself, and its gate
+# is the checks of the code it ships, run in the same job before anything is uploaded: the Worker target guard,
+# `bloom check --platform web` and `bloom test` of `packages/frontend`, the build and the built Worker's tests.
+#
+# What it builds with, as CI's `Inbox app (Bloom)` job does: the app at the pushed commit, Bloom (the compiler and `ui/`) at
+# the commit `packages/frontend/bloom.pin` names (moved only by the `bloom-pin/bloom` pull request) and OxyHQ/oxy at the head
+# of its `main` (OxyCore, OxyServices). The compiler is built from source, cached by Bloom's commit (CI's cache entry, the
+# same key). A moved pin is a push here, so it redeploys like any other. The job summary records the three SHAs.
+#
+# `vars.BLOOM_BETA_DEPLOY` is the off switch: set to `false`, nothing deploys.
+
+on:
+  push:
+    branches: [bloom]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_SHA: ${{ github.sha }}
+  # The compiler's pinned toolchain, as Bloom's own CI and Inbox's ci.yml pin it.
+  RUST_TOOLCHAIN: 1.99.0
+  WRANGLER_VERSION: "4.130.0"
+
+jobs:
+  deploy:
+    if: >-
+      vars.BLOOM_BETA_DEPLOY != 'false' &&
+      github.repository == 'OxyHQ/Inbox' &&
+      github.ref == 'refs/heads/bloom'
+    # One upload to the beta's Worker at a time (production's is another Worker, in its own group); never cancelled
+    # mid-upload. A newer push waits behind the running one, and only the newest waiting push runs next, so the beta always
+    # ends on the newest commit and never goes back to an older one.
+    concurrency:
+      group: deploy-inbox-web
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # `bloom.json` reads Bloom and oxy by path from `packages/frontend` (`../../../Bloom/ui`, `../../../oxy/...`), so the
+      # three checkouts are siblings under the workspace.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: Inbox
+          persist-credentials: false
+      - name: The Bloom commit the app pins
+        id: pin
+        run: |
+          set -euo pipefail
+          sha="$(tr -d '[:space:]' <Inbox/packages/frontend/bloom.pin)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
+          echo "bloom=$sha" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/Bloom
+          ref: ${{ steps.pin.outputs.bloom }}
+          path: Bloom
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/oxy
+          ref: main
+          path: oxy
+          persist-credentials: false
+      - name: Record what is built
+        id: sources
+        run: |
+          set -euo pipefail
+          bloom_sha="$(git -C Bloom rev-parse HEAD)"
+          oxy_sha="$(git -C oxy rev-parse HEAD)"
+          echo "bloom=$bloom_sha" >>"$GITHUB_OUTPUT"
+          {
+            echo "### Inbosh web beta"
+            echo
+            echo "| repository | from | commit |"
+            echo "| --- | --- | --- |"
+            echo "| OxyHQ/Inbox | bloom | \`$RELEASE_SHA\` |"
+            echo "| OxyHQ/Bloom | packages/frontend/bloom.pin | \`$bloom_sha\` |"
+            echo "| OxyHQ/oxy | main | \`$oxy_sha\` |"
+          } >>"$GITHUB_STEP_SUMMARY"
+      # The DOM build bundles with bun, and `bloom test` runs on it: the bun Inbox pins (`packageManager`), read from the
+      # workspace root, where setup-bun looks.
+      - name: Expose Inbox's bun pin to setup-bun
+        run: ln -s Inbox/package.json package.json
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      # The compiler binaries of this exact Bloom commit (CI's cache entry); a hit skips cargo entirely.
+      - name: Restore the compiler of this Bloom commit
+        id: bloom-bin
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bloom-bin
+          key: bloomc-bin-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ steps.sources.outputs.bloom }}
+      - name: Build the Bloom compiler from source
+        if: steps.bloom-bin.outputs.cache-hit != 'true'
+        working-directory: Bloom
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          RUSTUP_TOOLCHAIN="$RUST_TOOLCHAIN" cargo build -p bloomc --bins --locked --release
+          mkdir -p "$RUNNER_TEMP/bloom-bin"
+          install -m 755 target/release/bloom target/release/bloomc "$RUNNER_TEMP/bloom-bin/"
+      - name: Save the compiler of this Bloom commit
+        if: steps.bloom-bin.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bloom-bin
+          key: bloomc-bin-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ steps.sources.outputs.bloom }}
+      - name: Put the compiler on PATH
+        run: echo "$RUNNER_TEMP/bloom-bin" >>"$GITHUB_PATH"
+      # The gate: nothing is uploaded unless the target is the beta's own Worker and the app checks, passes its tests and
+      # builds, and the built Worker answers the site's files, pages and statuses (deploy/web/site.test.mjs).
+      - name: Check the Worker target
+        working-directory: Inbox
+        run: node .github/scripts/check-frontend-worker-targets.mjs
+      # Held to the web only: the platform this deploys (CI checks Android).
+      - name: Check the app for the web
+        working-directory: Inbox/packages/frontend
+        run: bloom check --platform web
+      - name: Test the app
+        working-directory: Inbox/packages/frontend
+        run: bloom test
+      - name: Build the web app
+        working-directory: Inbox
+        env:
+          BLOOM_CMD: bloom
+        run: deploy/web/build.sh
+      - name: Test the built Worker
+        working-directory: Inbox
+        run: node --test deploy/web/site.test.mjs
+      # wrangler from npm at a pinned version, never `cloudflare/wrangler-action` (main's deploy.yml says why). Run from an
+      # empty directory with `--config`, so npm reads no workspace manifest; wrangler resolves `main` and the assets
+      # directory from the config's own folder. The Cloudflare credentials are the organization's, as main's deploy.yml uses.
+      - name: Deploy the Worker
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm exec --yes --package="wrangler@$WRANGLER_VERSION" -- wrangler deploy \
+            --config "$GITHUB_WORKSPACE/Inbox/deploy/web/wrangler.toml" \
+            --tag "$RELEASE_SHA" --message "Inbosh web beta $RELEASE_SHA"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      # The host is read from the config that was just deployed; the first deploy also waits for its new custom domain.
+      - name: Smoke the deployment
+        working-directory: Inbox/deploy/web
+        run: |
+          set -euo pipefail
+          host="$(sed -n 's/^pattern = "\(.*\)"/\1/p' wrangler.toml | head -n 1)"
+          for attempt in $(seq 1 18); do
+            live="$(curl --silent --max-time 20 "https://$host/release.txt?build=$RELEASE_SHA" | tr -d '[:space:]' || true)"
+            [[ "$live" == "$RELEASE_SHA" ]] && break
+            if [[ "$attempt" -eq 18 ]]; then echo "::error::https://$host/release.txt is '${live:0:40}', not $RELEASE_SHA"; exit 1; fi
+            sleep 10
+          done
+          ./verify.sh "$host"
+          echo "Deployed to https://$host" >>"$GITHUB_STEP_SUMMARY"

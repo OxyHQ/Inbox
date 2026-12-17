@@ -1,0 +1,90 @@
+// What a row and a selection offer (the Expo app's `MessageRow` actions, `utils/messageSwipeActions.ts`, `SelectionToolbar` and
+// `utils/threadGrouping.ts`' `followSelectedRows`), as plain values: each command's key, the catalog key of its words, its glyph and its
+// tone; the view says them in the reader's language.
+
+import EmailApi
+
+/// How loudly a command is painted.
+public enum CommandTone: Equatable {
+  case neutral
+  case accent
+  case negative
+}
+
+/// One command of a row or of the selection's toolbar.
+public struct RowCommand: Equatable {
+  public let key: String
+  /// Its words' catalog key.
+  public let label: String
+  public let icon: Glyph
+  public var tone: CommandTone = .neutral
+}
+
+/// A row's actions (`MessageRow`'s `actions`), in its order: Select, Archive (Move to Inbox when it is archived), Delete, Mark as read or
+/// unread, Pin or Unpin (none while a pin is on its way).
+public func rowCommands(seen: Bool, pinned: Bool, archived: Bool, pinPending: Bool = false) -> [RowCommand] {
+  var out: [RowCommand] = [
+    RowCommand(key: "select", label: "selection.select", icon: .checkLine),
+    RowCommand(key: "archive", label: archived ? "message.actions.moveToInbox" : "selection.archive", icon: archived ? .inboxLine : .archiveLine),
+    RowCommand(key: "delete", label: "selection.delete", icon: .deleteBinLine, tone: .negative),
+    RowCommand(key: "read", label: seen ? "message.actions.markUnread" : "selection.markRead", icon: .mailOpenLine),
+  ]
+  if !pinPending {
+    out.append(RowCommand(key: "pin", label: pinned ? "message.actions.unpin" : "message.actions.pin", icon: .pushpinLine))
+  }
+  return out
+}
+
+/// The command a swipe preference stands for (`messageSwipeActions`): none for `none`; Archive is Move to Inbox when it is archived,
+/// Delete is negative and the rest accent.
+public func swipeCommand(_ action: String, archived: Bool) -> RowCommand? {
+  switch action {
+  case "archive":
+    return RowCommand(key: "archive", label: archived ? "message.actions.moveToInbox" : "selection.archive", icon: archived ? .inboxLine : .archiveLine, tone: .accent)
+  case "delete":
+    return RowCommand(key: "delete", label: "selection.delete", icon: .deleteBinLine, tone: .negative)
+  case "mark-read":
+    return RowCommand(key: "mark-read", label: "selection.markRead", icon: .mailOpenLine, tone: .accent)
+  case "snooze":
+    return RowCommand(key: "snooze", label: "message.actions.snooze", icon: .timeLine, tone: .accent)
+  default:
+    return none
+  }
+}
+
+/// The selection's actions (`SelectionToolbar`): Archive (Restore in Trash, Not spam in Spam, Move to Inbox when all of it is archived),
+/// Delete (for good in Trash and Spam), Star (not for the whole folder, which has no such request), Mark as read.
+public func selectionCommands(restore: String?, archived: Bool, wholeFolder: Bool) -> [RowCommand] {
+  var first = RowCommand(key: "archive", label: archived ? "message.actions.moveToInbox" : "selection.archive", icon: archived ? .inboxLine : .archiveLine)
+  if let kind = restore {
+    first = RowCommand(key: "archive", label: kind == "trash" ? "message.actions.restore" : "message.actions.notSpam", icon: .arrowGoBackLine)
+  }
+  var out = [first, RowCommand(key: "delete", label: restore != none ? "selection.deleteForever" : "selection.delete", icon: .deleteBinLine, tone: .negative)]
+  if !wholeFolder { out.append(RowCommand(key: "star", label: "selection.star", icon: .starLine)) }
+  out.append(RowCommand(key: "read", label: "selection.markRead", icon: .mailOpenLine))
+  return out
+}
+
+/// The selection as the rows change (`followSelectedRows`): an id no row has any more moves to the row whose conversation holds it (a
+/// reply renamed the row), and one no conversation holds goes; ids `kept` (rows shown outside the list) stay. None when nothing
+/// changes.
+public func followSelectedRows(_ selected: Set<String>, _ groups: [ThreadGroup], kept: Set<String> = Set([])) -> Set<String>? {
+  let rowIds = Set(groups.map { g in g.row.id })
+  let stale = selected.filter { id in !rowIds.contains(id) && !kept.contains(id) }
+  if stale.isEmpty { return none }
+  var rowOf: [String: String] = [:]
+  for group in groups {
+    for member in group.members { rowOf[member.id] = group.row.id }
+  }
+  var next: Set<String> = selected.filter { id in rowIds.contains(id) || kept.contains(id) }
+  for id in stale {
+    if let row = rowOf[id] { next.insert(row) }
+  }
+  return next
+}
+
+/// Whether to offer the whole folder (`offerWholeFolder`): rows are chosen in a folder (not Starred or a label) that holds more than
+/// was read, and every row read is chosen, or the whole folder is already.
+public func offerWholeFolder(selecting: Bool, inFolder: Bool, hasMore: Bool, allLoadedChosen: Bool, wholeFolder: Bool, total: Int, chosen: Int) -> Bool {
+  selecting && inFolder && hasMore && (allLoadedChosen || wholeFolder) && total > chosen
+}

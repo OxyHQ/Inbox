@@ -720,6 +720,7 @@
     "loadedSelected": "Se han seleccionado los mensajes de esta página.",
     "markRead": "Marcar como leído",
     "select": "Seleccionar mensaje",
+    "selectAll": "Seleccionar todo",
     "selectFolder": "Seleccionar los {{count}} de esta carpeta",
     "star": "Destacar"
   },

@@ -1,0 +1,102 @@
+// The daily brief (the Expo app's `DailyBrief` and `useDailyBrief`): in the Inbox, while the person keeps the brief on, a card over the
+// list with the day's summary (or what the brief is doing: being written, failed with Retry, nothing new), the actions it suggests
+// (each asks Alia about its messages) and the messages it names, each with the brief's note in its preview. A message the list holds is
+// drawn as the list draws it; one it does not is drawn from the brief. The brief is the person's, their day's and their language's, read
+// at most every half hour, and never asked again behind their back when it fails.
+
+import EmailApi
+import Mail
+import MailList
+import MailReads
+import Session
+
+/// How long a brief is kept before it is written again (`BRIEF_CACHE_TTL`).
+public let BRIEF_STALE = Duration.minutes(30)
+
+/// The key of today's brief for the person, in their language (`['daily-brief', userId, day, locale, 'content-actions-v1']`).
+public func briefKey(_ day: String, _ locale: String) -> QueryKey { mailKey(["daily-brief", day, locale, "content-actions-v1"]) }
+
+/// What the card says above the actions instead of the summary (`status`): failed, being written, or nothing new.
+func briefStatus(_ failed: Bool, _ loading: Bool, _ brief: DailyBrief?) -> String? {
+  if failed { return String(localized: "home.brief.failed") }
+  if loading { return String(localized: "home.brief.writing") }
+  if let b = brief, b.summary.trimmed().isEmpty && b.items.isEmpty { return String(localized: "home.brief.nothingNew") }
+  return none
+}
+
+/// A message of the brief the list does not hold, drawn from the brief (`BriefMessageRow`'s own row).
+func briefRowData(_ item: BriefItem, now: Date) -> MailRowData {
+  let name = item.from.name ?? ""
+  return MailRowData(
+    sender: name.isEmpty ? item.from.address : name,
+    subject: item.subject.isEmpty ? String(localized: "message.detail.noSubject") : item.subject,
+    snippet: item.note.isEmpty ? none : item.note,
+    time: rowTime(item.receivedAt, yesterday: String(localized: "inbox.sections.yesterday"), locale: "", now: now),
+    unread: item.unread,
+    hasAttachment: item.hasAttachments,
+  )
+}
+
+/// Opening a message from the brief reads it: its row stops saying unread (`markOpened`).
+@MainActor
+public func markBriefOpened(_ messageId: String) {
+  let key = briefKey(localDayWindow(Date.now).0, Session.shared.language)
+  QueryCache.shared.update(key) { (held: DailyBrief?) in
+    held.map { b in
+      DailyBrief(
+        requestId: b.requestId,
+        summary: b.summary,
+        actions: b.actions,
+        items: b.items.map { i in
+          i.messageId == messageId
+            ? BriefItem(messageId: i.messageId, section: i.section, note: i.note, from: i.from, subject: i.subject, receivedAt: i.receivedAt, unread: false, hasAttachments: i.hasAttachments)
+            : i
+        },
+      )
+    }
+  }
+}
+
+/// The brief's card over the list: its words and actions, then `rows`, the messages it names as the list draws them (`renderMessage`).
+struct DailyBriefCard: View {
+  let rows: View
+  let onAction: (BriefAction) -> Void
+  @Query(key: briefKey(localDayWindow(Date.now).0, Session.shared.language), enabled: mailReadable(), staleTime: BRIEF_STALE, retry: .never)
+  private var brief: DailyBrief = { signal in
+    let (_, start, end) = localDayWindow(Date.now)
+    return try await mailApi().dailyBrief(startAt: start, endAt: end, locale: Session.shared.language, cancellation: signal)
+  }
+
+  var body: some View {
+    let failed = brief.isFailed
+    let status = briefStatus(failed, brief.isLoading && brief.value == none, brief.value)
+    let summary = brief.value?.summary.trimmed() ?? ""
+    let hasItems = !failed && !(brief.value?.items.isEmpty ?? true)
+    VStack(alignment: .leading, spacing: .none) {
+      if status != none || !summary.isEmpty || hasItems {
+        Card {
+          if status != none || !summary.isEmpty {
+            CardBody {
+              Text(status ?? summary).font(status != none ? .body : .title3).liveRegion(.polite)
+              if !failed, let actions = brief.value?.actions {
+                HStack(alignment: .center, spacing: .sm) {
+                  for action in actions {
+                    Button(action.label).style(.subtle).size(.sm).onPress { onAction(action) }.id(action.label)
+                  }
+                }
+                .wrap()
+                .padding(.top, .md)
+              }
+              if failed {
+                Button(String(localized: "common.retry")).style(.subtle).onPress { Task { try? await brief.refetch() } }
+              }
+            }
+          }
+          if hasItems { rows }
+        }
+      }
+    }
+    .padding(.horizontal, .md)
+    .padding(.bottom, .md)
+  }
+}

@@ -720,6 +720,7 @@
     "loadedSelected": "S'han seleccionat els missatges d'aquesta pàgina.",
     "markRead": "Marca com a llegit",
     "select": "Selecciona el missatge",
+    "selectAll": "Selecciona-ho tot",
     "selectFolder": "Selecciona els {{count}} d'aquesta carpeta",
     "star": "Destaca"
   },

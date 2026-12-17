@@ -1,0 +1,12 @@
+// A file at a rendition (Oxy's `assets.url(fileId, variant)`): the mail row's thumbnail of a picture is its `thumb`.
+
+extension EmailApi {
+  /// A picture's thumbnail URL (`GET /assets/:id/url?variant=thumb`), signed and short-lived for a private one.
+  public func thumbURL(_ fileId: String, cancellation: TaskSignal? = none) async throws -> String {
+    let path = "assets/\(percentEncoded(fileId))/url"
+    guard let url = (try await read(path, query: ["variant": "thumb"], cancellation: cancellation))?.object?["url"]?.string, !url.isEmpty else {
+      throw EmailApiError.unexpected(path)
+    }
+    return url
+  }
+}

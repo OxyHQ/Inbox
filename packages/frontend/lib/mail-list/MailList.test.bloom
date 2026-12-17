@@ -179,3 +179,17 @@ test("a reminder is overdue to the minute, else today, tomorrow or later") {
   #expect(reminderWhen("2026-12-14T12:30:00Z", now: now) == ReminderWhen.today)
   #expect(reminderWhen("2026-12-25T09:00:00Z", now: now) == ReminderWhen.later)
 }
+
+test("a selection moves to the row a reply renamed, drops a conversation no longer listed, and changes nothing otherwise") {
+  let (messages, _) = parsedList([
+    wire("reply", thread: "a", date: "2026-12-14T10:00:00Z"),
+    wire("b1", thread: "b", date: "2026-12-14T09:30:00Z"),
+    wire("a1", thread: "a", date: "2026-12-14T09:00:00Z"),
+    wire("a0", thread: "a", date: "2026-12-14T08:00:00Z"),
+  ])
+  let groups = groupThreads(messages)
+  let next = followSelectedRows(Set(["a1", "gone", "b1"]), groups)
+  #expect(next == Set(["reply", "b1"]))
+  #expect(followSelectedRows(Set(["reply", "b1"]), groups) == none)
+  #expect(followSelectedRows(Set(["sent-1"]), groups, kept: Set(["sent-1"])) == none)
+}

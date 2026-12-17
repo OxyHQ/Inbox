@@ -1,3 +1,4 @@
+import Illustrations
 import Mailbox
 
 /// Search (`/search`): the list panel holds the search and its results (components/search-list); beside it, from `lg`, the reader waits

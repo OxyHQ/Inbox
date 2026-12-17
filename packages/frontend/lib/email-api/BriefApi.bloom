@@ -1,0 +1,61 @@
+// The daily brief (the Expo app's `services/inboxInferenceApi.ts`: `fetchInboxDailyBrief`, `inboxDailyBriefSchema`, `inboxLocalDayWindow`):
+// Oxy's bounded inference route writes a short summary of the day's Inbox, the messages it names with a note each, and the actions it
+// suggests (`includeActions`), in the person's language.
+
+/// Who a brief's message is from.
+public struct BriefSender: Codable, Equatable {
+  public let name: String?
+  public let address: String
+}
+
+/// A message the brief names (`items[]`): its section (`needs_you`, `today`, `earlier`), the brief's note on it and its row's facts.
+public struct BriefItem: Codable, Equatable {
+  public let messageId: String
+  public let section: String
+  public let note: String
+  public let from: BriefSender
+  public let subject: String
+  public let receivedAt: String
+  public let unread: Bool
+  public let hasAttachments: Bool
+}
+
+/// An action the brief suggests (`actions[]`): its button's words, and what Ask Alia is asked about which messages.
+public struct BriefAction: Codable, Equatable {
+  public let label: String
+  public let prompt: String
+  public let messageIds: [String]
+}
+
+/// The day's brief (`InboxDailyBrief`).
+public struct DailyBrief: Codable, Equatable {
+  public let requestId: String
+  public let summary: String
+  public let actions: [BriefAction]?
+  public let items: [BriefItem]
+}
+
+/// The person's calendar day as the instants that bound it (`inboxLocalDayWindow`): its name (`2026-12-17`), its start and the next
+/// day's, so the window is right across a 23- or 25-hour day.
+public func localDayWindow(_ now: Date) -> (String, Date, Date) {
+  let c = now.components()
+  let start = Calendar.current.date(year: c.year, month: c.month, day: c.day, hour: 0, minute: 0, second: 0)
+  // The next day's midnight by the calendar (Date's day rolls over the month), never 24 hours on.
+  let end = Calendar.current.date(year: c.year, month: c.month, day: c.day + 1, hour: 0, minute: 0, second: 0)
+  let day = "\(c.year)-\(c.month < 10 ? "0" : "")\(c.month)-\(c.day < 10 ? "0" : "")\(c.day)"
+  return (day, start, end)
+}
+
+extension EmailApi {
+  /// Today's brief (`POST /email/ai/daily-brief?includeActions=true`), written in `locale`.
+  public func dailyBrief(startAt: Date, endAt: Date, locale: String, cancellation: TaskSignal? = none) async throws -> DailyBrief {
+    let response = try await client().timeout(INFERENCE_TIMEOUT).send(
+      .post,
+      "email/ai/daily-brief",
+      query: ["includeActions": "true"],
+      json: jsonObject(["startAt": String.encode(startAt.iso8601), "endAt": String.encode(endAt.iso8601), "locale": String.encode(locale)]),
+      cancellation: cancellation,
+    )
+    return try decoded(unwrapped(try answerBody(response)), DailyBrief.self, "email/ai/daily-brief")
+  }
+}

@@ -720,6 +720,7 @@
     "loadedSelected": "このページのメッセージを選択しました。",
     "markRead": "既読にする",
     "select": "メッセージを選択",
+    "selectAll": "すべて選択",
     "selectFolder": "このフォルダの {{count}} 件すべてを選択",
     "star": "スター"
   },

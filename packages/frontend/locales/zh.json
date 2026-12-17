@@ -720,6 +720,7 @@
     "loadedSelected": "已选择此页的邮件。",
     "markRead": "标为已读",
     "select": "选择邮件",
+    "selectAll": "全选",
     "selectFolder": "选择此文件夹中的全部 {{count}} 封",
     "star": "加星标"
   },

@@ -1,0 +1,89 @@
+// Inbosh's settings (the Expo app's `components/settings/InboxSettings.tsx` and `sections-catalog.ts`): BloomUI's `SettingsDialog`, its
+// pages in one group named after the app and "Manage Oxy account" in Oxy's. A dialog over the mail on the web, the stack's screens on
+// Android (`app/settings/[[page]].bloom`); the addresses are the Expo app's, `/settings` and `/settings/<page>`. A page that needs the
+// account is listed only while someone is signed in.
+
+import OxyHost
+import Routes
+import Session
+import SettingsDialog
+
+/// The app's one settings state: whether the web's dialog is open and at which page, and the route the native stack shows them at.
+public let inboxSettings = SettingsDialogState(route: { page in Route.settings(page: page) }, home: Route.inbox)
+
+/// A section of the settings (`SettingsSectionDef`): its address, its name's key, its glyph and whether it needs the account.
+public struct SettingsSectionDef: Equatable {
+  public let key: String
+  public let labelKey: String
+  public let icon: Glyph
+  public let requiresAuth: Bool
+}
+
+/// The sections in the Expo app's order (`SETTINGS_SECTIONS`).
+public let SETTINGS_SECTIONS: [SettingsSectionDef] = [
+  SettingsSectionDef(key: "account", labelKey: "ui.settings.landing.sections.account", icon: .accountCircle, requiresAuth: true),
+  SettingsSectionDef(key: "appearance", labelKey: "ui.settings.landing.sections.appearance", icon: .palette, requiresAuth: false),
+  SettingsSectionDef(key: "notifications", labelKey: "ui.settings.landing.sections.notifications", icon: .notification3, requiresAuth: true),
+  SettingsSectionDef(key: "inbox-prefs", labelKey: "ui.settings.landing.sections.inbox", icon: .mail, requiresAuth: false),
+  SettingsSectionDef(key: "privacy", labelKey: "ui.settings.landing.sections.privacy", icon: .lock, requiresAuth: true),
+  SettingsSectionDef(key: "labels", labelKey: "ui.settings.landing.sections.labels", icon: .pushpin, requiresAuth: true),
+  SettingsSectionDef(key: "contacts", labelKey: "ui.settings.landing.sections.contacts", icon: .contacts, requiresAuth: true),
+  SettingsSectionDef(key: "ai", labelKey: "ui.settings.landing.sections.ai", icon: .sparkling, requiresAuth: true),
+  SettingsSectionDef(key: "storage", labelKey: "ui.settings.landing.sections.storage", icon: .save, requiresAuth: true),
+  SettingsSectionDef(key: "advanced", labelKey: "ui.settings.landing.sections.advanced", icon: .equalizer, requiresAuth: false),
+  SettingsSectionDef(key: "about", labelKey: "ui.settings.landing.sections.about", icon: .information, requiresAuth: false),
+]
+
+/// The sections ported so far: a section is listed once its page is drawn here, never as an empty page.
+let PORTED_SECTIONS: [String] = ["appearance", "notifications", "inbox-prefs", "privacy", "ai", "storage", "about"]
+
+/// The sections the person may open: all of them signed in, those that need no account signed out.
+public func visibleSettingsSections(_ signedIn: Bool) -> [SettingsSectionDef] {
+  SETTINGS_SECTIONS.filter { section in PORTED_SECTIONS.contains(section.key) && (signedIn || !section.requiresAuth) }
+}
+
+/// The list's groups: the app's sections, then Oxy's "Manage Oxy account", which closes the settings and opens Oxy's account
+/// center once the dialog has gone.
+@MainActor
+public func settingsGroups(_ signedIn: Bool) -> [SettingsDialogGroup] {
+  [
+    SettingsDialogGroup(
+      id: "inbox",
+      title: String(localized: "app.name"),
+      pages: visibleSettingsSections(signedIn).map { section in
+        SettingsDialogPage(id: section.key, title: String(localized: section.labelKey), icon: section.icon)
+      },
+    ),
+    SettingsDialogGroup(
+      id: "oxy",
+      title: "Oxy",
+      pages: [
+        SettingsDialogPage(
+          id: "oxy-account",
+          title: String(localized: "ui.settings.manageOxyAccount"),
+          icon: .accountCircle,
+          action: { inboxSettings.close(then: { Session.shared.account.showScreen("ManageAccount") }) },
+        ),
+      ],
+    ),
+  ]
+}
+
+/// The settings' title: the bottom bar's word for them.
+public func settingsTitle() -> String { String(localized: "tabs.settings") }
+
+/// The settings' own words.
+public func settingsLabels() -> SettingsDialogLabels {
+  SettingsDialogLabels(close: String(localized: "common.close"), back: String(localized: "common.back"))
+}
+
+/// The page a request may open (`open(next)`): the list for none, the page when the person may open it, else Appearance (a private
+/// page's link while signed out, an address no page has).
+public func allowedSettingsPage(_ page: String?, _ signedIn: Bool) -> String? {
+  guard let id = page else { return none }
+  return visibleSettingsSections(signedIn).contains(where: { section in section.key == id }) ? id : "appearance"
+}
+
+/// Opens the settings at `page`, or at their list (`useInboxSettings()`): the dialog on the web, the settings route on Android.
+@MainActor
+public func openInboxSettings(_ page: String? = none) { inboxSettings.open(allowedSettingsPage(page, Session.shared.signedIn)) }

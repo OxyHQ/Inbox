@@ -5,6 +5,7 @@
 // around it is the shell's.
 
 import EmailApi
+import InboxSettings
 import MailReads
 import Mailboxes
 import OxyAccountSheet
@@ -124,6 +125,10 @@ public struct InboxSidebar: View {
       )
     }
     for folder in groups.custom { rows.append(folderRow(folder)) }
+    // The foot's Settings, over the account: the drawer closes and the settings open (`handleNavigateManage`).
+    rows.append(
+      menuRow("settings", String(localized: "tabs.settings"), .settings3, { menu.hide(); openInboxSettings() }, secondary: true),
+    )
     return rows
   }
 

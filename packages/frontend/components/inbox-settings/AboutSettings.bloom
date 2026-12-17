@@ -1,0 +1,59 @@
+// Settings → About (`AboutSection.tsx`): the app's version on this platform, Oxy's legal and support pages, and the credits.
+
+import SettingsDialog
+
+/// Oxy's public pages About links (`LEGAL_LINKS`, those About names), in the Expo app's order.
+public let LEGAL_LINKS: [LegalLink] = [
+  LegalLink(key: "terms", url: "https://oxy.so/transparency/legal/terms/"),
+  LegalLink(key: "privacy", url: "https://oxy.so/transparency/legal/privacy/"),
+  LegalLink(key: "help", url: "https://oxy.so/help/"),
+  LegalLink(key: "status", url: "https://oxy.so/status/"),
+]
+
+/// One of Oxy's public pages: its name's key and its address.
+public struct LegalLink: Equatable {
+  public let key: String
+  public let url: String
+}
+
+/// A legal page's name in About.
+func legalLinkLabel(_ key: String) -> String {
+  switch key {
+  case "terms":
+    String(localized: "ui.settings.about.terms")
+  case "privacy":
+    String(localized: "ui.settings.about.privacy")
+  case "help":
+    String(localized: "ui.settings.about.help")
+  default:
+    String(localized: "ui.settings.about.status")
+  }
+}
+
+struct AboutSettings: View {
+  var body: some View {
+    let version = Bundle.main.version
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: "Inbosh by Oxy",
+        rows: {
+          settingsRow(
+            String(localized: "ui.settings.about.version", args: ["version": version, "platform": aboutPlatformName]),
+            none,
+            SettingsValue(version),
+          )
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.about.legal"),
+        rows: {
+          ForEach(LEGAL_LINKS, id: \.key) { link in
+            let label = legalLinkLabel(link.key)
+            settingsRow(label, none, Button(label).style(.subtle).link(link.url))
+          }
+        },
+      )
+      SettingsBlock(label: none, description: String(localized: "ui.settings.about.madeBy"))
+    }
+  }
+}

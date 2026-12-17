@@ -1,0 +1,10 @@
+// Settings → Notifications on the web (`NotificationsSection.tsx`, `Platform.OS === 'web'`): the browser has no push subscription, so
+// the page says where push is and how new mail appears here, instead of a switch that would do nothing.
+
+struct NotificationsSettings: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: "2xl") {
+      Admonition(Text(String(localized: "ui.settings.notifications.webNotice"))).style(.info)
+    }
+  }
+}

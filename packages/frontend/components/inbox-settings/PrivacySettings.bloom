@@ -1,0 +1,30 @@
+// Settings → Privacy (`PrivacySection.tsx`): what the reader actually gets, and nothing it does not. Every remote image and font in a
+// message is fetched by the API's proxy (`/email/proxy`), so the sender's server sees Oxy, not the reader's address or place, and a
+// known tracker is answered with a blank image. Neither can be turned off, so each row states it rather than offering a switch.
+
+import SettingsDialog
+
+struct PrivacySettings: View {
+  var body: some View {
+    let alwaysOn = String(localized: "ui.settings.privacy.alwaysOn")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: String(localized: "ui.settings.privacy.images"),
+        description: String(localized: "ui.settings.privacy.info"),
+        rows: {
+          settingsRow(
+            String(localized: "ui.settings.privacy.proxy"),
+            String(localized: "ui.settings.privacy.proxyDescription"),
+            SettingsValue(alwaysOn).muted(),
+          )
+          settingsRow(
+            String(localized: "ui.settings.privacy.trackers"),
+            String(localized: "ui.settings.privacy.trackersDescription"),
+            SettingsValue(alwaysOn).muted(),
+          )
+        },
+      )
+      SettingsBlock(label: String(localized: "ui.settings.privacy.why"), description: String(localized: "ui.settings.privacy.whyDescription"))
+    }
+  }
+}

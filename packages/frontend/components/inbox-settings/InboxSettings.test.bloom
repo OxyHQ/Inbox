@@ -1,0 +1,67 @@
+// The settings' rules: the Expo app's `settings-modal`, `settings-screens` and `storage-plan` cases.
+
+import EmailApi
+import InboxPreferences
+import InboxSettings
+
+test("signed out, the private pages are not listed and their links open Appearance") {
+  let open = visibleSettingsSections(false).map { $0.key }
+  #expect(!open.contains("account"))
+  #expect(!open.contains("storage"))
+  #expect(open.contains("appearance"))
+  #expect(open.contains("about"))
+  #expect(allowedSettingsPage("storage", false) == "appearance")
+  #expect(allowedSettingsPage("storage", true) == "storage")
+  #expect(allowedSettingsPage("nowhere", true) == "appearance")
+  #expect(allowedSettingsPage(none, false) == none)
+}
+
+test("the sections keep the Expo app's order") {
+  let keys = SETTINGS_SECTIONS.map { $0.key }
+  #expect(keys == ["account", "appearance", "notifications", "inbox-prefs", "privacy", "labels", "contacts", "ai", "storage", "advanced", "about"])
+}
+
+test("the quota's percent is rounded to one decimal in the reader's language") {
+  #expect(formatQuotaPercent(42.857142857, locale: "en-US") == "42.9%")
+  #expect(formatQuotaPercent(50.0, locale: "en-US") == "50%")
+  let german = formatQuotaPercent(42.857142857, locale: "de-DE")
+  #expect(german.hasPrefix("42,9") && german.hasSuffix("%"))
+}
+
+test("sizes are written in their unit with at most one decimal") {
+  #expect(formatBytes(0.0) == "0 B")
+  #expect(formatBytes(512.0) == "512 B")
+  #expect(formatBytes(1536.0) == "1.5 KB")
+  #expect(formatBytes(1048576.0) == "1 MB")
+  #expect(formatBytes(5.0 * 1073741824.0) == "5 GB")
+}
+
+func quota(_ plan: String?, _ percentage: Double = 1.0) -> QuotaUsage {
+  QuotaUsage(used: 1.0, limit: 100.0, percentage: percentage, plan: plan)
+}
+
+test("the plan's row labels a Plus account only") {
+  #expect(showsPlanRow(quota("plus")))
+  #expect(!showsPlanRow(quota("free")))
+  #expect(!showsPlanRow(quota("pro")))
+  #expect(!showsPlanRow(quota("business")))
+  #expect(!showsPlanRow(quota(none)))
+  #expect(!showsPlanRow(none))
+  #expect(quotaNearlyFull(quota(none, 91.0)))
+  #expect(!quotaNearlyFull(quota(none, 90.0)))
+}
+
+test("an account may wear the free presets and its own handle's") {
+  #expect(isColorEntitled("blue", username: "ada"))
+  #expect(!isColorEntitled("oxy", username: "ada"))
+  #expect(isColorEntitled("oxy", username: " Oxy "))
+  #expect(!isColorEntitled("no-such-preset", username: "ada"))
+}
+
+test("the account's colour is written with its portable theme, the mode kept") {
+  let update = accountColorUpdate("teal", mode: "dark")
+  #expect(update["color"]?.string == "teal")
+  #expect(update["themePreference"]?["colorPreset"]?.string == "teal")
+  #expect(update["themePreference"]?["mode"]?.string == "dark")
+  #expect(accountColorUpdate("teal", mode: "auto")["themePreference"]?["mode"]?.string == "system")
+}

@@ -1,0 +1,4 @@
+// The platform About names (`getPlatformLabel`): the web build.
+
+/// What About's version row says the platform is.
+let aboutPlatformName = "Web"

@@ -1,0 +1,70 @@
+// Settings → Storage (`StorageSection.tsx`): how much of the mailbox's quota is used, the plan when it is Plus, what is free, and what
+// this device keeps. The plan only labels the account: it comes from the server's answer and gates nothing here.
+
+import EmailApi
+import MailReads
+import SettingsDialog
+
+/// A size in bytes as Storage writes it (`formatBytes`): B, KB, MB, GB or TB, at most one decimal.
+public func formatBytes(_ bytes: Double) -> String {
+  if bytes <= 0.0 { return "0 B" }
+  let sizes = ["B", "KB", "MB", "GB", "TB"]
+  var value = bytes
+  var unit = 0
+  while value >= 1024.0 && unit < sizes.count - 1 {
+    value = value / 1024.0
+    unit += 1
+  }
+  let rounded = (value * 10.0).rounded() / 10.0
+  let whole = rounded.rounded()
+  let text = rounded == whole ? "\(Int(whole))" : "\(rounded)"
+  return "\(text) \(sizes[unit])"
+}
+
+/// The quota's percentage (the API's raw ratio, `42.857142…`) as the reader's language writes a percent, at most one decimal
+/// (`formatQuotaPercent`: `42.9%`, `42,9 %`).
+public func formatQuotaPercent(_ percentage: Double, locale: String = "") -> String {
+  (percentage / 100.0).formatted(fractionDigits: 0...1, percent: true, locale: locale)
+}
+
+/// The plan's row is shown for a Plus account only.
+public func showsPlanRow(_ quota: QuotaUsage?) -> Bool { quota?.plan == "plus" }
+
+/// Whether the mailbox is nearly full (more than 90% used).
+public func quotaNearlyFull(_ quota: QuotaUsage?) -> Bool { (quota?.percentage ?? 0.0) > 90.0 }
+
+struct StorageSettings: View {
+  @Query(key: quotaKey(), enabled: mailReadable())
+  private var quota: QuotaUsage = { signal in try await mailApi().getQuota(cancellation: signal) }
+
+  var body: some View {
+    let usage = String(localized: "ui.settings.storage.usage")
+    let value = quota.value
+    VStack(alignment: .leading, spacing: "2xl") {
+      if let read = value {
+        let free = formatBytes(max(0.0, read.limit - read.used))
+        SettingsBlock(
+          label: usage,
+          description: quotaNearlyFull(read) ? String(localized: "ui.settings.storage.nearlyFull") : none,
+          rows: {
+            settingsRow(
+              usage,
+              String(localized: "ui.settings.storage.usedOf", args: ["used": formatBytes(read.used), "limit": formatBytes(read.limit)]),
+              SettingsValue(formatQuotaPercent(read.percentage)),
+            )
+            if showsPlanRow(read) {
+              settingsRow(String(localized: "ui.settings.storage.plan"), none, SettingsValue(String(localized: "ui.settings.storage.planPlus")))
+            }
+            settingsRow(String(localized: "ui.settings.storage.free", args: ["value": free]), none, SettingsValue(free))
+          },
+        )
+      } else if quota.isLoading {
+        // Read: Bloom's settings skeleton, never a spinner.
+        SettingsSkeleton(count: 1)
+      } else {
+        SettingsBlock(label: usage, rows: { settingsRow(usage, none, SettingsValue("—")) })
+      }
+      SettingsBlock(label: String(localized: "ui.settings.storage.local"), description: String(localized: "ui.settings.storage.localDescription"))
+    }
+  }
+}

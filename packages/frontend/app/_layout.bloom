@@ -3,6 +3,7 @@
 // below it), the list panel beside the stack of app/'s screens (BloomUI's `AppShellPanels`: side by side from `lg`, one at a time
 // below it), and the compact window's bottom bar. What the whole app does once: the Oxy session's cold boot and the theme.
 
+import InboxSettings
 import Landing
 import Mailbox
 import MailReads
@@ -10,10 +11,12 @@ import OxyAccountSheet
 import Routes
 import Session
 import Shell
+import SettingsDialog
 import ShellKit
 
 struct RootLayout: View {
   private let session = Session.shared
+  private let appearance = Appearance.shared
   @Environment(\.pathname) private var pathname
 
   var body: some View {
@@ -23,6 +26,15 @@ struct RootLayout: View {
     // On the web, `/` is the public home page for anyone signed out (`HomeLanding`).
     OxyAccountSheet(account: session.account) {
       if landingShown(pathname) { HomeLanding() } else { InboxShell(stack: stack) }
+      // The settings (`InboxSettingsProvider`): a dialog over the mail on the web, opened by `inboxSettings`; nothing on Android,
+      // where they are the stack's screens (`app/settings/[[page]].bloom`).
+      SettingsDialog(
+        state: inboxSettings,
+        title: settingsTitle(),
+        groups: settingsGroups(session.signedIn),
+        page: { id in InboxSettingsPage(id: id) },
+        labels: settingsLabels(),
+      )
     }
     // The cold boot of the Oxy session: the app's own credential, else the device's. It never signs in by itself.
     .task { await session.start() }
@@ -36,5 +48,7 @@ struct RootLayout: View {
     .onChange(of: session.phase) { _, _ in rememberSession() }
     // The account's own colour (`useAccountColor`), else Inbosh's blue: set once here, inherited by everything.
     .colorPreset(session.colorPreset)
+    // Light, dark or the system's, as the person chose in Settings → Appearance (kept on this device).
+    .colorScope(appearance.scheme)
   }
 }

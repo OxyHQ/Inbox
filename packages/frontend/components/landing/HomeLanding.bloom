@@ -1,14 +1,11 @@
 // The public home page (the Expo app's `HomeLanding`): what `/` shows on the web to anyone signed out. The mark, the name, the
-// tagline and what the app is, Sign in with Oxy, three sections that say what it does (organizing, AI help, remote images), and the
-// legal links. Every claim here describes something the app does. One column, 640 at most, centred.
+// tagline and what the app is, Sign in with Oxy, the product's questions answered (what it is, who it is for, what it does, its
+// AI help, trackers, platforms, signing in, its source code), and the footer: who makes it and the legal links. Every claim here
+// describes something the app does. One column, 640 at most, centred. Its head: the page's title and its JSON-LD (`HomePage`).
 
+import HomePage
 import OxyAccountSheet
 import Session
-
-/// The legal and help links (`LEGAL_LINKS`).
-let TERMS_URL = "https://oxy.so/transparency/legal/terms/"
-let PRIVACY_URL = "https://oxy.so/transparency/legal/privacy/"
-let HELP_URL = "https://oxy.so/help/"
 
 /// A section of the page: its heading and its paragraphs.
 struct LandingSection: Identifiable {
@@ -20,17 +17,52 @@ struct LandingSection: Identifiable {
 
 func landingSections() -> [LandingSection] {
   [
-    LandingSection(title: String(localized: "landing.organizeTitle"), body: [String(localized: "landing.organize")]),
-    LandingSection(title: String(localized: "landing.aiTitle"), body: [String(localized: "landing.ai")]),
+    LandingSection(title: String(localized: "landing.whatTitle"), body: [String(localized: "landing.what")]),
+    LandingSection(title: String(localized: "landing.whoTitle"), body: [String(localized: "landing.who")]),
     LandingSection(
-      title: String(localized: "ui.settings.privacy.images"),
+      title: String(localized: "landing.organizeTitle"),
+      body: [String(localized: "landing.organize"), String(localized: "landing.organizeMore")],
+    ),
+    LandingSection(title: String(localized: "landing.aiTitle"), body: [String(localized: "landing.ai"), String(localized: "landing.aiMore")]),
+    LandingSection(
+      title: String(localized: "landing.trackersTitle"),
       body: [
         String(localized: "ui.settings.privacy.proxyDescription"),
         String(localized: "ui.settings.privacy.trackersDescription"),
         String(localized: "ui.settings.privacy.whyDescription"),
       ],
     ),
+    LandingSection(title: String(localized: "landing.platformsTitle"), body: [String(localized: "landing.platforms")]),
+    LandingSection(title: String(localized: "landing.signInTitle"), body: [String(localized: "landing.signIn")]),
+    LandingSection(title: String(localized: "landing.codeTitle"), body: [String(localized: "landing.code")]),
   ]
+}
+
+/// A link of the footer.
+struct FooterLink: Identifiable {
+  let label: String
+  let href: String
+
+  var id: String { href }
+}
+
+func footerLinks() -> [FooterLink] {
+  [
+    FooterLink(label: String(localized: "landing.privacy"), href: privacyURL),
+    FooterLink(label: String(localized: "ui.settings.about.healthPrivacy"), href: healthPrivacyURL),
+    FooterLink(label: String(localized: "landing.terms"), href: termsURL),
+    FooterLink(label: String(localized: "landing.sourceCode"), href: sourceCodeURL),
+    FooterLink(label: String(localized: "ui.settings.about.help"), href: helpURL),
+  ]
+}
+
+/// Where the link to Oxy goes in the "made by" sentence, in any word order (`LINK_SLOT`).
+let linkSlot = "@@oxy@@"
+
+/// The "made by" sentence around its link to Oxy: the words before it and after it.
+func madeByParts() -> (String, String) {
+  let parts = String(localized: "landing.madeBy", args: ["oxy": linkSlot]).components(separatedBy: linkSlot)
+  return (parts.first ?? "", parts.count > 1 ? parts[1] : "")
 }
 
 public struct HomeLanding: View {
@@ -56,13 +88,17 @@ public struct HomeLanding: View {
           }
           .id(section.id)
         }
-        HStack(alignment: .center, spacing: .xxl) {
-          Text(String(localized: "ui.settings.about.terms")).font(.md).link(TERMS_URL)
-          Text(String(localized: "ui.settings.about.privacy")).font(.md).link(PRIVACY_URL)
-          Text(String(localized: "ui.settings.about.help")).font(.md).link(HELP_URL)
+        VStack(alignment: .center, spacing: .lg) {
+          Text(madeByParts().0, Text("Oxy").link(oxyURL), madeByParts().1)
+            .font(.md).leading("24px").foregroundStyle(.secondaryText).textAlign(.center)
+          HStack(alignment: .center, spacing: .xxl) {
+            for link in footerLinks() {
+              Text(link.label).font(.md).leading("24px").link(link.href).id(link.id)
+            }
+          }
+          .wrap()
+          .justify(.center)
         }
-        .wrap()
-        .justify(.center)
         .frame(width: .full)
       }
       .frame(width: .full, maxWidth: "640")
@@ -70,6 +106,7 @@ public struct HomeLanding: View {
       .padding(.vertical, .xxxxlPlus)
     }
     .frame(width: .full, height: .full)
-    .documentTitle(String(localized: "app.title"))
+    .documentTitle(homePageTitle)
+    .documentStructuredData(homeStructuredDataText())
   }
 }

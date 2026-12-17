@@ -508,10 +508,27 @@
   },
   "landing": {
     "ai": "Inbosh kann eine tägliche Übersicht schreiben, einen langen Verlauf zusammenfassen, Antworten vorschlagen, dir beim Verfassen einer Nachricht helfen und mit einer Frage in Alltagssprache suchen. Du kannst auch Alia zu deinem Posteingang fragen. Diese Funktionen senden E-Mail-Inhalte an Oxy, um eine Antwort zu erzeugen.",
-    "aiTitle": "KI-Hilfe für deinen Posteingang",
+    "aiMore": "Die Tagesübersicht zeigt, was heute angekommen ist, wer eine Antwort braucht und was warten kann. Bestätigungscodes und verschlüsselte E-Mails bleiben außen vor. Nachrichten, die dringend wirken oder eine Handlung verlangen, werden in der Liste durch eine Stichwortprüfung auf deinem Gerät markiert, nicht durch ein KI-Modell.",
+    "aiTitle": "Welche KI-Hilfe bietet Inbosh?",
+    "code": "Die Web- und Android-App ist unter github.com/OxyHQ/Inbox öffentlich, unter der GNU Affero General Public License v3.0. Postfächer, Zustellung und Föderation laufen auf der Oxy-Plattform, deren Code unter github.com/OxyHQ/oxy liegt.",
+    "codeTitle": "Wo liegt der Quellcode von Inbosh?",
     "intro": "Inbosh von Oxy ist ein E-Mail-Programm für das Web und Android. Melde dich mit deinem Oxy-Konto an, um deine E-Mails zu lesen, zu schreiben und zu ordnen und Nachrichten mit jeder E-Mail-Adresse auszutauschen.",
+    "madeBy": "Inbosh wird von {{oxy}} entwickelt.",
     "organize": "Sortiere E-Mails mit Ordnern und Labels, speichere wiederkehrende Suchen, stelle Nachrichten zurück, setze Erinnerungen, verwende Vorlagen erneut, plane den späteren Versand einer Nachricht und prüfe deine Mailinglisten-Abos an einem Ort.",
-    "organizeTitle": "Halte deine E-Mails in Ordnung"
+    "organizeMore": "Filter sortieren eingehende E-Mails für dich. Du kannst sie auch an eine andere Adresse weiterleiten, eine automatische Antwort einrichten, eine Nachricht nach dem Senden noch einige Sekunden zurückholen, im Web Tastenkürzel nutzen und E-Mails aus .eml-Dateien importieren. Außerdem führt es eine Kontaktliste der Menschen, denen du oft schreibst, damit du Nachrichten schneller adressierst.",
+    "organizeTitle": "Was kannst du mit Inbosh machen?",
+    "platforms": "Inbosh läuft im Browser unter inbo.sh und als Android-App, die dich über neue E-Mails benachrichtigen kann. Die Android-App wird als signierte APK auf der Release-Seite des Projekts auf GitHub veröffentlicht. Im Web muss nichts installiert werden, und deine E-Mails bleiben auf allen deinen Geräten synchron.",
+    "platformsTitle": "Auf welchen Plattformen läuft Inbosh?",
+    "privacy": "Datenschutz",
+    "signIn": "Du meldest dich mit demselben Oxy-Konto an wie in anderen Oxy-Apps, ein eigenes Passwort für Inbosh gibt es nicht. Das Anmeldefenster öffnet sich direkt über der Seite. Deine Adresse ist dein Benutzername bei oxy.so, und Plus-Adressen wie name+belege@oxy.so landen im selben Postfach.",
+    "signInTitle": "Wie funktioniert die Anmeldung mit einem Oxy-Konto?",
+    "sourceCode": "Quellcode",
+    "terms": "Bedingungen",
+    "trackersTitle": "Blockiert Inbosh Tracker in E-Mails?",
+    "what": "Inbosh ist ein E-Mail-Programm von Oxy. Hier liest, schreibst und ordnest du deine E-Mails und tauschst Nachrichten mit jeder E-Mail-Adresse aus, egal welchen Anbieter die andere Person nutzt. Zugestellt und gespeichert werden sie vom E-Mail-Dienst der Oxy-Plattform.",
+    "whatTitle": "Was ist Inbosh?",
+    "who": "Inbosh ist für Menschen mit einem Oxy-Konto, die ihre E-Mails an einem ruhigen Ort haben wollen: Eingehendes sortieren, später auf das zurückkommen, was warten kann, und den Überblick behalten, wem noch eine Antwort fehlt.",
+    "whoTitle": "Für wen ist Inbosh?"
   },
   "message": {
     "actions": {
@@ -940,6 +957,7 @@
     },
     "settings": {
       "about": {
+        "healthPrivacy": "Consumer Health Data Privacy",
         "help": "Hilfe-Center",
         "legal": "Rechtliches & Support",
         "linkFailed": "Link konnte nicht geöffnet werden.",

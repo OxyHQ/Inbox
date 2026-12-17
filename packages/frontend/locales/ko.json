@@ -508,10 +508,27 @@
   },
   "landing": {
     "ai": "Inbosh는 일일 브리핑 작성, 긴 대화 요약, 답장 제안, 메시지 초안 작성 지원, 자연어 질문을 통한 검색을 할 수 있습니다. 받은편지함에 대해 Alia에게 물어볼 수도 있습니다. 이러한 기능은 답변을 만들기 위해 메일 내용을 Oxy로 전송합니다.",
-    "aiTitle": "받은편지함을 돕는 AI",
+    "aiMore": "일일 브리핑은 오늘 도착한 메일, 답장이 필요한 사람, 나중에 해도 되는 일을 정리합니다. 인증 코드와 암호화된 메일은 제외됩니다. 급해 보이거나 조치를 요청하는 메일은 AI 모델이 아니라 기기에서 실행되는 키워드 검사로 목록에 표시됩니다.",
+    "aiTitle": "Inbosh는 어떤 AI 도움을 주나요?",
+    "code": "웹과 Android 앱은 GNU Affero General Public License v3.0에 따라 github.com/OxyHQ/Inbox에 공개되어 있습니다. 편지함, 메시지 전달, 연합 기능은 Oxy 플랫폼에서 실행되며 그 코드는 github.com/OxyHQ/oxy에 있습니다.",
+    "codeTitle": "Inbosh의 소스 코드는 어디에 있나요?",
     "intro": "Inbosh by Oxy는 웹과 Android용 이메일 클라이언트입니다. Oxy 계정으로 로그인해 메일을 읽고, 쓰고, 정리하며 어떤 이메일 주소와도 메시지를 주고받을 수 있습니다.",
+    "madeBy": "Inbosh는 {{oxy}}에서 만듭니다.",
     "organize": "폴더와 라벨로 분류하고, 자주 하는 검색을 저장하고, 메일을 다시 알림으로 미루고, 리마인더를 설정하고, 템플릿을 재사용하고, 예약 발송을 하고, 메일링 리스트 구독을 한곳에서 확인하세요.",
-    "organizeTitle": "메일 정리하기"
+    "organizeMore": "필터가 받은 메일을 자동으로 분류합니다. 다른 주소로 전달하거나 자동 응답을 설정할 수 있고, 보내기를 누른 뒤 몇 초 동안 발송을 취소할 수 있으며, 웹에서는 키보드 단축키를 쓰고 .eml 파일에서 메일을 가져올 수도 있습니다. 자주 메일을 보내는 사람의 연락처 목록도 저장해 받는 사람을 더 빨리 입력할 수 있습니다.",
+    "organizeTitle": "Inbosh로 무엇을 할 수 있나요?",
+    "platforms": "Inbosh는 웹 브라우저의 inbo.sh에서, 그리고 Android 앱으로 실행되며 앱은 새 메일이 오면 알려 줄 수 있습니다. Android 앱은 서명된 APK로 프로젝트의 GitHub 릴리스 페이지에 게시됩니다. 웹에서는 설치할 것이 없으며, 메일은 기기 간에 동기화됩니다.",
+    "platformsTitle": "Inbosh는 어떤 플랫폼에서 실행되나요?",
+    "privacy": "개인정보 처리방침",
+    "signIn": "다른 Oxy 앱에서 쓰는 것과 같은 Oxy 계정으로 로그인하므로 Inbosh 전용 비밀번호는 없습니다. 로그인 창은 페이지 위에 열립니다. 주소는 사용자 이름@oxy.so이며, name+receipts@oxy.so 같은 플러스 주소도 같은 편지함에 도착합니다.",
+    "signInTitle": "Oxy 계정 로그인은 어떻게 작동하나요?",
+    "sourceCode": "소스 코드",
+    "terms": "약관",
+    "trackersTitle": "Inbosh는 메일의 추적기를 차단하나요?",
+    "what": "Inbosh는 Oxy가 만든 이메일 클라이언트입니다. 메일을 읽고 쓰고 정리하며, 상대가 어떤 메일 서비스를 쓰든 모든 이메일 주소와 메시지를 주고받을 수 있습니다. 메일의 전달과 보관은 Oxy 플랫폼의 이메일 서비스가 맡습니다.",
+    "whatTitle": "Inbosh란 무엇인가요?",
+    "who": "Inbosh는 Oxy 계정이 있고 차분한 곳에서 메일을 다루고 싶은 사람을 위한 것입니다. 도착한 메일을 분류하고, 급하지 않은 것은 나중에 다시 보고, 아직 답장하지 않은 상대를 확인할 수 있습니다.",
+    "whoTitle": "Inbosh는 누구를 위한 것인가요?"
   },
   "message": {
     "actions": {
@@ -940,6 +957,7 @@
     },
     "settings": {
       "about": {
+        "healthPrivacy": "Consumer Health Data Privacy",
         "help": "고객센터",
         "legal": "법적 고지 및 지원",
         "linkFailed": "링크를 열지 못했어요.",

@@ -1,0 +1,44 @@
+// The entity graph the public home page declares, shared in shape across Oxy products (the Expo app's
+// `__tests__/seo/home-structured-data.test.ts`).
+
+import HomePage
+
+func graph() -> [JSONValue] {
+  let parsed = (try? JSON.parse(homeStructuredDataText())) ?? fatal("the JSON-LD does not parse")
+  return jsonMemberOf(parsed, "@graph").array ?? []
+}
+
+func node(_ id: String) -> JSONValue? {
+  graph().first { entry in jsonMemberOf(entry, "@id").string == id }
+}
+
+func member(_ value: JSONValue?, _ key: String) -> String? {
+  value.flatMap { jsonMemberOf($0, key).string }
+}
+
+test("Oxy is named once, and referenced only by @id") {
+  let oxy = node("https://oxy.so/#organization")
+  #expect(member(oxy, "@type") == "Organization")
+  #expect(member(oxy, "name") == "Oxy")
+  #expect(member(oxy, "legalName") == "Oxy Platforms, Inc.")
+  #expect(member(oxy, "url") == "https://oxy.so/")
+  #expect(graph().filter { member($0, "name") == "Oxy" }.count == 1)
+  let brand = node("https://inbo.sh/#organization")
+  #expect(member(brand, "name") == "Inbosh")
+  #expect(member(brand, "alternateName") == "Inbosh by Oxy")
+  #expect(brand.flatMap { member(jsonMemberOf($0, "parentOrganization"), "@id") } == "https://oxy.so/#organization")
+  let sameAs = brand.flatMap { jsonMemberOf($0, "sameAs").array }?.compactMap { $0.string } ?? []
+  #expect(sameAs == ["https://github.com/OxyHQ/Inbox", "https://oxy.so/apps/inbox/"])
+  let app = node("https://inbo.sh/#app")
+  #expect(app.flatMap { member(jsonMemberOf($0, "publisher"), "@id") } == "https://oxy.so/#organization")
+}
+
+test("the app claims no price or rating") {
+  let app = node("https://inbo.sh/#app") ?? fatal("no app node")
+  #expect(jsonIsAbsent(jsonMemberOf(app, "offers")))
+  #expect(jsonIsAbsent(jsonMemberOf(app, "aggregateRating")))
+}
+
+test("the title says what the product is") {
+  #expect(homePageTitle == "Inbosh: email client for the web and Android | Oxy")
+}

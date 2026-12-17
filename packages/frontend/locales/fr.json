@@ -508,10 +508,27 @@
   },
   "landing": {
     "ai": "Inbosh peut rédiger un point quotidien, résumer un long fil, suggérer des réponses, vous aider à écrire un message et lancer une recherche à partir d’une question en langage courant. Vous pouvez aussi interroger Alia sur votre boîte de réception. Ces fonctions envoient du contenu de vos e-mails à Oxy pour produire une réponse.",
-    "aiTitle": "L’aide de l’IA pour votre boîte de réception",
+    "aiMore": "Le point du jour couvre ce qui est arrivé aujourd’hui, qui attend une réponse et ce qui peut patienter. Les codes de vérification et les e-mails chiffrés en sont exclus. Les messages qui semblent urgents ou demandent une action sont signalés dans la liste par une recherche de mots clés effectuée sur votre appareil, et non par un modèle d’IA.",
+    "aiTitle": "Quelle aide par IA Inbosh apporte-t-il ?",
+    "code": "L’application web et Android est publique sur github.com/OxyHQ/Inbox sous la licence publique générale GNU Affero v3.0. Les boîtes aux lettres, l’acheminement des messages et la fédération fonctionnent sur la plateforme Oxy, dont le code se trouve sur github.com/OxyHQ/oxy.",
+    "codeTitle": "Où se trouve le code source d’Inbosh ?",
     "intro": "Inbosh d’Oxy est un client de messagerie pour le web et Android. Connectez-vous avec votre compte Oxy pour lire, écrire et organiser vos e-mails, et échanger des messages avec n’importe quelle adresse e-mail.",
+    "madeBy": "Inbosh est réalisé par {{oxy}}.",
     "organize": "Triez vos e-mails avec des dossiers et des libellés, enregistrez vos recherches fréquentes, mettez des messages en attente, créez des rappels, réutilisez des modèles, programmez l’envoi d’un message et passez en revue vos abonnements aux listes de diffusion au même endroit.",
-    "organizeTitle": "Gardez vos e-mails en ordre"
+    "organizeMore": "Des filtres trient pour vous les messages entrants. Vous pouvez aussi les transférer à une autre adresse, activer une réponse automatique, rattraper un message pendant quelques secondes après avoir appuyé sur Envoyer, utiliser des raccourcis clavier sur le web et importer des e-mails depuis des fichiers .eml. Il conserve aussi la liste des contacts auxquels vous écrivez souvent, pour adresser un message plus vite.",
+    "organizeTitle": "Que pouvez-vous faire avec Inbosh ?",
+    "platforms": "Inbosh fonctionne dans un navigateur, sur inbo.sh, et en application Android, qui peut vous prévenir à l’arrivée d’un nouveau message. L’application Android est publiée sous forme d’APK signé sur la page des versions du projet sur GitHub. Rien n’est à installer pour l’utiliser sur le web, et vos e-mails restent synchronisés entre vos appareils.",
+    "platformsTitle": "Sur quelles plateformes Inbosh fonctionne-t-il ?",
+    "privacy": "Confidentialité",
+    "signIn": "Vous vous connectez avec le même compte Oxy que dans les autres applications Oxy : il n’y a donc pas de mot de passe propre à Inbosh. La fenêtre de connexion s’ouvre par-dessus la page. Votre adresse est votre nom d’utilisateur chez oxy.so, et les adresses avec un signe plus, comme nom+recus@oxy.so, arrivent dans la même boîte.",
+    "signInTitle": "Comment se connecter avec un compte Oxy ?",
+    "sourceCode": "Code source",
+    "terms": "Conditions",
+    "trackersTitle": "Inbosh bloque-t-il les traqueurs des e-mails ?",
+    "what": "Inbosh est un client de messagerie créé par Oxy. C’est là que vous lisez, écrivez et organisez vos e-mails, et que vous échangez des messages avec n’importe quelle adresse, quel que soit le fournisseur de votre correspondant. Le service de messagerie de la plateforme Oxy les achemine et les conserve.",
+    "whatTitle": "Qu’est-ce qu’Inbosh ?",
+    "who": "Inbosh s’adresse aux personnes qui ont un compte Oxy et veulent leurs e-mails dans un endroit calme : trier ce qui arrive, revenir plus tard à ce qui peut attendre et savoir à qui il reste à répondre.",
+    "whoTitle": "À qui s’adresse Inbosh ?"
   },
   "message": {
     "actions": {
@@ -940,6 +957,7 @@
     },
     "settings": {
       "about": {
+        "healthPrivacy": "Consumer Health Data Privacy",
         "help": "Centre d'aide",
         "legal": "Mentions légales et assistance",
         "linkFailed": "Échec de l'ouverture du lien.",

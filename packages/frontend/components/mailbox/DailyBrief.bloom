@@ -37,11 +37,29 @@ func briefRowData(_ item: BriefItem, now: Date) -> MailRowData {
   )
 }
 
-/// The brief's card over the list.
+/// Opening a message from the brief reads it: its row stops saying unread (`markOpened`).
+@MainActor
+public func markBriefOpened(_ messageId: String) {
+  let key = briefKey(localDayWindow(Date.now).0, Session.shared.language)
+  QueryCache.shared.update(key) { (held: DailyBrief?) in
+    held.map { b in
+      DailyBrief(
+        requestId: b.requestId,
+        summary: b.summary,
+        actions: b.actions,
+        items: b.items.map { i in
+          i.messageId == messageId
+            ? BriefItem(messageId: i.messageId, section: i.section, note: i.note, from: i.from, subject: i.subject, receivedAt: i.receivedAt, unread: false, hasAttachments: i.hasAttachments)
+            : i
+        },
+      )
+    }
+  }
+}
+
+/// The brief's card over the list: its words and actions, then `rows`, the messages it names as the list draws them (`renderMessage`).
 struct DailyBriefCard: View {
-  /// A message the list holds, drawn as the list draws it, with the brief's note.
-  let listRow: (BriefItem) -> View?
-  let onOpen: (String) -> Void
+  let rows: View
   let onAction: (BriefAction) -> Void
   @Query(key: briefKey(localDayWindow(Date.now).0, Session.shared.language), enabled: mailReadable(), staleTime: BRIEF_STALE, retry: .never)
   private var brief: DailyBrief = { signal in
@@ -49,42 +67,13 @@ struct DailyBriefCard: View {
     return try await mailApi().dailyBrief(startAt: start, endAt: end, locale: Session.shared.language, cancellation: signal)
   }
 
-  /// Opening a message from the brief reads it: its row stops saying unread (`markOpened`).
-  func open(_ item: BriefItem) {
-    let key = briefKey(localDayWindow(Date.now).0, Session.shared.language)
-    QueryCache.shared.update(key) { (held: DailyBrief?) in
-      held.map { b in
-        DailyBrief(
-          requestId: b.requestId,
-          summary: b.summary,
-          actions: b.actions,
-          items: b.items.map { i in
-            i.messageId == item.messageId
-              ? BriefItem(messageId: i.messageId, section: i.section, note: i.note, from: i.from, subject: i.subject, receivedAt: i.receivedAt, unread: false, hasAttachments: i.hasAttachments)
-              : i
-          },
-        )
-      }
-    }
-    onOpen(item.messageId)
-  }
-
-  func row(_ item: BriefItem, now: Date) -> View {
-    if let drawn = listRow(item) {
-      drawn
-    } else {
-      MailRow(data: briefRowData(item, now: now), strings: rowStrings(), onPress: { open(item) })
-    }
-  }
-
   var body: some View {
     let failed = brief.isFailed
     let status = briefStatus(failed, brief.isLoading && brief.value == none, brief.value)
     let summary = brief.value?.summary.trimmed() ?? ""
-    let items = failed ? [] : (brief.value?.items ?? [])
-    let now = Date.now
+    let hasItems = !failed && !(brief.value?.items.isEmpty ?? true)
     VStack(alignment: .leading, spacing: .none) {
-      if status != none || !summary.isEmpty || !items.isEmpty {
+      if status != none || !summary.isEmpty || hasItems {
         Card {
           if status != none || !summary.isEmpty {
             CardBody {
@@ -103,7 +92,7 @@ struct DailyBriefCard: View {
               }
             }
           }
-          for item in items { row(item, now: now).id(item.messageId) }
+          if hasItems { rows }
         }
       }
     }

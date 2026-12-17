@@ -579,12 +579,24 @@ struct MailListBody: View {
   /// The daily brief shows in the Inbox while the person keeps it on (`briefVisible`).
   func briefVisible() -> Bool { isInboxSource(source, mailboxes) && InboxPreferences.shared.prefs.aiBrief }
 
-  /// A message the brief names, drawn as the list draws it when the list holds it, with the brief's note (`renderMessage`).
-  func briefRow(_ item: BriefItem, _ groups: [ThreadGroup], _ active: String?, _ now: Date) -> View? {
-    for group in groups where group.row.id == item.messageId || group.members.contains(where: { m in m.id == item.messageId }) {
-      return messageRow(group, active, now, note: item.note, onOpen: { push(href: "/conversation/\(percentEncoded(item.messageId))") })
+  /// Opens a message from the brief, reading it there (`onOpenMessage`, `markOpened`).
+  func openBriefItem(_ messageId: String) {
+    markBriefOpened(messageId)
+    push(href: "/conversation/\(percentEncoded(messageId))")
+  }
+
+  /// The messages the brief names (`BriefMessageRow`): as the list draws them, with the brief's note, when it holds them; else from
+  /// the brief.
+  func briefRows(_ groups: [ThreadGroup], _ active: String?, _ now: Date) -> View {
+    VStack(alignment: .leading, spacing: .none) {
+      for item in brief.value?.items ?? [] {
+        if let group = groups.first(where: { g in g.row.id == item.messageId || g.members.contains(where: { m in m.id == item.messageId }) }) {
+          messageRow(group, active, now, note: item.note, onOpen: { openBriefItem(item.messageId) }).id(item.messageId)
+        } else {
+          MailRow(data: briefRowData(item, now: now), strings: rowStrings(), onPress: { openBriefItem(item.messageId) }).id(item.messageId)
+        }
+      }
     }
-    return none
   }
 
   /// Under the selection's toolbar, the offer to take the whole folder.
@@ -643,8 +655,7 @@ struct MailListBody: View {
             banner(groups)
             if briefVisible() {
               DailyBriefCard(
-                listRow: { item in briefRow(item, groups, active, now) },
-                onOpen: { id in push(href: "/conversation/\(percentEncoded(id))") },
+                rows: briefRows(groups, active, now),
                 onAction: { action in askAlia(prompt: action.prompt, messageIds: action.messageIds) },
               )
             }

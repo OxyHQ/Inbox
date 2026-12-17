@@ -1,0 +1,73 @@
+import EmailApi
+import SubscriptionRules
+
+func sender(_ id: String, count: Int, read: Int? = 0, oldest: String = "2026-01-01T00:00:00Z", latest: String = "2026-03-01T00:00:00Z", type: String = "list-unsubscribe", unsubscribed: Bool? = none) -> Subscription {
+  Subscription(
+    _id: id,
+    name: id,
+    messageCount: count,
+    readCount: read,
+    latestDate: latest,
+    oldestDate: oldest,
+    latestMessageId: "m",
+    hasListUnsubscribe: true,
+    type: type,
+    senderAvatarPath: none,
+    unsubscribed: unsubscribed,
+    unsubscribedAt: none,
+  )
+}
+
+let onePage = Pagination(total: 2, limit: 30, offset: 0, hasMore: false, nextCursor: none)
+
+test("each sender once across pages, in the server's order") {
+  let pages = [
+    SubscriptionPage(subscriptions: [sender("a", count: 3), sender("b", count: 9)], pagination: onePage),
+    SubscriptionPage(subscriptions: [sender("b", count: 9), sender("c", count: 1)], pagination: onePage),
+  ]
+  #expect(mergedSubscriptions(pages).map { $0._id } == ["a", "b", "c"])
+}
+
+test("the piles hold the senders still to decide on, heaviest first, and cap their envelopes") {
+  let subs = [sender("a", count: 3), sender("b", count: 90), sender("c", count: 7, unsubscribed: true)]
+  #expect(pileOrder(subs).map { $0._id } == ["b", "a"])
+  #expect(envelopeCount(subs[1]) == 60)
+  #expect(envelopeCount(subs[0]) == 3)
+}
+
+test("the cadence comes from the real span, and a sender seen once has none") {
+  #expect(subscriptionCadence(sender("d", count: 60, oldest: "2026-01-01T00:00:00Z", latest: "2026-01-08T00:00:00Z")) == "daily")
+  #expect(subscriptionCadence(sender("w", count: 4, oldest: "2026-01-01T00:00:00Z", latest: "2026-01-29T00:00:00Z")) == "weekly")
+  #expect(subscriptionCadence(sender("m", count: 3, oldest: "2026-01-01T00:00:00Z", latest: "2026-03-26T00:00:00Z")) == "monthly")
+  #expect(subscriptionCadence(sender("o", count: 2, oldest: "2025-01-01T00:00:00Z", latest: "2026-01-01T00:00:00Z")) == "occasionally")
+  #expect(subscriptionCadence(sender("once", count: 1, oldest: "2026-01-01T00:00:00Z", latest: "2026-01-01T00:00:00Z")) == none)
+  #expect(subscriptionCadence(sender("burst", count: 3, oldest: "2026-01-01T00:00:00Z", latest: "2026-01-01T00:00:00Z")) == "daily")
+  #expect(subscriptionCadence(sender("bad", count: 3, oldest: "x", latest: "y")) == none)
+}
+
+test("the read rate rounds, and an older API without a read count reads 0") {
+  #expect(readPercent(sender("a", count: 3, read: 1)) == 33)
+  #expect(readPercent(sender("a", count: 3, read: none)) == 0)
+  #expect(readPercent(sender("a", count: 0)) == 0)
+}
+
+test("a confirmed unsubscribe marks only that sender and keeps its first time") {
+  let page = SubscriptionPage(subscriptions: [sender("a", count: 3), sender("b", count: 4)], pagination: onePage)
+  let marked = markUnsubscribed(page, "a", at: "2026-12-17T00:00:00Z")
+  #expect(marked.subscriptions[0].unsubscribed == true)
+  #expect(marked.subscriptions[0].unsubscribedAt == "2026-12-17T00:00:00Z")
+  #expect(marked.subscriptions[1].unsubscribed == none)
+}
+
+test("a frequent sender can only be blocked, and the toast says how it went") {
+  #expect(blockOnly(sender("f", count: 9, type: "frequent")) == true)
+  #expect(blockOnly(sender("l", count: 9)) == false)
+  #expect(unsubscribeToastKey("one-click") == "subscriptions.toast.unsubscribed")
+  #expect(unsubscribeToastKey("mailto") == "subscriptions.toast.requestSent")
+  #expect(unsubscribeToastKey("blocked") == "subscriptions.toast.blocked")
+}
+
+test("the next page starts after this one, until there are no more") {
+  #expect(nextSubscriptionsPage(Pagination(total: 70, limit: 30, offset: 30, hasMore: true, nextCursor: none)) == "60")
+  #expect(nextSubscriptionsPage(onePage) == none)
+}

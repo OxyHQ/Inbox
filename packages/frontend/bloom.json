@@ -74,6 +74,11 @@
       "scripts": ["https://gemies.ai"],
     },
   },
+  // The build's configuration (Bloom ADR 0012), read as `BuildConfig.<name>`: Oxy's API, production in every build, as Oxy owns
+  // the account and a local port would read as a signed-out app (oxy's accounts and Mention do the same).
+  "config": {
+    "oxyApi": "https://api.oxy.so",
+  },
   "dependencies": {
     "Bloom": "3.0.0",
     // BloomUI (AppShell, AppShellPanels, Sidebar, SettingsDialog), from the Bloom checkout beside this one (OxyHQ/Inbox and

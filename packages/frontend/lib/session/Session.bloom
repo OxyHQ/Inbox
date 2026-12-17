@@ -11,12 +11,14 @@
 import OxyClient
 import OxyCore
 import OxyHost
+import BuildConfig
 
 /// Inbosh's application on Oxy: the client id of the Expo app's `oxy-client.json`, which its web bundle, binary and OTA all named.
 public let inboxOxyClientId = "oxy_dk_7eea1de1d919060dcf9f2d65aeee84c98dddfeab8fd03582"
 
-/// The Oxy API every mailbox call, avatar and image proxy goes through (`OXY_API_URL`).
-public let oxyAPIBase = "https://api.oxy.so"
+/// The Oxy API every mailbox call, avatar and image proxy goes through, and the account signs in on: the build's (`bloom.json`'s
+/// `config`, `BuildConfig.oxyApi`), production in every build, since Oxy owns the account.
+public let oxyAPIBase = BuildConfig.oxyApi
 
 /// Oxy's CDN (`OXY_CLOUD_URL`).
 let oxyCloud = "https://cloud.oxy.so"
@@ -47,7 +49,7 @@ func languageClient(_ base: String, _ language: String) -> HTTPClient {
 @MainActor
 public final class Session {
   /// The app's one session.
-  public static let shared = Session(account: OxyAccount(clientId: inboxOxyClientId))
+  public static let shared = Session(account: OxyAccount(clientId: inboxOxyClientId, apiURL: oxyAPIBase))
 
   /// The Oxy account every read and verb below hands to.
   public let account: OxyAccount

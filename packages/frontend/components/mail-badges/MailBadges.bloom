@@ -2,7 +2,13 @@
 // conversation shows its tone and whether it waits for an answer; the list's rows show the tone and the importance. Categorization is an
 // AI convenience the person can turn off (`aiCategorization`); the row's caller decides, the conversation always shows its tone.
 
+import Delivery
+import EmailApi
+import MailActions
+import MailList
+import MailReads
 import MailSignals
+import Mailboxes
 
 /// A tone's colour (`TONES`).
 func sentimentTone(_ type: SentimentType) -> Tone {
@@ -75,6 +81,76 @@ public struct StaleThreadBanner: View {
         Button(Icon(.close)).label(String(localized: "stale.dismiss")).style(.outline).tint(.neutral).onPress { dismissed = true }
       }
       .style(stale.days >= 7 ? .error : .warning)
+    }
+  }
+}
+
+/// Why a sent message has not left and what to do (`DeliveryNotice`): its state, the reason, when it tries again and the relay's own
+/// words; on a failure, Retry (not for a bounce) and Edit as new when the screen offers it. Nothing for mail that left or was received.
+public struct DeliveryNotice: View {
+  let message: Message
+  var onEditAsNew: ((Message) -> Void)? = none
+
+  public var body: some View {
+    if let delivery = message.delivery, isOutstanding(delivery) {
+      let reason = delivery.state == "sending" ? none : deliveryReasonKey(delivery).map { key in String(localized: key) }
+      let next = delivery.state == "retrying" ? delivery.nextAttemptAt.flatMap { at in Date.parse(iso8601: at) } : none
+      let nextText = next.map { at in String(localized: "delivery.nextAttempt", args: ["time": at.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))]) }
+      let line = [deliveryLabel(delivery), reason ?? "", nextText ?? ""].filter { s in !s.isEmpty }.joined(separator: " · ")
+      Admonition {
+        Text(line)
+        if let error = delivery.error, !error.isEmpty { Text(error) }
+        if delivery.state == "failed" && canRetry(delivery) {
+          Button(String(localized: "delivery.retry")).onPress { retryDelivery(message.id) }
+        }
+        if delivery.state == "failed", let edit = onEditAsNew {
+          Button(String(localized: "delivery.editAsNew")).onPress { edit(message) }
+        }
+      }
+      .style(delivery.state == "failed" ? .error : delivery.state == "retrying" ? .warning : .info)
+    }
+  }
+}
+
+/// "Some of your mail has not gone out", where it is seen (`UndeliveredBanner`): the Inbox list places it at its top. It reads the first
+/// page of Sent (the same keyed read the Sent list draws) and says how many did not leave (or still wait), opening Sent when pressed;
+/// nothing when everything left, the normal case, nor for a server that reports no delivery.
+public struct UndeliveredBanner: View {
+  /// The person's folders, to find Sent.
+  let mailboxes: [Mailbox]
+
+  public var body: some View {
+    if let sent = specialMailbox(mailboxes, SPECIAL_SENT) {
+      SentDeliveries(sent: sent).id(sent.id)
+    }
+  }
+}
+
+/// The banner over Sent's first page.
+struct SentDeliveries: View {
+  let sent: Mailbox
+  @PagedQuery(key: mailKey(["messages", sourceKey(.mailbox(sent.id))]), initialPage: "", nextPage: { last, _ in last.pagination.hasMore ? last.pagination.nextCursor : none }, enabled: mailReadable())
+  private var pages: MessagePage = { cursor, signal in try await mailApi().listMessages(sourceQuery(.mailbox(sent.id), cursor: cursor.isEmpty ? none : cursor), cancellation: signal) }
+
+  var body: some View {
+    let outstanding = outstandingDeliveries(pages.pages.flatMap { p in p.messages })
+    let failed = outstanding.0
+    let pending = outstanding.1
+    if !failed.isEmpty || !pending.isEmpty {
+      // Not delivered is the louder state: waiting resolves itself, failed does not.
+      let isFailed = !failed.isEmpty
+      let count: Int = isFailed ? failed.count : pending.count
+      let title = String(localized: isFailed ? "delivery.bannerFailed" : "delivery.bannerSending", count: count)
+      let detail = String(localized: isFailed ? "delivery.bannerFailedDetail" : "delivery.bannerSendingDetail")
+      Card {
+        CardHeader {
+          CardTitle(title)
+          CardDescription(detail)
+        }
+      }
+      .style(.outline)
+      .label("\(title). \(detail)")
+      .onPress { push(href: "/sent") }
     }
   }
 }

@@ -1,0 +1,93 @@
+import EmailApi
+import MailCards
+
+/// A card read from the wire.
+func card(_ json: String) -> MessageCard? {
+  let wire = try? JSON.decode(WireCard.self, from: json)
+  return messageCard(wire)
+}
+
+func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 0, _ min: Int = 0) -> Date { Calendar.current.date(year: y, month: m, day: d, hour: h, minute: min) }
+
+let labels = CalendarLabels(organizer: { name in "Organizer: \(name)" }, untitled: "Event")
+
+test("a card is read field by field: a field of the wrong type is one it does not have") {
+  let bill = card("{\"type\":\"bill\",\"data\":{\"biller\":\"Power Co\",\"amount\":\"12\",\"dueDate\":\"2026-03-02\"},\"confidence\":0.9}")
+  #expect(bill?.kind == CardKind.bill)
+  #expect(bill?.data.biller == "Power Co")
+  #expect(bill?.data.amount == none)
+  #expect(bill?.data.dueDate == "2026-03-02")
+}
+
+test("no payload, an unknown kind or no card at all is no card") {
+  #expect(card("{\"type\":\"bill\",\"data\":null}") == none)
+  #expect(card("{\"type\":\"coupon\",\"data\":{}}") == none)
+  #expect(messageCard(none) == none)
+}
+
+test("a date-only value is that day here; a day the calendar has not is none") {
+  #expect(parseCardDate("2026-10-15") == at(2026, 10, 15))
+  #expect(parseCardDate("2026-02-30") == none)
+  #expect(parseCardDate("soon") == none)
+  #expect(formatCardDate("2026-02-30", .weekday) == none)
+}
+
+test("a date-only due date is due all of that day") {
+  #expect(!isPastDue("2026-03-10", now: at(2026, 3, 10, 18)))
+  #expect(isPastDue("2026-03-02", now: at(2026, 3, 10, 12)))
+  #expect(!isPastDue("2026-02-30", now: at(2026, 3, 10, 12)))
+}
+
+test("money: a code through the currency format, a symbol written beside the number") {
+  #expect(formatMoney(12.5, "$") == "$ 12.50")
+  #expect(formatMoney(12.5, "usd").contains("12.50"))
+}
+
+test("an event with no start that reads cannot be exported; a date-only one is all day") {
+  var data = CardData()
+  data.title = "Holiday"
+  #expect(calendarTimes(data) == none)
+  data.startTime = "2026-10-15"
+  let times = calendarTimes(data)
+  #expect(times?.allDay == true)
+  #expect(times?.end == at(2026, 10, 16))
+}
+
+test("a timed event without an end lasts an hour") {
+  var data = CardData()
+  data.startTime = "2026-10-15T09:00:00Z"
+  let times = calendarTimes(data)
+  #expect(times?.allDay == false)
+  #expect(times.map { t in t.end.timeIntervalSince(t.start) } == 3600.0)
+}
+
+test("the .ics file escapes its text once and folds long lines by octets") {
+  var data = CardData()
+  data.title = "Lunch; with Ann, Bo"
+  data.startTime = "2026-10-15T09:00:00Z"
+  data.organizer = "Ann"
+  data.description = "Bring\nthe notes"
+  let times = calendarTimes(data) ?? fatal("times")
+  let ics = generateIcs(data, times, now: Date.parse(iso8601: "2026-10-01T00:00:00Z") ?? fatal("now"), labels: labels)
+  #expect(ics.contains("SUMMARY:Lunch\\; with Ann\\, Bo"))
+  #expect(ics.contains("DTSTART:20261015T090000Z"))
+  #expect(ics.contains("DTEND:20261015T100000Z"))
+  #expect(ics.contains("DTSTAMP:20261001T000000Z"))
+  #expect(ics.contains("DESCRIPTION:Bring\\nthe notes\\nOrganizer: Ann"))
+  #expect(ics.contains("@inbox.oxy.so"))
+  data.title = Array(repeating: "é", count: 60).joined(separator: "")
+  let folded = generateIcs(data, times, now: Date.now, labels: labels)
+  let lines = folded.components(separatedBy: "\n")
+  let summary = lines.first(where: { l in l.hasPrefix("SUMMARY:") }) ?? ""
+  #expect(summary.utf16.count == 8 + 33 + 1)
+  #expect(lines.contains(where: { l in l.hasPrefix(" é") }))
+}
+
+test("Google Calendar's link carries the title, the dates and the place, form-encoded") {
+  var data = CardData()
+  data.title = "Team lunch (Q4)"
+  data.startTime = "2026-10-15"
+  data.location = "Café"
+  let url = googleCalendarUrl(data, calendarTimes(data) ?? fatal("times"), labels: labels)
+  #expect(url == "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Team+lunch+%28Q4%29&dates=20261015%2F20261016&location=Caf%C3%A9")
+}

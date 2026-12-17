@@ -1,0 +1,209 @@
+// The cards an AI extraction finds in mail, read and formatted (the Expo app's `CardDataSchema`, `utils/cardFormat.ts` and
+// `utils/calendarEvent.ts`). The extractor's output is stored as it came back, so nothing here assumes it is well formed: a field of
+// the wrong type is a field the card does not have, a date that is not one is left out (never "Invalid Date"), a currency that is not
+// a code is written beside the amount.
+
+import EmailApi
+
+/// What a card is about (`MESSAGE_CARD_TYPES`).
+public enum CardKind: String, Equatable {
+  case trip
+  case purchase
+  case event
+  case bill
+  case package
+}
+
+/// What a card holds (`CardDataSchema`): every variant's fields, each optional, as extraction is best-effort.
+public struct CardData: Equatable {
+  // Trip
+  public var airline: String? = none
+  public var flightNumber: String? = none
+  public var departure: String? = none
+  public var arrival: String? = none
+  public var departureTime: String? = none
+  public var arrivalTime: String? = none
+  public var confirmationCode: String? = none
+  public var hotel: String? = none
+  public var checkIn: String? = none
+  public var checkOut: String? = none
+  // Purchase
+  public var merchant: String? = none
+  public var amount: Double? = none
+  public var currency: String? = none
+  public var orderNumber: String? = none
+  public var items: [String] = []
+  // Event
+  public var title: String? = none
+  public var location: String? = none
+  public var description: String? = none
+  public var organizer: String? = none
+  public var startTime: String? = none
+  public var endTime: String? = none
+  // Bill
+  public var biller: String? = none
+  public var dueDate: String? = none
+  public var accountNumber: String? = none
+  // Package
+  public var carrier: String? = none
+  public var estimatedDelivery: String? = none
+  public var status: String? = none
+  public var trackingNumber: String? = none
+}
+
+/// A card the conversation can draw: its kind and what it holds.
+public struct MessageCard: Equatable {
+  public let kind: CardKind
+  public let data: CardData
+}
+
+/// A member as text, when it is text and says something.
+func text(_ object: [String: JSONValue], _ key: String) -> String? {
+  guard let value = object[key]?.string else { return none }
+  return value.trimmed().isEmpty ? none : value
+}
+
+/// A message's card, or none: a card with no payload, of a kind this app does not know, or that is not an object is no card.
+public func messageCard(_ wire: WireCard?) -> MessageCard? {
+  guard let fields = wire?.fields, let kindName = fields["type"]?.string, let kind = CardKind(rawValue: kindName) else { return none }
+  guard let d = fields["data"]?.object else { return none }
+  var data = CardData()
+  data.airline = text(d, "airline")
+  data.flightNumber = text(d, "flightNumber")
+  data.departure = text(d, "departure")
+  data.arrival = text(d, "arrival")
+  data.departureTime = text(d, "departureTime")
+  data.arrivalTime = text(d, "arrivalTime")
+  data.confirmationCode = text(d, "confirmationCode")
+  data.hotel = text(d, "hotel")
+  data.checkIn = text(d, "checkIn")
+  data.checkOut = text(d, "checkOut")
+  data.merchant = text(d, "merchant")
+  data.amount = d["amount"]?.number
+  data.currency = text(d, "currency")
+  data.orderNumber = text(d, "orderNumber")
+  data.items = (d["items"]?.array ?? []).compactMap { item in item.string }
+  data.title = text(d, "title")
+  data.location = text(d, "location")
+  data.description = text(d, "description")
+  data.organizer = text(d, "organizer")
+  data.startTime = text(d, "startTime")
+  data.endTime = text(d, "endTime")
+  data.biller = text(d, "biller")
+  data.dueDate = text(d, "dueDate")
+  data.accountNumber = text(d, "accountNumber")
+  data.carrier = text(d, "carrier")
+  data.estimatedDelivery = text(d, "estimatedDelivery")
+  data.status = text(d, "status")
+  data.trackingNumber = text(d, "trackingNumber")
+  return MessageCard(kind: kind, data: data)
+}
+
+// ─── Money and dates ──────────────────────────────────────────────
+
+/// An amount in its currency (`formatMoney`): a code (`EUR`) through the platform's currency format, else what the extractor wrote
+/// (`$`, `€`) before the number with two decimals; USD when it names none.
+public func formatMoney(_ amount: Double, _ currency: String?) -> String {
+  let code = (currency ?? "USD").trimmed()
+  if (try? Regex.compile("^[A-Za-z]{3}$"))?.isMatch(code) ?? false { return amount.formatted(currency: code.uppercased()) }
+  let number = amount.formatted(fractionDigits: 2...2)
+  return code.isEmpty ? number : "\(code) \(number)"
+}
+
+/// A date-only value (`2026-10-15`), its year, month and day.
+func dateOnlyParts(_ value: String?) -> (Int, Int, Int)? {
+  guard let raw = value?.trimmed(), let regex = try? Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})$"), let m = regex.firstMatch(in: raw) else { return none }
+  guard let y = Int(m.group(1) ?? ""), let mo = Int(m.group(2) ?? ""), let d = Int(m.group(3) ?? "") else { return none }
+  return (y, mo, d)
+}
+
+/// Whether a card date is a day with no time (`isDateOnly`).
+public func isDateOnly(_ value: String?) -> Bool { dateOnlyParts(value) != none }
+
+/// A card date (`parseCardDate`), or none when it is not one. A date-only value is that day HERE, at midnight (not midnight UTC, which
+/// west of Greenwich is the evening before), and a day the calendar has not (`2026-02-30`) is none.
+public func parseCardDate(_ value: String?) -> Date? {
+  guard let raw = value?.trimmed(), !raw.isEmpty else { return none }
+  if let parts = dateOnlyParts(raw) {
+    let date = Calendar.current.date(year: parts.0, month: parts.1, day: parts.2)
+    let c = date.components()
+    return c.year == parts.0 && c.month == parts.1 && c.day == parts.2 ? date : none
+  }
+  return Date.parse(iso8601: raw)
+}
+
+/// Whether a due date has passed (`isPastDue`): a date-only due date is due all of that day.
+public func isPastDue(_ value: String?, now: Date) -> Bool {
+  guard let date = parseCardDate(value) else { return false }
+  if !isDateOnly(value) { return date.isBefore(now) }
+  let c = date.components()
+  return !now.isBefore(Calendar.current.date(year: c.year, month: c.month, day: c.day + 1))
+}
+
+/// How a card writes a date.
+public enum CardDateStyle {
+  /// "Oct 15".
+  case day
+  /// "Thu, Oct 15".
+  case weekday
+  /// "Thu, Oct 15, 9:00 AM" (the day alone for a date-only value).
+  case weekdayTime
+  /// "9:00 AM".
+  case time
+}
+
+/// A card date as text (`formatCardDate`), or none when it cannot be read. A date-only value shows no time.
+public func formatCardDate(_ value: String?, _ style: CardDateStyle) -> String? {
+  guard let date = parseCardDate(value) else { return none }
+  let dayOnly = isDateOnly(value)
+  switch style {
+  case .day: return date.formatted(.dateTime.month().day())
+  case .weekday: return date.formatted(.dateTime.weekday().month().day())
+  case .weekdayTime:
+    return dayOnly ? date.formatted(.dateTime.weekday().month().day()) : date.formatted(.dateTime.weekday().month().day().hour().minute(.twoDigits))
+  case .time: return dayOnly ? date.formatted(.dateTime.month().day()) : date.formatted(.dateTime.hour().minute(.twoDigits))
+  }
+}
+
+/// A package's status as a colour (`getStatusTone`): out for delivery, delivered, on its way.
+public enum PackageStatusTone {
+  case warning
+  case success
+  case info
+  case neutral
+}
+
+/// A package's status's colour.
+public func packageStatusTone(_ status: String) -> PackageStatusTone {
+  let s = status.lowercased()
+  if s.contains("out for") { return .warning }
+  if s.contains("delivered") { return .success }
+  if s.contains("transit") || s.contains("shipped") { return .info }
+  return .neutral
+}
+
+/// A card's one line in the list's preview rail (`CardPreview`'s `getSummary`): what it is about, in a few parts, or its kind's words.
+public func cardSummary(_ card: MessageCard) -> String {
+  let d = card.data
+  let join = { (parts: [String?], fallback: String) -> String in
+    let kept = parts.compactMap { p in p }.filter { p in !p.isEmpty }
+    return kept.isEmpty ? fallback : kept.joined(separator: " · ")
+  }
+  let money = d.amount.map { a in formatMoney(a, d.currency) }
+  switch card.kind {
+  case .trip:
+    var route: String? = none
+    if let from = d.departure, let to = d.arrival { route = "\(from) → \(to)" }
+    return join([d.airline, route, formatCardDate(d.departureTime, .day)], String(localized: "cards.trip.summary"))
+  case .purchase:
+    return join([d.merchant, money], String(localized: "cards.purchase.summary"))
+  case .event:
+    return join([d.title, formatCardDate(d.startTime, .day)], String(localized: "cards.event.summary"))
+  case .bill:
+    let due = formatCardDate(d.dueDate, .day).map { day in String(localized: "cards.bill.due", args: ["date": day]) }
+    return join([d.biller, money, due], String(localized: "cards.bill.summary"))
+  case .package:
+    let eta = formatCardDate(d.estimatedDelivery, .day).map { day in String(localized: "cards.package.estimated", args: ["date": day]) }
+    return join([d.merchant, d.status, eta], String(localized: "cards.package.summary"))
+  }
+}

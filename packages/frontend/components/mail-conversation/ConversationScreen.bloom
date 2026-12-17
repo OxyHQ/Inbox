@@ -7,11 +7,13 @@
 // nothing in it runs, and its pictures load only through Oxy's proxy.
 
 import EmailApi
+import Delivery
 import Illustrations
 import InboxPreferences
 import Mail
 import MailAi
 import MailBadges
+import MailCards
 import Mailbox
 import SettingsDialog
 import MailActions
@@ -20,6 +22,7 @@ import MailReads
 import MailSheets
 import MailSignals
 import Mailboxes
+import MessageCards
 import Quotes
 import Reply
 import Session
@@ -204,6 +207,13 @@ public struct ConversationScreen: View {
             messageId: messageId,
             messageCount: all.count,
           )
+          // The AI extraction's card (a flight, an order…) and the key data the server found in the message.
+          if let card = messageCard(opened.card) {
+            MessageCardView(card: card).padding(.horizontal, .lg)
+          }
+          if !opened.highlights.isEmpty {
+            Highlights(highlights: opened.highlights)
+          }
           if let stale = staleThread(all, ownIdentity(), now: Date.now) {
             StaleThreadBanner(stale: stale).padding(.horizontal, .lg).id(messageId)
           }
@@ -338,6 +348,26 @@ struct ThreadOverview: View {
 @MainActor
 func ownIdentity() -> OwnIdentity { OwnIdentity(username: Session.shared.user?.username, email: Session.shared.user?.email) }
 
+/// The key data the server found in the opened message (`highlights`): each label beside its value.
+struct Highlights: View {
+  let highlights: [Highlight]
+
+  var body: some View {
+    Card {
+      CardBody {
+        for (index, h) in highlights.enumerated() {
+          HStack(alignment: .center, spacing: .sm) {
+            Text(h.label).font(.caption1).weight(.medium).foregroundStyle(.secondaryText).frame(minWidth: "80")
+            Text(h.value).font(.body2).weight(.semibold).foregroundStyle(.foreground).selectable().grow()
+          }
+          .id(index)
+        }
+      }
+    }
+    .style(.outline)
+  }
+}
+
 /// One message of the conversation in BloomUI's card: its words, the quote folded under them, its files.
 struct ConversationMessage: View {
   let message: Message
@@ -358,14 +388,19 @@ struct ConversationMessage: View {
       to: message.to.map { a in person(a) },
       cc: message.cc.map { a in person(a) },
       date: fullDate(message.date),
-      time: message.flags.draft ? String(localized: "message.draftLabel") : shortDate(message.date, now: Date.now),
+      // A sent message that has not left says so where its time would be, so a collapsed conversation shows it too.
+      time: message.flags.draft ? String(localized: "message.draftLabel") : outstandingLabel(message.delivery) ?? shortDate(message.date, now: Date.now),
       preview: snippet(message.text),
       expanded: $expanded,
       unread: !message.flags.seen,
       starred: message.flags.starred,
       onStarredChange: { on in setStarred(message.id, on) },
       hasAttachments: !files.isEmpty,
-      content: MessageBody(content: words, folded: quote != none),
+      content: VStack(alignment: .stretch, spacing: .md) {
+        // Why it has not left, and what to do about it.
+        DeliveryNotice(message: message)
+        MessageBody(content: words, folded: quote != none)
+      },
       trimmed: quote.map { q in MessageBody(content: q, folded: false) },
       attachments: files.isEmpty ? none : AttachmentList(files: files),
     )

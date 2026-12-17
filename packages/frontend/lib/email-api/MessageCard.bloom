@@ -1,0 +1,9 @@
+// A message's card (`emailMessageCardSchema`, the Expo app's `MessageCardSchema` and `CardDataSchema`): what an AI extraction found in it
+// (a trip, a purchase, an event, a bill, a package), stored as the extractor gave it. Nothing here may assume it is well formed: a card
+// is read field by field, a field of the wrong type is a field it does not have, and a card that does not read is no card, never a
+// message that fails (`card: MessageCardSchema.optional().catch(undefined)`).
+
+/// A card as it came on the wire: every member kept, read by `MessageCard`.
+public struct WireCard: Codable {
+  @rest public let fields: [String: JSONValue] = [:]
+}

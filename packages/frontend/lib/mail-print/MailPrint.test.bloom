@@ -1,0 +1,46 @@
+import EmailApi
+import MailPrint
+
+/// A message read from the wire with `html` or `text`.
+func letter(subject: String, html: String?, text: String?, cc: String = "") -> Message {
+  let h = html.map { x in ",\"html\":\(JSON.stringify(String.encode(x)))" } ?? ""
+  let t = text.map { x in ",\"text\":\(JSON.stringify(String.encode(x)))" } ?? ""
+  let ccList = cc.isEmpty ? "" : "{\"name\":\"\",\"address\":\"\(cc)\"}"
+  let json = """
+  {"_id":"m","id":"m","mailboxId":"x","messageId":"<m@x>","threadId":"t","from":{"name":"Bo <Boss>","address":"bo@x.com"},
+   "to":[{"name":"","address":"ada@oxy.so"}],"cc":[\(ccList)],"bcc":[],"subject":\(JSON.stringify(String.encode(subject))),"attachments":[],
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":null,"references":[],"snoozedUntil":null,"scheduledAt":null,
+   "date":"2026-12-14T09:00:00Z","receivedAt":"2026-12-14T09:00:00Z","createdAt":"2026-12-14T09:00:00Z",
+   "updatedAt":"2026-12-14T09:00:00Z","draftRevision":1\(h)\(t)}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+let strings = PrintStrings(noSubject: "(no subject)", date: "Mon, Dec 14, 2026, 9:00 AM", from: "From:", to: "To:", cc: "Cc:", dateLabel: "Date:")
+
+test("the header's fields are escaped; a script in the subject is text") {
+  let doc = printHTML(letter(subject: "<script>alert(1)</script>", html: none, text: "Hi"), policy: HTMLPolicy(), strings: strings)
+  #expect(doc.contains("<title>&lt;script&gt;alert(1)&lt;/script&gt;</title>"))
+  #expect(doc.contains("Bo &lt;Boss&gt; &lt;bo@x.com&gt;"))
+  #expect(!doc.contains("<script>"))
+}
+
+test("the body's HTML is made safe: no handlers, no scripts, remote pictures through the proxy") {
+  let html = "<p onclick=\"steal()\">Hello</p><script>steal()</script><img src=\"https://tracker.example/p.gif\" onerror=\"steal()\">"
+  let doc = printHTML(letter(subject: "Hi", html: html, text: none), policy: HTMLPolicy(imageProxy: "https://api.oxy.so/email/proxy"), strings: strings)
+  #expect(doc.contains("Hello"))
+  #expect(!doc.contains("onclick"))
+  #expect(!doc.contains("onerror"))
+  #expect(!doc.contains("<script"))
+  #expect(!doc.contains("src=\"https://tracker.example"))
+  #expect(doc.contains("https://api.oxy.so/email/proxy"))
+}
+
+test("a text body keeps its line breaks, escaped; no Cc line without a Cc; no subject says so") {
+  let doc = printHTML(letter(subject: "", html: none, text: "a < b\nc"), policy: HTMLPolicy(), strings: strings)
+  #expect(doc.contains("a &lt; b<br>c"))
+  #expect(!doc.contains("Cc:"))
+  #expect(doc.contains("<h1 class=\"subject\">(no subject)</h1>"))
+  #expect(printHTML(letter(subject: "x", html: none, text: "y", cc: "cy@x.com"), policy: HTMLPolicy(), strings: strings).contains("Cc:</span> cy@x.com"))
+}

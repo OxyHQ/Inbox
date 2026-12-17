@@ -1,0 +1,241 @@
+// A message's card in the conversation (the Expo app's `components/cards`: `CardRenderer`, `TripCard`, `PurchaseCard`, `EventCard`,
+// `BillCard`, `PackageCard`): what an AI extraction found, each field only when it read.
+// An event goes into a calendar (its `.ics` file, or Google Calendar) only when its interval does.
+
+import MailCards
+
+/// The card of its kind (`CardRenderer`).
+public struct MessageCardView: View {
+  let card: MessageCard
+
+  public var body: some View {
+    switch card.kind {
+    case .trip: TripCard(data: card.data)
+    case .purchase: PurchaseCard(data: card.data)
+    case .event: EventCard(data: card.data)
+    case .bill: BillCard(data: card.data)
+    case .package: PackageCard(data: card.data)
+    }
+  }
+}
+
+/// A card's frame: its kind's title over its lines.
+struct CardFrame: View {
+  let title: String
+  let content: () -> View
+
+  var body: some View {
+    Card {
+      CardHeader { CardTitle(title) }
+      CardBody {
+        VStack(alignment: .leading, spacing: .sm) { content() }
+      }
+    }
+    .style(.subtle)
+  }
+}
+
+/// A glyph and its words, in the secondary ink (a card's detail line).
+struct DetailLine: View {
+  let glyph: Glyph
+  let text: String
+  var tone: ColorRole = .secondaryText
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .xs) {
+      Icon(glyph).size(.sm).foregroundStyle(tone)
+      Text(text).font(.body2).foregroundStyle(tone)
+    }
+  }
+}
+
+/// A label and its value (a confirmation code, an order number).
+struct LabelledValue: View {
+  let label: String
+  let value: String
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .xs) {
+      Text(label).font(.caption1).foregroundStyle(.secondaryText)
+      Text(value).font(.body2).weight(.semibold).foregroundStyle(.foreground).selectable()
+    }
+  }
+}
+
+/// A trip (`TripCard`): the airline and flight, the route, when, the confirmation code, the hotel and its nights.
+struct TripCard: View {
+  let data: CardData
+
+  var body: some View {
+    let departs = formatCardDate(data.departureTime, .weekdayTime)
+    let arrives = formatCardDate(data.arrivalTime, .time)
+    CardFrame(title: String(localized: "cards.trip.header")) {
+      if let airline = data.airline {
+        Text(data.flightNumber.map { n in "\(airline) · \(n)" } ?? airline).font(.body).weight(.semibold).foregroundStyle(.foreground)
+      }
+      if data.departure != none || data.arrival != none {
+        HStack(alignment: .center, spacing: .sm) {
+          Text(data.departure ?? "—").font(.body2).weight(.medium).foregroundStyle(.foreground)
+          Icon(.arrowRight).size(.sm).foregroundStyle(.secondaryText)
+          Text(data.arrival ?? "—").font(.body2).weight(.medium).foregroundStyle(.foreground)
+        }
+      }
+      if let leaves = departs {
+        Text(arrives.map { a in "\(leaves) → \(a)" } ?? leaves).font(.body2).foregroundStyle(.secondaryText)
+      }
+      if let code = data.confirmationCode { LabelledValue(label: String(localized: "cards.trip.confirmation"), value: code) }
+      if let hotel = data.hotel {
+        let from = formatCardDate(data.checkIn, .day)
+        let to = formatCardDate(data.checkOut, .day)
+        let nights = from.map { f in to.map { t in "\(f) – \(t)" } ?? f }
+        DetailLine(glyph: .building, text: nights.map { n in "\(hotel) · \(n)" } ?? hotel, tone: .foreground)
+      }
+    }
+  }
+}
+
+/// A purchase (`PurchaseCard`): the shop, the amount, the order number, up to three items and how many more.
+struct PurchaseCard: View {
+  let data: CardData
+
+  var body: some View {
+    CardFrame(title: String(localized: "cards.purchase.header")) {
+      if let merchant = data.merchant { Text(merchant).font(.body).weight(.semibold).foregroundStyle(.foreground) }
+      if let amount = data.amount { Text(formatMoney(amount, data.currency)).font(.title3).weight(.bold).foregroundStyle(.foreground) }
+      if let order = data.orderNumber { LabelledValue(label: String(localized: "cards.purchase.order"), value: order) }
+      if !data.items.isEmpty {
+        VStack(alignment: .leading, spacing: .none) {
+          for (index, item) in data.items.prefix(3).enumerated() {
+            Text("· \(item)").font(.body2).foregroundStyle(.secondaryText).id(index)
+          }
+          if data.items.count > 3 {
+            Text(String(localized: "cards.purchase.moreItems", count: data.items.count - 3)).font(.body2).foregroundStyle(.secondaryText)
+          }
+        }
+      }
+    }
+  }
+}
+
+/// A bill (`BillCard`): who bills, the amount, when it is due (overdue in the danger colour), the account.
+struct BillCard: View {
+  let data: CardData
+
+  var body: some View {
+    let due = formatCardDate(data.dueDate, .weekday)
+    let overdue = isPastDue(data.dueDate, now: Date.now)
+    CardFrame(title: String(localized: "cards.bill.header")) {
+      if let biller = data.biller { Text(biller).font(.body).weight(.semibold).foregroundStyle(.foreground) }
+      if let amount = data.amount { Text(formatMoney(amount, data.currency)).font(.title3).weight(.bold).foregroundStyle(.foreground) }
+      if let day = due {
+        DetailLine(
+          glyph: .calendarSchedule,
+          text: String(localized: overdue ? "cards.bill.overdue" : "cards.bill.due", args: ["date": day]),
+          tone: overdue ? .destructive : .secondaryText,
+        )
+      }
+      if let account = data.accountNumber { LabelledValue(label: String(localized: "cards.bill.account"), value: account) }
+    }
+  }
+}
+
+/// A package (`PackageCard`): the shop, its status, the carrier, the tracking number, when it should arrive.
+struct PackageCard: View {
+  let data: CardData
+
+  var body: some View {
+    let eta = formatCardDate(data.estimatedDelivery, .weekday)
+    CardFrame(title: String(localized: "cards.package.header")) {
+      if let merchant = data.merchant { Text(merchant).font(.body).weight(.semibold).foregroundStyle(.foreground) }
+      if let status = data.status {
+        switch packageStatusTone(status) {
+        case .warning: Badge(status).style(.subtle).tint(.warning)
+        case .success: Badge(status).style(.subtle).tint(.success)
+        case .info: Badge(status).style(.subtle).tint(.info)
+        case .neutral: Badge(status).style(.subtle).tint(.neutral)
+        }
+      }
+      if let carrier = data.carrier { DetailLine(glyph: .route, text: carrier) }
+      if let tracking = data.trackingNumber { LabelledValue(label: String(localized: "cards.package.tracking"), value: tracking) }
+      if let day = eta { DetailLine(glyph: .calendarEvent, text: String(localized: "cards.package.estimated", args: ["date": day])) }
+    }
+  }
+}
+
+/// An event (`EventCard`): its title, when, where, who organizes it, and Add to Calendar and Google Calendar when its interval reads;
+/// a start that shows but cannot be exported says so.
+struct EventCard: View {
+  let data: CardData
+  @Environment(\.openURL) private var openURL
+
+  func addToCalendar(_ times: CalendarTimes) {
+    let ics = generateIcs(data, times, now: Date.now, labels: calendarLabels())
+    Task {
+      do {
+        let _ = try await saveFile(data: ics, name: icsFilename(data), type: "text/calendar")
+      } catch {
+        toast.error(String(localized: "ui.event.openFailed"))
+      }
+    }
+  }
+
+  var body: some View {
+    let times = calendarTimes(data)
+    let allDay = isDateOnly(data.startTime)
+    let starts = formatCardDate(data.startTime, .weekdayTime)
+    let ends = starts != none && !allDay ? formatCardDate(data.endTime, .time) : none
+    CardFrame(title: String(localized: "cards.event.header")) {
+      if let title = data.title { Text(title).font(.body).weight(.semibold).foregroundStyle(.foreground) }
+      if let start = starts { DetailLine(glyph: .time, text: ends.map { e in "\(start) – \(e)" } ?? start) }
+      if let place = data.location { DetailLine(glyph: .mapPin, text: place) }
+      if let organizer = data.organizer { DetailLine(glyph: .user, text: organizer) }
+      if starts != none && times == none {
+        Text(String(localized: "cards.event.exportUnavailable")).font(.body2).foregroundStyle(.secondaryText).liveRegion(.polite)
+      }
+      if let interval = times {
+        HStack(alignment: .center, spacing: .sm) {
+          Button(Icon(.calendar), Text(String(localized: "cards.event.addToCalendar"))).style(.subtle).onPress { addToCalendar(interval) }
+          Button(String(localized: "cards.event.googleCalendar")).style(.subtle).onPress {
+            if let url = URL(string: googleCalendarUrl(data, interval, labels: calendarLabels())) { openURL(url) }
+          }
+        }
+        .wrap()
+      }
+    }
+  }
+}
+
+/// A card's glyph in the preview rail (`CARD_CONFIG`).
+func previewGlyph(_ kind: CardKind) -> Glyph {
+  switch kind {
+  case .trip: return .sendPlane
+  case .purchase: return .shoppingBag3
+  case .event: return .calendar
+  case .bill: return .fileList2
+  case .package: return .box3
+  }
+}
+
+/// A card in the list's preview rail (`CardPreview`): its glyph and its line (three at most), 256 wide, on Bloom's one card surface
+/// (Bloom draws no tinted cards).
+public struct CardPreview: View {
+  let card: MessageCard
+
+  public var body: some View {
+    Card {
+      HStack(alignment: .center, spacing: .none) {
+        VStack(alignment: .center, spacing: .none) { Icon(previewGlyph(card.kind)).size(.xl).foregroundStyle(.secondaryText) }
+          .justify(.center)
+          .frame(width: "64")
+        Text(cardSummary(card)).font(.body2).lines(3).padding(.all, .md).grow()
+      }
+    }
+    .style(.subtle)
+    .radius(.sm)
+    .outline(.hairline)
+    .elevation(.none)
+    .clipped()
+    .frame(width: "256")
+    .shrink(.never)
+  }
+}

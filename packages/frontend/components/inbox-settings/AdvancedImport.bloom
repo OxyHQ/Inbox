@@ -1,0 +1,5 @@
+// Settings → Advanced's import on Android: none (`Platform.OS === 'web'` only in the Expo app). The web's is `AdvancedImport.web.bloom`.
+
+struct AdvancedImport: View {
+  var body: some View { EmptyView() }
+}

@@ -14,3 +14,21 @@ public func settingsKey() -> QueryKey { mailKey(["settings"]) }
 /// The person's templates (`emailKeys.templates`): the composer's picker and Settings → Advanced.
 @MainActor
 public func templatesKey() -> QueryKey { mailKey(["templates"]) }
+
+/// The person's contacts for a search (`emailKeys.contacts.list(q)`): none is every contact.
+@MainActor
+public func contactsKey(_ query: String?) -> QueryKey { mailKey(["contacts", query ?? ""]) }
+
+/// Every list of contacts, whatever its search: what a write makes stale.
+@MainActor
+public func invalidateContacts() {
+  QueryCache.shared.invalidate(where: { key in key.first == String.encode("contacts") })
+}
+
+/// The person's rules (`emailKeys.filters`).
+@MainActor
+public func filtersKey() -> QueryKey { mailKey(["filters"]) }
+
+/// The person's bundles (`emailKeys.bundles`).
+@MainActor
+public func bundlesKey() -> QueryKey { mailKey(["bundles"]) }

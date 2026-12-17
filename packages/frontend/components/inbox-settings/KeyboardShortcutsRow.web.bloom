@@ -1,0 +1,23 @@
+// Settings → Inbox's keyboard shortcuts on the web: a row whose View opens the list's shortcut help (`KeyboardShortcutsHelp`, drawn
+// once by the shell: `openKeyboardShortcuts()`), the settings closed first.
+
+import MailSelection
+import SettingsDialog
+
+struct KeyboardShortcutsRow: View {
+  var body: some View {
+    let shortcuts = String(localized: "ui.settings.inbox.shortcuts")
+    SettingsBlock(
+      label: shortcuts,
+      rows: {
+        settingsRow(
+          shortcuts,
+          String(localized: "ui.settings.inbox.shortcutsDescription"),
+          Button(String(localized: "ui.settings.inbox.shortcutsOpen")).style(.subtle).onPress {
+            inboxSettings.close(then: { openKeyboardShortcuts() })
+          },
+        )
+      },
+    )
+  }
+}

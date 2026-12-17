@@ -65,3 +65,132 @@ test("the account's colour is written with its portable theme, the mode kept") {
   #expect(update["themePreference"]?["mode"]?.string == "dark")
   #expect(accountColorUpdate("teal", mode: "auto")["themePreference"]?["mode"]?.string == "system")
 }
+
+func mailSettings(signature: String = "", enabled: Bool = false, subject: String? = none, body: String? = none, start: String? = none, forward: String? = none) -> EmailSettings {
+  EmailSettings(
+    signature: signature,
+    autoReply: AutoReply(enabled: enabled, subject: subject, body: body, startDate: start, endDate: none),
+    autoForwardTo: forward,
+    autoForwardKeepCopy: none,
+    address: none,
+  )
+}
+
+test("a field the person never edited takes the settings that arrive late") {
+  var draft = settingsDraft(none)
+  draft.autoReplySubject = "Away"
+  let merged = mergeSettingsDraft(draft, previous: settingsDraft(none), next: settingsDraft(mailSettings(signature: "Ada", subject: "Old")))
+  #expect(merged.signature == "Ada")
+  #expect(merged.autoReplySubject == "Away")
+}
+
+test("an edited vacation subject is kept, the untouched body carried forward") {
+  let before = mailSettings(enabled: true, subject: "Out", body: "Back Monday")
+  var draft = settingsDraft(before)
+  draft.autoReplySubject = "Away"
+  let after = mailSettings(enabled: true, subject: "Out", body: "Back Tuesday")
+  let merged = mergeSettingsDraft(draft, previous: settingsDraft(before), next: settingsDraft(after))
+  #expect(merged.autoReplySubject == "Away")
+  #expect(merged.autoReplyBody == "Back Tuesday")
+}
+
+test("Save sends only what changed, the responder whole with the window the server holds") {
+  let saved = mailSettings(signature: "Ada", enabled: false, start: "2026-12-20")
+  var draft = settingsDraft(saved)
+  #expect(settingsPatch(saved, draft) == none)
+  draft.autoReplyEnabled = true
+  let patch = settingsPatch(saved, draft)
+  #expect(patch?["signature"] == none)
+  #expect(patch?["autoReply"]?["enabled"]?.bool == true)
+  #expect(patch?["autoReply"]?["startDate"]?.string == "2026-12-20")
+  #expect(patch?["autoForwardTo"] == none)
+  var forward = settingsDraft(saved)
+  forward.autoForwardTo = "  ann@oxy.so "
+  #expect(settingsPatch(saved, forward)?["autoForwardTo"]?.string == "ann@oxy.so")
+  #expect(settingsPatch(saved, forward)?["autoReply"] == none)
+}
+
+func label(_ id: String, _ name: String) -> MailLabel { MailLabel(_id: id, name: name, color: "#4285f4", order: 0, system: false) }
+
+test("a label name is taken case-insensitively, the label being renamed aside") {
+  let labels = [label("a", "Work"), label("b", " Travel ")]
+  #expect(isLabelNameTaken(labels, "work"))
+  #expect(isLabelNameTaken(labels, "travel"))
+  #expect(!isLabelNameTaken(labels, "WORK", exceptId: "a"))
+  #expect(!isLabelNameTaken(labels, "Home"))
+}
+
+test("a new label's colours keep the Expo app's names") {
+  #expect(labelColorKey("#4285f4") == "blue")
+  #expect(labelColorKey("#607d8b") == "gray")
+  #expect(labelColorKey("#000000") == "blue")
+  #expect(LABEL_COLORS.count == LABEL_COLOR_NAMES.count)
+}
+
+func contact(_ id: String) -> Contact { Contact(_id: id, name: id, email: "\(id)@oxy.so", company: none, notes: none, starred: false) }
+
+func contactsPage(_ ids: [String], offset: Int, hasMore: Bool) -> ContactsPage {
+  ContactsPage(contacts: ids.map { contact($0) }, pagination: Pagination(total: 300, limit: 100, offset: offset, hasMore: hasMore, nextCursor: none))
+}
+
+test("contacts page on, and stop at the end or at an empty page") {
+  #expect(nextContactsOffset(contactsPage(["a", "b"], offset: 0, hasMore: true)) == 100)
+  #expect(nextContactsOffset(contactsPage(["a"], offset: 100, hasMore: false)) == none)
+  #expect(nextContactsOffset(contactsPage([], offset: 200, hasMore: true)) == none)
+}
+
+test("a contact repeated by a shifted page is shown once") {
+  let rows = uniqueContacts([contactsPage(["a", "b"], offset: 0, hasMore: true), contactsPage(["b", "c"], offset: 100, hasMore: false)])
+  #expect(rows.map { $0._id } == ["a", "b", "c"])
+}
+
+test("a new contact leaves its empty optional fields out, an edit clears them") {
+  var form = ContactForm(name: " Ann ", email: "ann@oxy.so ")
+  #expect(contactFormValid(form))
+  let created = contactFields(form)
+  #expect(created.name == "Ann")
+  #expect(created.company == none)
+  form.editingId = "c1"
+  #expect(contactFields(form).company == "")
+  #expect(!contactFormValid(ContactForm(name: "Ann", email: "ann@oxy")))
+  #expect(!contactFormValid(ContactForm(name: " ", email: "ann@oxy.so")))
+}
+
+test("a typed size is read as bytes") {
+  #expect(parseByteSize("5000") == 5000)
+  #expect(parseByteSize("5 KB") == 5120)
+  #expect(parseByteSize("2.5MB") == 2621440)
+  #expect(parseByteSize("1 gb") == 1073741824)
+  #expect(parseByteSize("five") == none)
+  #expect(parseByteSize("") == none)
+}
+
+test("a new rule's condition: an attachment is equals true, a size is sent in bytes") {
+  #expect(filterCondition(field: "has-attachment", operator: "contains", value: "") == FilterCondition(field: "has-attachment", operator: "equals", value: "true"))
+  #expect(filterCondition(field: "size", operator: "greater-than", value: "5 MB")?.value == "5242880")
+  #expect(filterCondition(field: "size", operator: "greater-than", value: "big") == none)
+  #expect(filterCondition(field: "from", operator: "contains", value: "  ann ")?.value == "ann")
+  #expect(operatorsForField("size") == ["greater-than", "less-than"])
+  #expect(operatorsForField("has-attachment").isEmpty)
+  #expect(!operatorsForField("from").contains("less-than"))
+  #expect(filterFormValid(name: "Big", field: "size", value: "5 MB"))
+  #expect(!filterFormValid(name: "Big", field: "size", value: "big"))
+  #expect(!filterFormValid(name: " ", field: "has-attachment", value: ""))
+}
+
+func bundle(_ id: String, _ order: Int) -> EmailBundle { EmailBundle(_id: id, name: id, enabled: true, order: order) }
+
+test("a bundle moves one place by swapping its order with its neighbour's, planned once") {
+  let bundles = [bundle("c", 30), bundle("a", 10), bundle("b", 20)]
+  let up = planBundleSwap(bundles, "b", up: true)
+  #expect(up?.count == 2)
+  #expect(up?[0].0 == "b" && up?[0].1 == 10)
+  #expect(up?[1].0 == "a" && up?[1].1 == 20)
+  #expect(planBundleSwap(bundles, "a", up: true) == none)
+  #expect(planBundleSwap(bundles, "c", up: false) == none)
+}
+
+test("the import says both numbers, the plural the total's") {
+  #expect(importSummary(ImportResult(imported: 2, total: 3)) == "Imported 2 of 3 emails.")
+  #expect(importSummary(ImportResult(imported: 1, total: 1)) == "Imported 1 of 1 email.")
+}

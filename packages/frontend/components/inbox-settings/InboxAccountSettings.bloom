@@ -1,0 +1,273 @@
+// Settings → Account (`AccountSection.tsx`): who is signed in, the mail settings the person edits here (the signature, the vacation
+// responder, forwarding) and Sign out. The edits are a draft: a newer answer from the server refreshes only the fields the person has
+// not touched, the draft belongs to the account it was started under (another account in front makes it unsavable, to be discarded),
+// and Save sends only what changed, so the responder's window this page does not show is kept.
+
+import EmailApi
+import MailReads
+import OxyClient
+import OxyHost
+import Session
+import SettingsDialog
+
+/// The form's fields (`SettingsDraft`).
+public struct SettingsDraft: Equatable {
+  public var signature: String = ""
+  public var autoReplyEnabled: Bool = false
+  public var autoReplySubject: String = ""
+  public var autoReplyBody: String = ""
+  public var autoForwardTo: String = ""
+  public var autoForwardKeepCopy: Bool = true
+}
+
+/// The form as the server's settings fill it (`toDraft`); none is the empty form.
+public func settingsDraft(_ settings: EmailSettings?) -> SettingsDraft {
+  guard let saved = settings else { return SettingsDraft() }
+  return SettingsDraft(
+    signature: saved.signature,
+    autoReplyEnabled: saved.autoReply.enabled,
+    autoReplySubject: saved.autoReply.subject ?? "",
+    autoReplyBody: saved.autoReply.body ?? "",
+    autoForwardTo: saved.autoForwardTo ?? "",
+    autoForwardKeepCopy: saved.autoForwardKeepCopy ?? true,
+  )
+}
+
+/// The person's edits carried over a newer answer (`mergeSettingsDraft`): a field still as the previous answer had it takes the new
+/// answer's value; one the person changed keeps theirs.
+public func mergeSettingsDraft(_ draft: SettingsDraft, previous: SettingsDraft, next: SettingsDraft) -> SettingsDraft {
+  SettingsDraft(
+    signature: draft.signature == previous.signature ? next.signature : draft.signature,
+    autoReplyEnabled: draft.autoReplyEnabled == previous.autoReplyEnabled ? next.autoReplyEnabled : draft.autoReplyEnabled,
+    autoReplySubject: draft.autoReplySubject == previous.autoReplySubject ? next.autoReplySubject : draft.autoReplySubject,
+    autoReplyBody: draft.autoReplyBody == previous.autoReplyBody ? next.autoReplyBody : draft.autoReplyBody,
+    autoForwardTo: draft.autoForwardTo == previous.autoForwardTo ? next.autoForwardTo : draft.autoForwardTo,
+    autoForwardKeepCopy: draft.autoForwardKeepCopy == previous.autoForwardKeepCopy ? next.autoForwardKeepCopy : draft.autoForwardKeepCopy,
+  )
+}
+
+/// What Save sends (`handleSave`): only the fields that changed from the saved settings. The responder is sent whole when any of its
+/// fields changed, with the window the server holds (it rewrites the whole responder). None when nothing changed.
+public func settingsPatch(_ saved: EmailSettings, _ draft: SettingsDraft) -> JSONValue? {
+  let before = settingsDraft(saved)
+  var fields: [String: JSONValue] = [:]
+  if draft.signature != before.signature { fields["signature"] = String.encode(draft.signature) }
+  let replyChanged = draft.autoReplyEnabled != before.autoReplyEnabled || draft.autoReplySubject != before.autoReplySubject || draft.autoReplyBody != before.autoReplyBody
+  if replyChanged {
+    fields["autoReply"] = jsonObject([
+      "enabled": Bool.encode(draft.autoReplyEnabled),
+      "subject": String.encode(draft.autoReplySubject),
+      "body": String.encode(draft.autoReplyBody),
+      "startDate": saved.autoReply.startDate.map { String.encode($0) } ?? JSONValue.null,
+      "endDate": saved.autoReply.endDate.map { String.encode($0) } ?? JSONValue.null,
+    ])
+  }
+  let forwardTo = draft.autoForwardTo.trimmed()
+  if forwardTo != before.autoForwardTo.trimmed() { fields["autoForwardTo"] = String.encode(forwardTo) }
+  if draft.autoForwardKeepCopy != before.autoForwardKeepCopy { fields["autoForwardKeepCopy"] = Bool.encode(draft.autoForwardKeepCopy) }
+  return fields.isEmpty ? none : jsonObject(fields)
+}
+
+/// The account's name as the identity row says it: its display name, else its handle, else "Account".
+func mailAccountName(_ user: OxyUser?) -> String {
+  if let name = user?.name?.displayName, !name.isEmpty { return name }
+  if let handle = user?.username, !handle.isEmpty { return handle }
+  return String(localized: "ui.settings.account.title")
+}
+
+/// The account's address: its email, else `<username>@oxy.so`.
+func mailAccountAddress(_ user: OxyUser?) -> String {
+  guard let account = user else { return "" }
+  if let email = account.email, !email.isEmpty { return email }
+  return "\(account.username ?? "")@oxy.so"
+}
+
+struct InboxAccountSettings: View {
+  private let session = Session.shared
+  @Query(key: settingsKey(), enabled: mailReadable())
+  private var settings: EmailSettings = { signal in try await mailApi().getSettings(cancellation: signal) }
+  /// The form.
+  @State private var draft = SettingsDraft()
+  /// The server's answer the draft was last refreshed from.
+  @State private var snapshot: EmailSettings? = none
+  /// The account the draft was started under; none while it holds no edit.
+  @State private var owner: String? = none
+  @State private var saving = false
+
+  /// A field changed: the draft belongs to the account in front, once.
+  func edit(_ next: SettingsDraft) {
+    draft = next
+    if owner == none { owner = session.accountId }
+    if next == settingsDraft(snapshot) { owner = none }
+  }
+
+  /// A newer answer refreshes the fields the person has not touched.
+  func refresh(_ next: EmailSettings?) {
+    let merged = mergeSettingsDraft(draft, previous: settingsDraft(snapshot), next: settingsDraft(next))
+    snapshot = next
+    draft = merged
+    if merged == settingsDraft(next) { owner = none }
+  }
+
+  func discard() {
+    draft = settingsDraft(settings.value)
+    snapshot = settings.value
+    owner = none
+  }
+
+  /// The draft was started under an account no longer in front.
+  func draftUnavailable() -> Bool { owner != none && owner != session.accountId }
+
+  func save() {
+    guard let saved = settings.value else { return }
+    let forwardTo = draft.autoForwardTo.trimmed()
+    if !forwardTo.isEmpty && !isValidRecipientEmail(forwardTo) {
+      toast.error(String(localized: "compose.toast.invalidEmail"))
+      return
+    }
+    if draftUnavailable() { return }
+    guard let patch = settingsPatch(saved, draft) else { return }
+    let account = session.accountId
+    saving = true
+    Task {
+      do {
+        try await mailApi().updateSettings(patch)
+        if session.accountId == account {
+          toast.success(String(localized: "ui.settings.account.updated"))
+          QueryCache.shared.invalidate(settingsKey())
+        }
+      } catch {
+        toast.error(String(localized: "ui.settings.account.saveFailed"))
+      }
+      saving = false
+    }
+  }
+
+  /// Asks first (`signOutTitle`), then signs the account out of this device.
+  func signOut() {
+    Task {
+      let sure = await confirm(
+        title: String(localized: "ui.settings.account.signOutTitle"),
+        message: String(localized: "ui.settings.account.signOutDescription"),
+        confirmLabel: String(localized: "ui.settings.account.signOut"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      await session.signOut()
+      toast.success(String(localized: "ui.settings.account.signedOut"))
+    }
+  }
+
+  var body: some View {
+    let user = session.user
+    let dirty = draft != settingsDraft(settings.value)
+    let signature = String(localized: "ui.settings.account.signature")
+    let vacation = String(localized: "ui.settings.account.vacation")
+    let subject = String(localized: "ui.settings.account.subjectPlaceholder")
+    let message = String(localized: "ui.settings.account.messagePlaceholder")
+    let forwarding = String(localized: "ui.settings.account.forwarding")
+    let keepCopy = String(localized: "ui.settings.account.keepCopy")
+    let signOutLabel = String(localized: "ui.settings.account.signOut")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(label: none, rows: { settingsRow(mailAccountName(user), none, SettingsValue(mailAccountAddress(user))) })
+      SettingsBlock(
+        label: signature,
+        rows: {
+          settingsRow(
+            signature,
+            none,
+            TextEditor(Binding(get: draft.signature, set: { text in var n = draft; n.signature = text; edit(n) }))
+              .placeholder(String(localized: "ui.settings.account.signaturePlaceholder"))
+              .rows(4),
+          )
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.account.autoReply"),
+        rows: {
+          settingsRow(
+            vacation,
+            String(localized: draft.autoReplyEnabled ? "ui.settings.account.vacationOn" : "ui.settings.account.vacationOff"),
+            Toggle(Binding(get: draft.autoReplyEnabled, set: { on in var n = draft; n.autoReplyEnabled = on; edit(n) })).label(vacation),
+          )
+          if draft.autoReplyEnabled {
+            settingsRow(subject, none, TextField(Binding(get: draft.autoReplySubject, set: { text in var n = draft; n.autoReplySubject = text; edit(n) }), subject))
+            settingsRow(
+              message,
+              none,
+              TextEditor(Binding(get: draft.autoReplyBody, set: { text in var n = draft; n.autoReplyBody = text; edit(n) }), message).rows(4),
+            )
+          }
+        },
+      )
+      SettingsBlock(
+        label: forwarding,
+        rows: {
+          settingsRow(
+            forwarding,
+            none,
+            TextField(Binding(get: draft.autoForwardTo, set: { text in var n = draft; n.autoForwardTo = text; edit(n) }), forwarding)
+              .placeholder(String(localized: "ui.settings.account.forwardingPlaceholder"))
+              .keyboard(.emailAddress)
+              .autocapitalize(.none),
+          )
+          if !draft.autoForwardTo.trimmed().isEmpty {
+            settingsRow(
+              keepCopy,
+              String(localized: "ui.settings.account.keepCopyDescription"),
+              Toggle(Binding(get: draft.autoForwardKeepCopy, set: { on in var n = draft; n.autoForwardKeepCopy = on; edit(n) })).label(keepCopy),
+            )
+          }
+        },
+      )
+      if settings.value == none {
+        SettingsBlock(
+          label: none,
+          rows: {
+            GroupedSectionItem(
+              String(localized: settings.isLoading ? "ui.settings.account.loadingSettings" : "ui.settings.account.settingsUnavailable"),
+            )
+            .lines(0)
+          },
+        )
+      }
+      if draftUnavailable() {
+        SettingsBlock(
+          label: none,
+          rows: {
+            settingsRow(
+              String(localized: "ui.settings.account.draftSessionChanged"),
+              none,
+              Button(String(localized: "ui.settings.account.discardDraft")).style(.subtle).onPress { discard() },
+            )
+          },
+        )
+      }
+      if dirty {
+        let saveLabel = String(localized: "ui.settings.account.saveChanges")
+        SettingsBlock(
+          label: none,
+          rows: {
+            settingsRow(
+              saveLabel,
+              none,
+              Button(saveLabel).loading(saving).disabled(saving || draftUnavailable() || settings.value == none).onPress { save() },
+            )
+          },
+        )
+      }
+      SettingsBlock(
+        label: String(localized: "ui.settings.account.actions"),
+        rows: {
+          settingsRow(
+            signOutLabel,
+            String(localized: "ui.settings.account.signOutDevice"),
+            Button(signOutLabel).style(.subtle).onPress { signOut() },
+          )
+        },
+      )
+    }
+    .onChange(of: settings.value) { _, next in refresh(next) }
+  }
+}

@@ -1,0 +1,258 @@
+// Settings → Contacts (`ContactsSection.tsx`): the person's address book, searched once they pause typing, a page of 100 at a time
+// with "Load more contacts", each contact edited in the form below or deleted after a confirmation; the same form adds a new one. The
+// form belongs to the account it was started under: with another account in front it can only be discarded.
+
+import EmailApi
+import Illustrations
+import MailReads
+import Session
+import SettingsDialog
+
+/// The form's address rule (`isValidEmail`): something, an @, something, a dot, something.
+public func isContactEmail(_ value: String) -> Bool {
+  guard let rule = try? Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$") else { return false }
+  return rule.isMatch(value)
+}
+
+/// The form (`ContactForm`).
+public struct ContactForm: Equatable {
+  public var editingId: String? = none
+  public var name: String = ""
+  public var email: String = ""
+  public var company: String = ""
+  public var notes: String = ""
+  public var starred: Bool = false
+}
+
+/// The form ready to save: a name and a usable address.
+public func contactFormValid(_ form: ContactForm) -> Bool {
+  !form.name.trimmed().isEmpty && isContactEmail(form.email.trimmed())
+}
+
+/// What the form saves: trimmed; on an edit an empty optional field clears its value, on a new contact it is left out.
+public func contactFields(_ form: ContactForm) -> ContactFields {
+  let editing = form.editingId != none
+  let company = form.company.trimmed()
+  let notes = form.notes.trimmed()
+  return ContactFields(
+    name: form.name.trimmed(),
+    email: form.email.trimmed(),
+    company: editing || !company.isEmpty ? company : none,
+    notes: editing || !notes.isEmpty ? notes : none,
+    starred: form.starred,
+  )
+}
+
+/// A contact's row title: a star before a starred one.
+func contactTitle(_ contact: Contact) -> String { contact.starred ? "★ \(contact.name)" : contact.name }
+
+/// A contact's row description: the address, and the company after it.
+func contactDescription(_ contact: Contact) -> String {
+  guard let company = contact.company, !company.isEmpty else { return contact.email }
+  return "\(contact.email) · \(company)"
+}
+
+struct ContactsSettings: View {
+  private let session = Session.shared
+  /// What the search field holds, and what was searched once the typing paused.
+  @State private var search = ""
+  @State private var searched = ""
+  @State private var form = ContactForm()
+  /// The account the form was started under; none while it holds nothing.
+  @State private var owner: String? = none
+  @State private var submitting = false
+
+  @PagedQuery(key: contactsKey(searched.trimmed().isEmpty ? none : searched.trimmed()), initialPage: 0, nextPage: { last, _ in nextContactsOffset(last) }, enabled: mailReadable())
+  private var pages: ContactsPage = { offset, signal in
+    try await mailApi().listContacts(query: searched.trimmed().isEmpty ? none : searched.trimmed(), offset: offset, cancellation: signal)
+  }
+
+  /// The form was started under an account no longer in front.
+  func formUnavailable() -> Bool { owner != none && owner != session.accountId }
+
+  /// A typed field: the form belongs to the account in front, once.
+  func setForm(_ next: ContactForm) {
+    form = next
+    if owner == none { owner = session.accountId }
+  }
+
+  func reset() {
+    form = ContactForm()
+    owner = none
+  }
+
+  func startEdit(_ contact: Contact) {
+    if formUnavailable() { return }
+    form = ContactForm(
+      editingId: contact._id,
+      name: contact.name,
+      email: contact.email,
+      company: contact.company ?? "",
+      notes: contact.notes ?? "",
+      starred: contact.starred,
+    )
+    owner = session.accountId
+  }
+
+  func submit() {
+    let snapshot = form
+    if !contactFormValid(snapshot) {
+      toast.error(String(localized: "contacts.toast.nameEmailRequired"))
+      return
+    }
+    if formUnavailable() { return }
+    let account = session.accountId
+    submitting = true
+    Task {
+      do {
+        if let id = snapshot.editingId {
+          try await mailApi().updateContact(id, contactFields(snapshot))
+        } else {
+          try await mailApi().createContact(contactFields(snapshot))
+        }
+        if session.accountId == account {
+          toast.success(String(localized: snapshot.editingId != none ? "contacts.toast.updated" : "contacts.toast.created"))
+          if form == snapshot { reset() }
+        }
+      } catch {
+        toast.error(String(localized: snapshot.editingId != none ? "ui.mutations.contactUpdateFailed" : "ui.mutations.contactCreateFailed"))
+      }
+      submitting = false
+      invalidateContacts()
+    }
+  }
+
+  func delete(_ contact: Contact) {
+    let account = session.accountId
+    Task {
+      let sure = await confirm(
+        title: String(localized: "ui.settings.contacts.deleteTitle"),
+        message: String(localized: "ui.settings.contacts.deleteDescription", args: ["name": contact.name]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      if session.accountId != account {
+        toast.error(String(localized: "contacts.toast.selectionExpired"))
+        return
+      }
+      do {
+        try await mailApi().deleteContact(contact._id)
+        toast.success(String(localized: "contacts.toast.deleted"))
+        if form.editingId == contact._id { reset() }
+      } catch {
+        toast.error(String(localized: "ui.mutations.contactDeleteFailed"))
+      }
+      invalidateContacts()
+    }
+  }
+
+  func contactControls(_ contact: Contact) -> some View {
+    HStack(alignment: .center, spacing: .sm) {
+      Button(Icon(.edit))
+        .style(.outline)
+        .tint(.neutral)
+        .label(String(localized: "ui.settings.contacts.edit", args: ["name": contact.name]))
+        .disabled(formUnavailable())
+        .onPress { startEdit(contact) }
+      Button(Icon(.deleteBin))
+        .style(.outline)
+        .tint(.neutral)
+        .label(String(localized: "ui.settings.contacts.delete", args: ["name": contact.name]))
+        .onPress { delete(contact) }
+    }
+  }
+
+  var body: some View {
+    let contacts = uniqueContacts(pages.pages)
+    let total = max(pages.pages.last?.pagination.total ?? contacts.count, contacts.count)
+    let searchLabel = String(localized: "ui.settings.contacts.search")
+    let nameLabel = String(localized: "ui.settings.contacts.name")
+    let emailLabel = String(localized: "ui.settings.contacts.email")
+    let companyLabel = String(localized: "ui.settings.contacts.company")
+    let notesLabel = String(localized: "ui.settings.contacts.notes")
+    let starLabel = String(localized: "ui.settings.contacts.star")
+    let loadMore = String(localized: "ui.settings.contacts.loadMore")
+    let saveLabel = String(localized: form.editingId != none ? "ui.settings.contacts.saveChanges" : "ui.settings.contacts.addContact")
+    let searching = !search.trimmed().isEmpty
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: none,
+        rows: {
+          settingsRow(searchLabel, none, TextField(Binding(get: search, set: { text in search = text }), searchLabel).size(.sm))
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.contacts.your"),
+        rows: {
+          Group {
+            if pages.isLoading {
+              ListSkeleton(count: 3)
+            } else if contacts.isEmpty {
+              EmptyState(String(localized: searching ? "ui.settings.contacts.noMatch" : "empty.contactsTitle"))
+                .style(.compact)
+                .illustration(OrganizeIllustration(size: 80.0))
+                .description(String(localized: searching ? "empty.contactsNoMatchDescription" : "empty.contactsDescription"))
+                .action(Button(String(localized: "search.clear")).onPress { search = "" })
+            } else {
+              ForEach(contacts, id: \._id) { contact in
+                settingsRow(contactTitle(contact), contactDescription(contact), contactControls(contact))
+              }
+              if pages.hasMore {
+                settingsRow(
+                  loadMore,
+                  String(localized: "ui.settings.contacts.showing", args: ["shown": "\(contacts.count)", "total": "\(total)"]),
+                  Button(loadMore)
+                    .style(.subtle)
+                    .loading(pages.isLoadingMore)
+                    .disabled(pages.isLoadingMore)
+                    .onPress { Task { try? await pages.loadMore() } },
+                )
+              }
+            }
+          }
+        },
+      )
+      SettingsBlock(
+        label: String(localized: form.editingId != none ? "ui.settings.contacts.editContact" : "ui.settings.contacts.addContact"),
+        rows: {
+          if formUnavailable() || session.accountId == none {
+            GroupedSectionItem(String(localized: formUnavailable() ? "contacts.form.sessionChanged" : "contacts.toast.sessionUnavailable")).lines(0)
+          }
+          settingsRow(nameLabel, none, TextField(Binding(get: form.name, set: { text in var f = form; f.name = text; setForm(f) }), nameLabel).size(.sm))
+          settingsRow(
+            emailLabel,
+            none,
+            TextField(Binding(get: form.email, set: { text in var f = form; f.email = text; setForm(f) }), emailLabel)
+              .size(.sm)
+              .keyboard(.emailAddress)
+              .autocapitalize(.none),
+          )
+          settingsRow(
+            companyLabel,
+            none,
+            TextField(Binding(get: form.company, set: { text in var f = form; f.company = text; setForm(f) }), companyLabel).size(.sm),
+          )
+          settingsRow(notesLabel, none, TextEditor(Binding(get: form.notes, set: { text in var f = form; f.notes = text; setForm(f) }), notesLabel).rows(3))
+          settingsRow(starLabel, none, Toggle(Binding(get: form.starred, set: { on in var f = form; f.starred = on; setForm(f) })).label(starLabel))
+          settingsRow(
+            saveLabel,
+            none,
+            HStack(alignment: .center, spacing: .sm) {
+              Button(saveLabel).loading(submitting).disabled(!contactFormValid(form) || submitting || formUnavailable()).onPress { submit() }
+              if form.editingId != none || formUnavailable() {
+                Button(String(localized: formUnavailable() ? "contacts.form.discard" : "common.cancel")).style(.subtle).onPress { reset() }
+              }
+            },
+          )
+        },
+      )
+    }
+    // Searched once the person pauses typing (250 ms), not once per keystroke.
+    .task(id: search) {
+      try? await sleep(for: .milliseconds(250.0))
+      searched = search
+    }
+  }
+}

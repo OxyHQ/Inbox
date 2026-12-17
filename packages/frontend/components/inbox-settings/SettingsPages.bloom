@@ -9,16 +9,24 @@ public struct InboxSettingsPage: View {
   let id: String
 
   public var body: some View {
-    if id == "appearance" {
+    if id == "account" {
+      InboxAccountSettings()
+    } else if id == "appearance" {
       AppearanceSettings()
     } else if id == "notifications" {
       NotificationsSettings()
     } else if id == "inbox-prefs" {
       InboxPrefsSettings()
+    } else if id == "labels" {
+      LabelsSettings()
+    } else if id == "contacts" {
+      ContactsSettings()
     } else if id == "privacy" {
       PrivacySettings()
     } else if id == "ai" {
       AISettings()
+    } else if id == "advanced" {
+      AdvancedSettings()
     } else if id == "storage" {
       StorageSettings()
     } else if id == "about" {

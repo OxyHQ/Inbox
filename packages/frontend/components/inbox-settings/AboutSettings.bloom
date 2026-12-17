@@ -6,6 +6,7 @@ import SettingsDialog
 public let LEGAL_LINKS: [LegalLink] = [
   LegalLink(key: "terms", url: "https://oxy.so/transparency/legal/terms/"),
   LegalLink(key: "privacy", url: "https://oxy.so/transparency/legal/privacy/"),
+  LegalLink(key: "healthPrivacy", url: "https://oxy.so/transparency/legal/health-privacy/"),
   LegalLink(key: "help", url: "https://oxy.so/help/"),
   LegalLink(key: "status", url: "https://oxy.so/status/"),
 ]
@@ -23,6 +24,8 @@ func legalLinkLabel(_ key: String) -> String {
     String(localized: "ui.settings.about.terms")
   case "privacy":
     String(localized: "ui.settings.about.privacy")
+  case "healthPrivacy":
+    String(localized: "ui.settings.about.healthPrivacy")
   case "help":
     String(localized: "ui.settings.about.help")
   default:

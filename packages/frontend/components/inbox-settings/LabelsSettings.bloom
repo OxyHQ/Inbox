@@ -1,0 +1,207 @@
+// Settings → Labels (`LabelsSection.tsx`): the person's labels, each renamed in place or deleted after a confirmation (a built-in one
+// is only named), then the form that makes a new one with its colour. A name another label has (case aside) is refused before the
+// round trip, and the server's 409 says the same.
+
+import EmailApi
+import Illustrations
+import MailActions
+import MailReads
+import SettingsDialog
+
+
+/// A label colour's name (`ui.settings.labels.colors.<name>`).
+func labelColorName(_ color: String) -> String {
+  switch labelColorKey(color) {
+  case "red":
+    String(localized: "ui.settings.labels.colors.red")
+  case "yellow":
+    String(localized: "ui.settings.labels.colors.yellow")
+  case "green":
+    String(localized: "ui.settings.labels.colors.green")
+  case "orange":
+    String(localized: "ui.settings.labels.colors.orange")
+  case "cyan":
+    String(localized: "ui.settings.labels.colors.cyan")
+  case "purple":
+    String(localized: "ui.settings.labels.colors.purple")
+  case "pink":
+    String(localized: "ui.settings.labels.colors.pink")
+  case "brown":
+    String(localized: "ui.settings.labels.colors.brown")
+  case "gray":
+    String(localized: "ui.settings.labels.colors.gray")
+  default:
+    String(localized: "ui.settings.labels.colors.blue")
+  }
+}
+
+/// What a failed write says: the name taken on a 409, else `fallback`.
+func labelFailure(_ error: Error, _ name: String, _ fallback: String) -> String {
+  if let http = error as? HTTPError, http.status == 409 {
+    return String(localized: "ui.mutations.labelNameTaken", args: ["name": name])
+  }
+  return fallback
+}
+
+struct LabelsSettings: View {
+  @Query(key: labelsKey(), enabled: mailReadable())
+  private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
+  @State private var newName = ""
+  @State private var newColor = LABEL_COLORS[0]
+  @State private var creating = false
+  /// The label being renamed, and the name typed for it.
+  @State private var editingId: String? = none
+  @State private var editingName = ""
+  @State private var renaming = false
+
+  /// The labels and the mail that shows them are read again.
+  func reread() {
+    QueryCache.shared.invalidate(labelsKey())
+    invalidateMailViews()
+  }
+
+  func create() {
+    let name = newName.trimmed()
+    if name.isEmpty { return }
+    if isLabelNameTaken(labels.value ?? [], name) {
+      toast.error(String(localized: "ui.mutations.labelNameTaken", args: ["name": name]))
+      return
+    }
+    creating = true
+    Task {
+      do {
+        let _ = try await mailApi().createLabel(name: name, color: newColor)
+        newName = ""
+        newColor = LABEL_COLORS[0]
+        toast.success(String(localized: "common.success"))
+      } catch {
+        toast.error(labelFailure(error, name, String(localized: "ui.mutations.labelCreateFailed")))
+      }
+      creating = false
+      QueryCache.shared.invalidate(labelsKey())
+    }
+  }
+
+  func rename(_ label: MailLabel) {
+    let name = editingName.trimmed()
+    if name.isEmpty { return }
+    if label.name == name {
+      // Nothing changed: the editor closes without a round trip.
+      editingId = none
+      editingName = ""
+      return
+    }
+    if isLabelNameTaken(labels.value ?? [], name, exceptId: label._id) {
+      toast.error(String(localized: "ui.mutations.labelNameTaken", args: ["name": name]))
+      return
+    }
+    renaming = true
+    Task {
+      do {
+        let _ = try await mailApi().renameLabel(label._id, name: name)
+        editingId = none
+        editingName = ""
+      } catch {
+        toast.error(labelFailure(error, name, String(localized: "ui.mutations.labelUpdateFailed")))
+      }
+      renaming = false
+      reread()
+    }
+  }
+
+  func delete(_ label: MailLabel) {
+    Task {
+      let sure = await confirm(
+        title: String(localized: "ui.settings.labels.deleteTitle"),
+        message: String(localized: "ui.settings.labels.deleteDescription", args: ["name": label.name]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      do {
+        try await mailApi().deleteLabel(label._id)
+        toast.success(String(localized: "common.success"))
+      } catch {
+        toast.error(String(localized: "ui.mutations.labelDeleteFailed"))
+      }
+      reread()
+    }
+  }
+
+  /// A label's controls: "Built-in" for the system's; Rename (or the name being typed and Save) and Delete for the person's own.
+  func controls(_ label: MailLabel) -> some View {
+    HStack(alignment: .center, spacing: .sm) {
+      if label.system {
+        SettingsValue(String(localized: "ui.settings.labels.builtIn")).muted()
+      } else {
+        if editingId == label._id {
+          TextField(Binding(get: editingName, set: { text in editingName = text }), String(localized: "ui.settings.labels.labelName"))
+            .size(.sm)
+            .onSubmit { rename(label) }
+          Button(String(localized: "ui.settings.labels.saveName")).disabled(renaming).onPress { rename(label) }
+        } else {
+          Button(Icon(.edit))
+            .style(.outline)
+            .tint(.neutral)
+            .label(String(localized: "ui.settings.labels.rename", args: ["name": label.name]))
+            .onPress {
+              editingId = label._id
+              editingName = label.name
+            }
+        }
+        Button(Icon(.deleteBin))
+          .style(.outline)
+          .tint(.neutral)
+          .label(String(localized: "ui.settings.labels.delete", args: ["name": label.name]))
+          .onPress { delete(label) }
+      }
+    }
+  }
+
+  var body: some View {
+    let all = labels.value ?? []
+    let labelName = String(localized: "ui.settings.labels.labelName")
+    let colorLabel = String(localized: "ui.settings.labels.colorLabel")
+    let add = String(localized: "ui.settings.labels.add")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: String(localized: "ui.settings.labels.your"),
+        rows: {
+          Group {
+          if all.isEmpty {
+            EmptyState(String(localized: "empty.labelsTitle"))
+              .style(.compact)
+              .illustration(OrganizeIllustration(size: 80.0))
+              .description(String(localized: "empty.labelsDescription"))
+          } else {
+            ForEach(all, id: \._id) { label in settingsRow(label.name, none, controls(label)) }
+          }
+          }
+        },
+      )
+      SettingsBlock(
+        label: String(localized: "ui.settings.labels.create"),
+        rows: {
+          settingsRow(
+            labelName,
+            none,
+            TextField(Binding(get: newName, set: { text in newName = text }), String(localized: "ui.settings.labels.newName"))
+              .size(.sm)
+              .onSubmit { create() },
+          )
+          settingsRow(
+            String(localized: "ui.settings.labels.color"),
+            none,
+            SettingsSelect(
+              colorLabel,
+              Binding(get: newColor, set: { color in newColor = color }),
+              LABEL_COLORS.map { color in ({ value: color, label: labelColorName(color) }) },
+            ),
+          )
+          settingsRow(add, none, Button(add).loading(creating).disabled(newName.trimmed().isEmpty || creating).onPress { create() })
+        },
+      )
+    }
+  }
+}

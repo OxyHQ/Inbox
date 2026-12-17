@@ -1,7 +1,8 @@
+import InboxAlia
 import Mailbox
 
-/// The inbox (`/`), the app's root view: the list panel holds its mail (components/mailbox); beside it, from `lg`, the reader waits for
-/// a conversation to be chosen.
+/// The inbox (`/`), the app's root view: the list panel holds its mail (components/mailbox); beside it, from `lg`, Alia's conversation
+/// until one of the mail's is chosen (`InboxAliaPanel`).
 struct InboxScreen: View {
-  var body: some View { MessageDetailEmpty() }
+  var body: some View { InboxAliaPanel() }
 }

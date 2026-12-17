@@ -1,7 +1,8 @@
+import InboxAlia
 import Mailbox
 
 /// A folder (`/sent`, `/drafts`, `/trash`, `/spam`, `/archive`, `/starred`, `/snoozed`, or one of the person's own by its id): the list
-/// panel reads it from the address. The Inbox is `/`, so `/inbox` goes there.
+/// panel reads it from the address. The Inbox is `/`, so `/inbox` goes there. Beside the list, Alia's conversation (`InboxAliaPanel`).
 struct MailboxScreen: View {
   let folder: String
 
@@ -9,7 +10,7 @@ struct MailboxScreen: View {
     if folder.lowercased() == "inbox" {
       Redirect(to: "/")
     } else {
-      MessageDetailEmpty()
+      InboxAliaPanel()
     }
   }
 }

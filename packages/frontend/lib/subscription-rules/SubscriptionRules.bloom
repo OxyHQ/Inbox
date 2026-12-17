@@ -1,0 +1,89 @@
+// What Subscriptions shows, as plain values (the Expo app's `SubscriptionsScreen`, `SubscriptionRow`'s `formatCadence`, `SubscriptionStacks`
+// and `useUnsubscribe`'s `markUnsubscribed`): each sender once across the pages, the piles by volume, how often a sender writes, how much
+// of it is opened, and a sender marked unsubscribed once the server confirmed it.
+
+import EmailApi
+
+/// A page of senders (`PAGE_SIZE`).
+public let SUBSCRIPTIONS_PAGE_SIZE = 30
+
+/// The most envelopes a pile draws (`MAX_ENVELOPES`): a heavy sender towers, one outlier does not push the list off the screen.
+public let MAX_ENVELOPES = 60
+
+/// Each sender once, in the server's order (`subscriptions`): offset pages over a live aggregate can bring a sender back on the next page.
+public func mergedSubscriptions(_ pages: [SubscriptionPage]) -> [Subscription] {
+  var seen: Set<String> = []
+  var out: [Subscription] = []
+  for page in pages {
+    for sub in page.subscriptions where !seen.contains(sub._id) {
+      seen.insert(sub._id)
+      out.append(sub)
+    }
+  }
+  return out
+}
+
+/// The senders still to decide on (`activeSubscriptions`), heaviest first (`SubscriptionStacks`' order).
+public func pileOrder(_ subscriptions: [Subscription]) -> [Subscription] {
+  subscriptions.filter { s in s.unsubscribed != true }.sorted { a, b in a.messageCount > b.messageCount }
+}
+
+/// How many envelopes a sender's pile draws.
+public func envelopeCount(_ subscription: Subscription) -> Int { min(subscription.messageCount, MAX_ENVELOPES) }
+
+/// How often a sender writes (`formatCadence`), from the span between its oldest and newest message: `daily`, `weekly`, `monthly` or
+/// `occasionally`; none when there is no span to measure (a sender seen once), but a same-day burst of three or more is daily.
+public func subscriptionCadence(_ subscription: Subscription) -> String? {
+  guard let oldest = Date.parse(iso8601: subscription.oldestDate), let latest = Date.parse(iso8601: subscription.latestDate) else { return none }
+  let weeks = latest.timeIntervalSince(oldest) / (7.0 * 24.0 * 60.0 * 60.0)
+  if weeks <= 0.0 { return subscription.messageCount >= 3 ? "daily" : none }
+  let perWeek = Double(subscription.messageCount) / weeks
+  if perWeek >= 5.0 { return "daily" }
+  if perWeek >= 0.75 { return "weekly" }
+  if perWeek >= 0.2 { return "monthly" }
+  return "occasionally"
+}
+
+/// How much of a sender's mail was opened, in percent (`readPercent`).
+public func readPercent(_ subscription: Subscription) -> Int {
+  if subscription.messageCount == 0 { return 0 }
+  return Int((Double(subscription.readCount ?? 0) / Double(subscription.messageCount) * 100.0).rounded())
+}
+
+/// The way out a sender offers (`isBlockOnly`): a `frequent` sender has no list to leave, only a block.
+public func blockOnly(_ subscription: Subscription) -> Bool { subscription.type == "frequent" }
+
+/// The pages with `senderAddress` marked unsubscribed at `at` (`markUnsubscribed`), its first time kept.
+public func markUnsubscribed(_ page: SubscriptionPage, _ senderAddress: String, at: String) -> SubscriptionPage {
+  SubscriptionPage(
+    subscriptions: page.subscriptions.map { s in
+      s._id != senderAddress ? s : Subscription(
+        _id: s._id,
+        name: s.name,
+        messageCount: s.messageCount,
+        readCount: s.readCount,
+        latestDate: s.latestDate,
+        oldestDate: s.oldestDate,
+        latestMessageId: s.latestMessageId,
+        hasListUnsubscribe: s.hasListUnsubscribe,
+        type: s.type,
+        senderAvatarPath: s.senderAvatarPath,
+        unsubscribed: true,
+        unsubscribedAt: s.unsubscribedAt ?? at,
+      )
+    },
+    pagination: page.pagination,
+  )
+}
+
+/// The toast's key after an unsubscribe (`useUnsubscribe`'s label): unsubscribed by the sender's link, a request mailed, else blocked.
+public func unsubscribeToastKey(_ method: String) -> String {
+  if method == "one-click" || method == "http" { return "subscriptions.toast.unsubscribed" }
+  if method == "mailto" { return "subscriptions.toast.requestSent" }
+  return "subscriptions.toast.blocked"
+}
+
+/// The next page's offset, as a paged read keeps it; none at the end.
+public func nextSubscriptionsPage(_ pagination: Pagination) -> String? {
+  pagination.hasMore ? "\(pagination.offset + pagination.limit)" : none
+}

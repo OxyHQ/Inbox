@@ -1,0 +1,226 @@
+// Subscriptions (the Expo app's `SubscriptionsScreen`, `SubscriptionStacks`, `SubscriptionRow`, `useSubscriptions`, `useUnsubscribe`): the
+// senders that write often, a page of the whole width. Over the list, a pile of envelopes per sender still to decide on, heaviest first,
+// one envelope per message, so a sender of 18 towers over one of 2; pressing a pile scrolls the list to its sender. Each row says how
+// much the sender writes, how often and how much of it is opened, its address, and the way out: Unsubscribe, or Block for a sender with
+// no list to leave. Once the server confirms it, the row says so and offers nothing more; the action is never retried by itself.
+// Reading draws Bloom's skeleton, never a spinner.
+
+import EmailApi
+import Illustrations
+import MailActions
+import MailReads
+import Mailbox
+import Session
+import SettingsDialog
+import SubscriptionRules
+
+/// An envelope's size in a pile (`ENVELOPE_WIDTH`, `ENVELOPE_HEIGHT`) and how much of each one under the top shows (`ENVELOPE_STEP`).
+let ENVELOPE_WIDTH = 60.0
+let ENVELOPE_HEIGHT = 40.0
+let ENVELOPE_STEP = 6.0
+
+/// The screen, behind the sign-in.
+public struct SubscriptionsScreen: View {
+  public var body: some View { PrivateContent(content: SubscriptionsBody()) }
+}
+
+/// A sender's pile (`EnvelopePile`): the top envelope whole, and under it the edge of each one beneath, a step each: the pile measures
+/// exactly the paper it holds.
+struct EnvelopePile: View {
+  let count: Int
+
+  var body: some View {
+    VStack(alignment: .center, spacing: .none) {
+      if count > 0 {
+        Image("envelope").contentFit(.contain).frame(width: ENVELOPE_WIDTH, height: ENVELOPE_HEIGHT)
+        for index in 1..<count {
+          VStack(alignment: .center, spacing: .none) {
+            Image("envelope").contentFit(.contain).frame(width: ENVELOPE_WIDTH, height: ENVELOPE_HEIGHT)
+          }
+          .frame(width: ENVELOPE_WIDTH, height: ENVELOPE_STEP)
+          .justify(.end)
+          .clipped()
+          .id(index)
+        }
+      }
+    }
+    .frame(width: ENVELOPE_WIDTH)
+    .accessibilityHidden(true)
+  }
+}
+
+/// The piles (`SubscriptionStacks`): one column per sender, its avatar and count over its pile, the piles growing up from one baseline.
+struct SubscriptionStacks: View {
+  let subscriptions: [Subscription]
+  let onSelect: (String) -> Void
+
+  var body: some View {
+    let ordered = pileOrder(subscriptions)
+    if !ordered.isEmpty {
+      ScrollArea {
+        HStack(alignment: .bottom, spacing: .md) {
+          for sub in ordered {
+            VStack(alignment: .center, spacing: .xs) {
+              Card {
+                VStack(alignment: .center, spacing: .xs) {
+                  Avatar(sub.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" }, { name: sub.name }).size(40)
+                  Text("\(sub.messageCount)").font(.body2).weight(.medium)
+                }
+                .padding(.all, .sm)
+              }
+              .style(.plain)
+              .label("\(sub.name), \(sub.messageCount)")
+              .onPress { onSelect(sub._id) }
+              EnvelopePile(count: envelopeCount(sub))
+            }
+            .shrink(.never)
+            .id(sub._id)
+          }
+        }
+        .padding(.horizontal, .lg)
+        .padding(.top, .xxl)
+      }
+      .axis(.horizontal)
+      .scrollbar(.never)
+      .label(String(localized: "drawer.subscriptions"))
+      .testID("subscriptions-carousel")
+    }
+  }
+}
+
+/// A sender (`SubscriptionRow`): what decides whether to keep it, its address, and the way out.
+struct SubscriptionRow: View {
+  let subscription: Subscription
+  let busy: Bool
+  let onUnsubscribe: (String, String) -> Void
+
+  var body: some View {
+    let block = blockOnly(subscription)
+    let cadence = subscriptionCadence(subscription).map { c in String(localized: "subscriptions.cadence.\(c)") }
+    let read = String(localized: "subscriptions.readPercent", args: ["percent": "\(readPercent(subscription))"])
+    let detail = [cadence ?? "", read].filter { s in !s.isEmpty }.joined(separator: ", ")
+    let count = String(localized: "subscriptions.messageCount", count: subscription.messageCount)
+    ListItem(subscription.name)
+      .prefix(Avatar(subscription.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" }, { name: subscription.name }).size(36))
+      .supporting("\(count) \(detail)\n\(subscription._id)")
+      .supportingLines(2)
+      .trailing(
+        VStack(spacing: .none) {
+          if subscription.unsubscribed == true {
+            Button(String(localized: block ? "subscriptions.blocked" : "subscriptions.unsubscribed")).style(.outline).tint(.neutral).disabled(true)
+          } else {
+            Button(String(localized: block ? "subscriptions.block" : "subscriptions.unsubscribe"))
+              .style(block ? .solid : .outline)
+              .tint(block ? .danger : .neutral)
+              .disabled(busy)
+              .loading(busy)
+              .onPress { onUnsubscribe(subscription._id, block ? "block" : "list-unsubscribe") }
+          }
+        },
+      )
+  }
+}
+
+/// The account's senders, read a page at a time.
+struct SubscriptionsBody: View {
+  @PagedQuery(
+    key: subscriptionsKey(),
+    initialPage: "0",
+    nextPage: { last, _ in nextSubscriptionsPage(last.pagination) },
+    staleTime: .minutes(5),
+    enabled: mailReadable(),
+  )
+  private var pages: SubscriptionPage = { offset, signal in
+    try await mailApi().listSubscriptions(limit: SUBSCRIPTIONS_PAGE_SIZE, offset: Int(offset) ?? 0, cancellation: signal)
+  }
+  /// The senders whose unsubscribe is out, by account and address.
+  @State private var pending: Set<String> = []
+  /// The row the list scrolls to (a pile pressed).
+  @State private var target: String? = none
+
+  func pendingKey(_ sender: String) -> String { "\(Session.shared.accountId ?? "")|\(sender)" }
+
+  /// Unsubscribes or blocks (`useUnsubscribe`): once per sender at a time, never retried; the confirmed row is marked at once and the
+  /// list left stale rather than read again (an older API would hand the sender back as subscribed under the person's finger); a block
+  /// moves the sender's mail, so the mail views are read again.
+  func unsubscribe(_ sender: String, _ method: String) {
+    let key = pendingKey(sender)
+    if pending.contains(key) { return }
+    let account = Session.shared.accountId
+    pending = pending.union([key])
+    Task {
+      QueryCache.shared.cancel(subscriptionsKey())
+      do {
+        let result = try await mailApi().unsubscribe(sender, method: method)
+        if !result.success { throw EmailApiError.unexpected("email/subscriptions/unsubscribe") }
+        QueryCache.shared.cancel(subscriptionsKey())
+        let at = Date.now.iso8601
+        QueryCache.shared.update(subscriptionsKey()) { (held: Paged<SubscriptionPage>?) in
+          held.map { paged in paged.mapPages { page in markUnsubscribed(page, sender, at: at) } }
+        }
+        if account == Session.shared.accountId { toast.success(String(localized: unsubscribeToastKey(result.method))) }
+        QueryCache.shared.invalidate(subscriptionsKey(), refetch: .never)
+        invalidateMailViews()
+      } catch {
+        if !isCancelled(error) { toast.error(String(localized: "subscriptions.toast.unconfirmed")) }
+        QueryCache.shared.invalidate(subscriptionsKey(), refetch: .never)
+      }
+      pending = pending.subtracting([key])
+    }
+  }
+
+  func empty() -> View {
+    if pages.isFailed {
+      EmptyState(String(localized: "inbox.emptyByView.subscriptionsFailed"))
+        .illustration(UnavailableIllustration(size: EMPTY_ART))
+        .description(String(localized: "ui.message.loadErrorDescription"))
+        .action(Button(String(localized: "common.retry")).onPress { Task { try? await pages.refetch() } })
+    } else {
+      EmptyState(String(localized: "subscriptions.empty.title"))
+        .illustration(OrganizeIllustration(size: EMPTY_ART))
+        .description(String(localized: "subscriptions.empty.subtitle"))
+    }
+  }
+
+  func header(_ subscriptions: [Subscription]) -> View {
+    VStack(alignment: .leading, spacing: .none) {
+      SubscriptionStacks(subscriptions: subscriptions, onSelect: { id in target = id })
+      if !subscriptions.isEmpty {
+        Text(String(localized: "subscriptions.delayNotice")).font(.caption1).padding(.horizontal, .lg).padding(.vertical, .md)
+      }
+    }
+    .frame(width: .full)
+  }
+
+  func toolbar() -> View {
+    // A destination of the menu: the menu leads it, no Back (Bloom's toolbar contract: the two are two ways out).
+    TopToolbar(String(localized: "drawer.subscriptions"))
+      .navigationBarBackButtonHidden()
+      .toolbarLeading(MenuButton())
+      .inPage()
+      .testID("subscriptions-header")
+  }
+
+  var body: some View {
+    let subscriptions = mergedSubscriptions(pages.pages)
+    if pages.isLoading {
+      ScrollView { ListSkeleton(count: 8) }.topToolbar(toolbar()).frame(width: .full, height: .full)
+    } else {
+      VirtualList(subscriptions, { entry in
+        SubscriptionRow(subscription: entry.item, busy: pending.contains(pendingKey(entry.item._id)), onUnsubscribe: { s, m in unsubscribe(s, m) })
+      })
+        .itemKey { sub, _ in sub._id }
+        .headerContent(header(subscriptions))
+        .headerFitsContent()
+        .emptyState(empty())
+        .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
+        .onEndReached(pages.hasMore && !pages.isLoadingMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
+        .refreshable({ refreshing: pages.isRefetching && !pages.isLoadingMore, onRefresh: { Task { try? await pages.refetch() } } })
+        .scrollPosition(id: $target)
+        .restorationKey("subscriptions")
+        .testID("subscriptions-list")
+        .topToolbar(toolbar())
+        .frame(width: .full, height: .full)
+    }
+  }
+}

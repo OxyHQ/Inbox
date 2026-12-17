@@ -54,7 +54,7 @@ struct DayParts: Equatable {
 func dayParts(_ value: String) -> DayParts? {
   guard let regex = try? Regex("^(\\d{4})-(\\d{2})-(\\d{2})$") else { return none }
   guard let found = regex.firstMatch(in: value.trimmed()) else { return none }
-  guard let year = (found.groups[0] ?? "").toInt(), let month = (found.groups[1] ?? "").toInt(), let day = (found.groups[2] ?? "").toInt() else {
+  guard let year = Int(found.groups[0] ?? ""), let month = Int(found.groups[1] ?? ""), let day = Int(found.groups[2] ?? "") else {
     return none
   }
   return DayParts(year: year, month: month, day: day)
@@ -457,7 +457,7 @@ public enum SearchPageParam: Equatable {
   /// A kept token read back; anything else is the first page.
   public static func of(_ token: String) -> SearchPageParam {
     if token.hasPrefix("c:") { return .cursor(String(token.dropFirst(2))) }
-    if token.hasPrefix("o:"), let offset = String(token.dropFirst(2)).toInt() { return .offset(offset) }
+    if token.hasPrefix("o:"), let offset = Int(String(token.dropFirst(2))) { return .offset(offset) }
     return .first
   }
 }

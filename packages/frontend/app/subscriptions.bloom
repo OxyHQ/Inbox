@@ -1,0 +1,6 @@
+import Subscriptions
+
+/// Subscriptions (`/subscriptions`): the senders that write often and the way out of each, a page of the whole width.
+struct SubscriptionsRoute: View {
+  var body: some View { SubscriptionsScreen() }
+}

@@ -1,0 +1,459 @@
+// The search's rules as plain values (the Expo app's `utils/searchFilters.ts`, `utils/searchItems.ts`, the parsing half of
+// `utils/threadGrouping.ts`, `quickParseSearch` of `hooks/queries/useNaturalLanguageSearch.ts`, `hooks/useRecentSearches.ts` and the
+// search half of `SearchList`): Gmail-style operators (`from:`, `in:`, `is:`, `has:`, `label:`, `after:`, `before:`) read from the
+// text, the quick patterns read without AI, which of the natural-language search, the operators and the chips wins, the folder and
+// label a search names, the dates as the API compares them, the result rows and the recent searches.
+
+import EmailApi
+import Mailboxes
+
+// ─── Filters ───────────────────────────────────────────────────
+
+/// Whether a search asks for anything (`hasSearchCriteria`): `unread: false` (only read mail) counts, a `false` attachment or star
+/// does not.
+public func hasSearchCriteria(_ options: SearchOptions) -> Bool {
+  if options.unread != none { return true }
+  let texts = [options.q, options.from, options.to, options.subject, options.dateAfter, options.dateBefore, options.mailbox, options.label]
+  for text in texts {
+    if let value = text, !value.isEmpty { return true }
+  }
+  return options.hasAttachment == true || options.starred == true
+}
+
+/// A search's filters without its words (`pickSearchFilters`): what the chips edit.
+public func pickSearchFilters(_ options: SearchOptions) -> SearchOptions {
+  var filters = options
+  filters.q = none
+  return filters
+}
+
+/// The filters the chips count (`activeCount`): each one set, a full date range once.
+public func activeFilterCount(_ filters: SearchOptions) -> Int {
+  var count = 0
+  for text in [filters.from, filters.to, filters.subject, filters.dateAfter, filters.dateBefore, filters.mailbox, filters.label] {
+    if let value = text, !value.isEmpty { count += 1 }
+  }
+  if filters.hasAttachment == true { count += 1 }
+  if filters.starred == true { count += 1 }
+  if filters.unread != none { count += 1 }
+  if (filters.dateAfter ?? "") != "" && (filters.dateBefore ?? "") != "" { count -= 1 }
+  return count
+}
+
+/// A calendar day as written (`YYYY-MM-DD`).
+struct DayParts: Equatable {
+  let year: Int
+  let month: Int
+  let day: Int
+
+  var date: Date { Calendar.current.date(year: year, month: month, day: day) }
+}
+
+/// A `YYYY-MM-DD` day's year, month and day; none for anything else.
+func dayParts(_ value: String) -> DayParts? {
+  guard let regex = try? Regex("^(\\d{4})-(\\d{2})-(\\d{2})$") else { return none }
+  guard let found = regex.firstMatch(in: value.trimmed()) else { return none }
+  guard let year = (found.groups[0] ?? "").toInt(), let month = (found.groups[1] ?? "").toInt(), let day = (found.groups[2] ?? "").toInt() else {
+    return none
+  }
+  return DayParts(year: year, month: month, day: day)
+}
+
+/// Whether `value` is a `YYYY-MM-DD` that names no day of the calendar (`isInvalidSearchDate`: February 30th, a day the device's time
+/// zone skipped). A timestamp or any other text is not a date this checks: it stays as the API's to read.
+public func isInvalidSearchDate(_ value: String?) -> Bool {
+  guard let text = value, !text.isEmpty else { return false }
+  guard let parts = dayParts(text) else { return false }
+  let local = parts.date.components()
+  return local.year != parts.year || local.month != parts.month || local.day != parts.day
+}
+
+/// An `after:` / `before:` value as the instant the API compares with (`searchDateBound`): a bare `YYYY-MM-DD` is the start of that day
+/// in the device's time zone (sent as it is, the API read it as UTC midnight, hours away from the day meant); anything else as it is.
+public func searchDateBound(_ value: String?) -> String? {
+  guard let text = value, !text.isEmpty else { return none }
+  guard let parts = dayParts(text) else { return text }
+  if isInvalidSearchDate(text) { return text }
+  return parts.date.iso8601
+}
+
+/// A range of days as the filters the API takes (`dateRangeFilters`): from the start of the first day to the last moment of the last,
+/// in the device's time zone (the API compares inclusively).
+public func dateRangeFilters(start: Date, end: Date) -> (String, String) {
+  let first = Calendar.current.startOfDay(start)
+  let last = end.components()
+  let close = Calendar.current.date(year: last.year, month: last.month, day: last.day, hour: 23, minute: 59, second: 59).addingTimeInterval(0.999)
+  return (first.iso8601, close.iso8601)
+}
+
+/// The range of days the filters name (`filtersDateRange`), for the calendar; none unless both ends are set and read. A bare day is
+/// that day's local midnight.
+public func filtersDateRange(_ filters: SearchOptions) -> (Date, Date)? {
+  guard let after = filters.dateAfter, !after.isEmpty, let before = filters.dateBefore, !before.isEmpty else { return none }
+  if isInvalidSearchDate(after) || isInvalidSearchDate(before) { return none }
+  guard let start = searchDay(after), let end = searchDay(before) else { return none }
+  return (start, end)
+}
+
+/// A date filter as a date: a bare day at its local midnight, else the instant it names.
+public func searchDay(_ value: String) -> Date? {
+  if let parts = dayParts(value) { return parts.date }
+  return Date.parse(iso8601: value)
+}
+
+// ─── The operators ─────────────────────────────────────────────
+
+/// What the operators in a search's text say (`ParsedSearchQuery`), and the words left (`text`).
+public struct ParsedSearchQuery: Equatable {
+  public var text: String = ""
+  /// The folder as written, lower-cased (`in:sent`).
+  public var mailbox: String? = none
+  public var starred: Bool? = none
+  public var unread: Bool? = none
+  public var from: String? = none
+  public var to: String? = none
+  public var subject: String? = none
+  public var hasAttachment: Bool? = none
+  public var label: String? = none
+  public var after: String? = none
+  public var before: String? = none
+
+  /// Whether any operator was read.
+  public var hasOperators: Bool {
+    mailbox != none || starred != none || unread != none || from != none || to != none || subject != none || hasAttachment != none
+      || label != none || after != none || before != none
+  }
+}
+
+/// The text cut at spaces, a quoted run kept whole (`tokenizeSearchQuery`).
+public func searchTokens(_ query: String) -> [String] {
+  var tokens: [String] = []
+  var token = ""
+  var quote: String? = none
+  for char in query.trimmed().characters {
+    if let open = quote {
+      token += char
+      if char == open { quote = none }
+      continue
+    }
+    if char == "\"" || char == "'" {
+      quote = char
+      token += char
+    } else if char == " " || char == "\t" || char == "\n" || char == "\u{D}" {
+      if !token.isEmpty { tokens.append(token) }
+      token = ""
+    } else {
+      token += char
+    }
+  }
+  if !token.isEmpty { tokens.append(token) }
+  return tokens
+}
+
+/// A value without the quotes around it (`unquoteSearchValue`).
+func unquoted(_ value: String) -> String {
+  let trimmed = value.trimmed()
+  if trimmed.count >= 2 && ((trimmed.hasPrefix("\"") && trimmed.hasSuffix("\"")) || (trimmed.hasPrefix("'") && trimmed.hasSuffix("'"))) {
+    return String(trimmed.dropFirst(1).dropLast(1))
+  }
+  return trimmed
+}
+
+/// An operator and its value as written.
+struct OperatorToken: Equatable {
+  let name: String
+  let value: String
+}
+
+/// A token as an operator and its value (`/^([a-z]+):(.*)$/i`), the operator lower-cased.
+func operatorToken(_ token: String) -> OperatorToken? {
+  guard let regex = try? Regex("^([A-Za-z]+):([\\s\\S]*)$") else { return none }
+  guard let found = regex.firstMatch(in: token) else { return none }
+  return OperatorToken(name: (found.groups[0] ?? "").lowercased(), value: found.groups[1] ?? "")
+}
+
+/// Whether `value` is a `YYYY-MM-DD`.
+func isIsoDate(_ value: String) -> Bool { dayParts(value) != none && !value.contains(" ") }
+
+/// Whether an `after:` or `before:` names a day the calendar does not have (`hasInvalidSearchDate`).
+public func hasInvalidSearchDate(_ query: String) -> Bool {
+  for token in searchTokens(query) {
+    if let op = operatorToken(token), op.name == "after" || op.name == "before" {
+      if isInvalidSearchDate(unquoted(op.value)) { return true }
+    }
+  }
+  return false
+}
+
+/// The operators of a search's text (`parseSearchQuery`): one the app does not know, or one without a value it reads, stays in the
+/// words as written.
+public func parseSearchQuery(_ query: String) -> ParsedSearchQuery {
+  var result = ParsedSearchQuery()
+  var words: [String] = []
+  for token in searchTokens(query) {
+    guard let parsedToken = operatorToken(token) else {
+      words.append(unquoted(token))
+      continue
+    }
+    let op = parsedToken.name
+    let value = unquoted(parsedToken.value)
+    var handled = true
+    if op == "in" {
+      if value.isEmpty {
+        handled = false
+      } else if value.lowercased() == "starred" {
+        result.starred = true
+      } else {
+        result.mailbox = value.lowercased()
+      }
+    } else if op == "is" {
+      let what = value.lowercased()
+      if what == "starred" {
+        result.starred = true
+      } else if what == "unread" {
+        result.unread = true
+      } else if what == "read" {
+        result.unread = false
+      } else {
+        handled = false
+      }
+    } else if op == "from" {
+      if value.isEmpty { handled = false } else { result.from = value }
+    } else if op == "to" {
+      if value.isEmpty { handled = false } else { result.to = value }
+    } else if op == "subject" {
+      if value.isEmpty { handled = false } else { result.subject = value }
+    } else if op == "has" {
+      if value.lowercased() == "attachment" { result.hasAttachment = true } else { handled = false }
+    } else if op == "label" {
+      if value.isEmpty { handled = false } else { result.label = value }
+    } else if op == "after" {
+      if isIsoDate(value) { result.after = value } else { handled = false }
+    } else if op == "before" {
+      if isIsoDate(value) { result.before = value } else { handled = false }
+    } else {
+      handled = false
+    }
+    if !handled { words.append(unquoted(token)) }
+  }
+  result.text = words.joined(separator: " ")
+  return result
+}
+
+/// Whether a submitted text names an operator (`search_submitted`'s `hasOperators`).
+public func namesOperator(_ text: String) -> Bool {
+  guard let regex = try? Regex.compile("\\b(?:from|to|subject|in|is|has|label|after|before):", flags: "i") else { return false }
+  return regex.isMatch(text)
+}
+
+// ─── The natural-language search ───────────────────────────────
+
+/// The quick patterns read without AI (`quickParseSearch`): `unread`, `starred`, `with attachments`, `from <who>`, `to <who>`.
+public func quickParseSearch(_ query: String) -> NaturalSearchQuery? {
+  let q = query.lowercased().trimmed()
+  if matches(q, "^unread( emails?)?$") { return NaturalSearchQuery(unread: true) }
+  if matches(q, "^starred( emails?)?$") { return NaturalSearchQuery(starred: true) }
+  if matches(q, "^(with|has) attachments?$") { return NaturalSearchQuery(hasAttachment: true) }
+  if let who = firstGroup(q, "^from\\s+(\\S+)") { return NaturalSearchQuery(from: who) }
+  if let who = firstGroup(q, "^to\\s+(\\S+)") { return NaturalSearchQuery(to: who) }
+  return none
+}
+
+func matches(_ text: String, _ pattern: String) -> Bool { (try? Regex(pattern))?.isMatch(text) ?? false }
+
+func firstGroup(_ text: String, _ pattern: String) -> String? {
+  guard let found = (try? Regex(pattern))?.firstMatch(in: text) else { return none }
+  return found.groups[0] ?? none
+}
+
+/// Whether the AI's reading is worth using over the plain words (`hasUsefulFilters`).
+public func hasUsefulFilters(_ parsed: NaturalSearchQuery) -> Bool {
+  for text in [parsed.q, parsed.from, parsed.to, parsed.subject] {
+    if let value = text, !value.trimmed().isEmpty { return true }
+  }
+  if let after = parsed.after, !after.isEmpty { return true }
+  if let before = parsed.before, !before.isEmpty { return true }
+  if let mailbox = parsed.mailbox, !mailbox.isEmpty { return true }
+  return parsed.hasAttachment == true || parsed.starred == true || parsed.unread != none
+}
+
+/// What a search is read as, in words (`formatSearchInterpretation`): `"budget", from sarah, unread`, or "all emails". `say` gives a
+/// key's words with its `value` (`search.nl.fromValue`…).
+public func searchInterpretation(_ options: NaturalSearchQuery, label: String? = none, say: (String, String) -> String) -> String {
+  var parts: [String] = []
+  if let text = options.q?.trimmed(), !text.isEmpty { parts.append("\"\(text)\"") }
+  if let v = options.from, !v.isEmpty { parts.append(say("search.nl.fromValue", v)) }
+  if let v = options.to, !v.isEmpty { parts.append(say("search.nl.toValue", v)) }
+  if let v = options.subject, !v.isEmpty { parts.append(say("search.nl.subjectContains", v)) }
+  if options.hasAttachment == true { parts.append(say("search.nl.withAttachments", "")) }
+  if let v = options.mailbox, !v.isEmpty { parts.append(say("search.nl.inMailbox", v)) }
+  if let v = label, !v.isEmpty { parts.append(say("search.nl.labelValue", v)) }
+  if options.starred == true { parts.append(say("search.nl.starred", "")) }
+  if options.unread == true { parts.append(say("search.nl.unread", "")) }
+  if options.unread == false { parts.append(say("search.nl.read", "")) }
+  if let v = options.after, !v.isEmpty { parts.append(say("search.nl.afterValue", v)) }
+  if let v = options.before, !v.isEmpty { parts.append(say("search.nl.beforeValue", v)) }
+  return parts.isEmpty ? say("search.nl.allEmails", "") : parts.joined(separator: ", ")
+}
+
+// ─── The search a screen runs ──────────────────────────────────
+
+/// A folder a search names, as its id (`resolveMailbox`): a folder's own id (a saved search keeps it), a special folder's name
+/// (`inbox`, `sent`, `drafts`, `trash`, `spam` or `junk`, `archive`), else a folder of the person's own by its name. None when none is.
+public func resolveMailbox(_ name: String?, _ mailboxes: [Mailbox]) -> String? {
+  guard let wanted = name, !wanted.isEmpty else { return none }
+  for mailbox in mailboxes where mailbox.id == wanted { return mailbox.id }
+  let specials: [String: String] = [
+    "inbox": SPECIAL_INBOX,
+    "sent": SPECIAL_SENT,
+    "drafts": SPECIAL_DRAFTS,
+    "trash": SPECIAL_TRASH,
+    "spam": SPECIAL_SPAM,
+    "junk": SPECIAL_SPAM,
+    "archive": SPECIAL_ARCHIVE,
+  ]
+  if let special = specials[wanted] {
+    for mailbox in mailboxes where mailbox.specialUse == special { return mailbox.id }
+    return none
+  }
+  for mailbox in mailboxes where mailbox.name.lowercased() == wanted { return mailbox.id }
+  return none
+}
+
+/// A label a search names, as the label's own name (`resolvedLabel`): the API compares exactly, and `label:work` means "Work". One that
+/// names no label is sent as written.
+public func resolveLabel(_ name: String?, _ labels: [MailLabel]) -> String? {
+  guard let wanted = name, !wanted.isEmpty else { return none }
+  let target = wanted.lowercased()
+  for label in labels where label.name.lowercased() == target { return label.name }
+  return wanted
+}
+
+/// The search a screen runs (`searchOptions`): the natural-language reading first, then the text's operators, then the chips. The
+/// folder and the label come resolved; the dates are the API's instants.
+public func combinedSearch(
+  natural: NaturalSearchQuery?,
+  parsed: ParsedSearchQuery,
+  filters: SearchOptions,
+  mailboxId: String?,
+  label: String?,
+) -> SearchOptions {
+  let nl = natural ?? NaturalSearchQuery()
+  return SearchOptions(
+    q: natural != none ? nl.q : (parsed.text.isEmpty ? none : parsed.text),
+    from: nl.from ?? parsed.from ?? filters.from,
+    to: nl.to ?? parsed.to ?? filters.to,
+    subject: nl.subject ?? parsed.subject ?? filters.subject,
+    hasAttachment: nl.hasAttachment ?? parsed.hasAttachment ?? filters.hasAttachment,
+    dateAfter: searchDateBound(nl.after ?? parsed.after ?? filters.dateAfter),
+    dateBefore: searchDateBound(nl.before ?? parsed.before ?? filters.dateBefore),
+    mailbox: mailboxId,
+    starred: nl.starred ?? parsed.starred ?? filters.starred,
+    unread: nl.unread ?? parsed.unread ?? filters.unread,
+    label: label,
+  )
+}
+
+// ─── The rows ──────────────────────────────────────────────────
+
+/// A row of the results (`SearchItem`): a message, or one the client could not read, kept as a degraded row so a message the server
+/// found never silently disappears.
+public enum SearchItem: Equatable, Identifiable {
+  case message(Message)
+  case unreadable(UnreadableMessage, Int)
+
+  public var id: String {
+    switch self {
+    case let .message(message): return message.id
+    case let .unreadable(row, index): return "unreadable-\(row.id ?? "\(index)")"
+    }
+  }
+}
+
+/// The unreadable rows across the pages, each once (`collectUnreadable`): a row id can come back on a later page.
+public func collectUnreadable(_ pages: [MessagePage]) -> [UnreadableMessage] {
+  var seen: Set<String> = []
+  var rows: [UnreadableMessage] = []
+  for page in pages {
+    for row in page.unreadable {
+      if let id = row.id {
+        if seen.contains(id) { continue }
+        seen.insert(id)
+      }
+      rows.append(row)
+    }
+  }
+  return rows
+}
+
+/// The rows in order (`buildSearchItems`): the unreadable ones first, then the messages.
+public func buildSearchItems(_ results: [Message], _ unreadable: [UnreadableMessage]) -> [SearchItem] {
+  var items: [SearchItem] = []
+  var index = 0
+  for row in unreadable {
+    items.append(.unreadable(row, index))
+    index += 1
+  }
+  for message in results { items.append(.message(message)) }
+  return items
+}
+
+/// Where the next page of results starts (`nextMessagePage`): the server's cursor when it gives one, else the next offset while there
+/// are more; none at the end, for a page of no size, and for a page already read.
+public enum SearchPageParam: Equatable {
+  case first
+  case cursor(String)
+  case offset(Int)
+}
+
+/// Whether `page` is one of `read`, compared by value.
+func wasRead(_ read: [SearchPageParam], _ page: SearchPageParam) -> Bool {
+  for one in read where one == page { return true }
+  return false
+}
+
+public func nextSearchPage(_ pagination: Pagination, _ read: [SearchPageParam]) -> SearchPageParam? {
+  if !pagination.hasMore || pagination.limit <= 0 { return none }
+  if let cursor = pagination.nextCursor {
+    if cursor.isEmpty || wasRead(read, .cursor(cursor)) { return none }
+    return .cursor(cursor)
+  }
+  let next = pagination.offset + pagination.limit
+  if next >= pagination.total || wasRead(read, .offset(next)) { return none }
+  return .offset(next)
+}
+
+// ─── Recent searches ───────────────────────────────────────────
+
+/// How many recent searches are kept (`MAX_RECENT_SEARCHES`).
+public let MAX_RECENT_SEARCHES = 6
+
+/// The key the recent searches of an account are kept under (`recentSearchesStorageKey`): the Expo app's own, so the ones kept on this
+/// origin before are still there.
+public func recentSearchesKey(_ account: String?) -> String {
+  "inbox-recent-searches-v1:\(percentEncoded(account ?? "anonymous"))"
+}
+
+/// The recent searches, trimmed, each once, at most `MAX_RECENT_SEARCHES` (`mergeRecentSearches`).
+public func mergeRecentSearches(_ values: [String]) -> [String] {
+  var unique: [String] = []
+  for entry in values {
+    let query = entry.trimmed()
+    if query.isEmpty || unique.contains(query) { continue }
+    unique.append(query)
+    if unique.count >= MAX_RECENT_SEARCHES { break }
+  }
+  return unique
+}
+
+/// A search just submitted, first (`addRecentSearch`).
+public func addRecentSearch(_ current: [String], _ query: String) -> [String] { mergeRecentSearches([query] + current) }
+
+/// The recent searches as stored (a JSON array; anything that is not text in it is left out).
+public func readRecentSearches(_ stored: String?) -> [String] {
+  guard let text = stored, let json = try? JSON.parse(text), let items = json.array else { return [] }
+  return mergeRecentSearches(items.compactMap { item in item.string })
+}
+
+/// The recent searches as they are stored.
+public func storedRecentSearches(_ list: [String]) -> String { JSON.stringify(Array.encode(list) { s in String.encode(s) }) }

@@ -1,0 +1,18 @@
+// A row the API returned that this client could not read (the Expo app's `UnreadableMessageRow`): kept in the list, named only by what
+// can still be read of it (its sender and subject), and opened by its id when it has one. It never invents the message's content.
+
+import EmailApi
+
+public struct UnreadableRow: View {
+  public let row: UnreadableMessage
+  public let onOpen: (String) -> Void
+
+  public var body: some View {
+    let detail = [row.from ?? "", row.subject ?? ""].filter { s in !s.isEmpty }.joined(separator: " · ")
+    if let id = row.id {
+      ListItem(String(localized: "inbox.unreadable.title")).supporting(detail).onPress { onOpen(id) }
+    } else {
+      ListItem(String(localized: "inbox.unreadable.title")).supporting(detail)
+    }
+  }
+}

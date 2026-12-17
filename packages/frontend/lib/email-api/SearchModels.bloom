@@ -1,0 +1,87 @@
+// The shapes of the search, saved searches, subscriptions and the natural-language search (the Expo app's `schemas/emailSchemas.ts`:
+// `SavedEmailSearchSchema`, `SubscriptionSchema`, `UnsubscribeResultSchema`; `@oxy.so/contracts`' `inboxNaturalSearchResponseSchema`).
+// As in EmailModels.bloom, a field the API may leave out is optional and a field no type names stays on the wire unread.
+
+/// What a search asks for (`SearchOptions`, the saved search's `filters`): every field optional, only what is set is sent. `unread`
+/// is three states: only unread (`true`), only read (`false`), either (none).
+public struct SearchOptions: Codable, Equatable {
+  public var q: String? = none
+  public var from: String? = none
+  public var to: String? = none
+  public var subject: String? = none
+  public var hasAttachment: Bool? = none
+  public var dateAfter: String? = none
+  public var dateBefore: String? = none
+  /// A folder's id.
+  public var mailbox: String? = none
+  public var starred: Bool? = none
+  public var unread: Bool? = none
+  public var label: String? = none
+}
+
+/// A search the person saved (`SavedEmailSearchSchema`): its name, the text typed and the search it ran.
+public struct SavedSearch: Codable, Equatable, Identifiable {
+  public let id: String
+  public let name: String
+  public let query: String
+  /// None on a search saved before filters were kept: read as no filters (`.default({})`).
+  public let filters: SearchOptions?
+  public let order: Int
+  public let createdAt: String
+  public let updatedAt: String
+}
+
+/// A sender the person is subscribed to (`SubscriptionSchema`): its address is its id.
+public struct Subscription: Codable, Equatable, Identifiable {
+  /// The sender's address, lower-cased.
+  public let _id: String
+  public let name: String
+  public let messageCount: Int
+  /// How many were opened; none on an API from before it (read as 0).
+  public let readCount: Int?
+  public let latestDate: String
+  public let oldestDate: String
+  public let latestMessageId: String
+  public let hasListUnsubscribe: Bool
+  /// `list-unsubscribe`, `pattern-match` or `frequent` (a sender that can only be blocked).
+  public let type: String
+  public let senderAvatarPath: String?
+  /// The person already unsubscribed (or blocked); none on an API from before it (read as still subscribed).
+  public let unsubscribed: Bool?
+  public let unsubscribedAt: String?
+
+  public var id: String { _id }
+}
+
+/// A page of subscriptions (offset pagination).
+public struct SubscriptionPage: Equatable {
+  public let subscriptions: [Subscription]
+  public let pagination: Pagination
+}
+
+/// How an unsubscribe went (`UnsubscribeResultSchema`): `method` is `one-click`, `http`, `mailto` or `blocked`.
+public struct UnsubscribeResult: Codable, Equatable {
+  public let success: Bool
+  public let method: String
+}
+
+/// The search a natural-language request reads as (`ParsedSearchQuery` of `useNaturalLanguageSearch`): dates as `YYYY-MM-DD`, the folder
+/// by its special name (`inbox`, `sent`…).
+public struct NaturalSearchQuery: Codable, Equatable {
+  public var q: String? = none
+  public var from: String? = none
+  public var to: String? = none
+  public var subject: String? = none
+  public var hasAttachment: Bool? = none
+  public var starred: Bool? = none
+  public var unread: Bool? = none
+  public var after: String? = none
+  public var before: String? = none
+  public var mailbox: String? = none
+}
+
+/// What the natural-language search answers (`inboxNaturalSearchResponseSchema`).
+public struct NaturalSearchResult: Codable, Equatable {
+  public let query: NaturalSearchQuery
+  public let interpretation: String
+}

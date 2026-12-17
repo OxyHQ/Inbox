@@ -53,3 +53,13 @@ test("an address Oxy does not deliver to registers nothing") {
       none,
   )
 }
+
+// `foregroundPresentationForPush` (the Expo app's `useForegroundNotificationHandler`): a push in front is the news once.
+
+test("a push in front is shown only for new mail, and only the first time its message is announced") {
+  #expect(!(showsPushInFront(["type": "oxy_system_notification", "messageId": "fg-1"], pathname: "/search")))
+  #expect(!(showsPushInFront(["type": "oxy_inbox_new_message", "messageId": ""], pathname: "/search")))
+  #expect(showsPushInFront(["type": "oxy_inbox_new_message", "messageId": "fg-2", "mailboxId": "inbox"], pathname: "/search"))
+  // The toast (or an earlier push) already said it.
+  #expect(!(showsPushInFront(["type": "oxy_inbox_new_message", "messageId": "fg-2", "mailboxId": "inbox"], pathname: "/search")))
+}

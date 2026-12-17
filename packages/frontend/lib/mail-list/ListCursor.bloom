@@ -53,3 +53,15 @@ public func sourceHref(_ source: MailListSource, _ mailboxes: [Mailbox]) -> Stri
     return "/"
   }
 }
+
+/// Whether a list is the Inbox (`isInboxView`): reminders and the daily brief show there.
+public func isInboxSource(_ source: MailListSource, _ mailboxes: [Mailbox]) -> Bool {
+  guard case let .mailbox(id) = source else { return false }
+  return mailboxes.contains(where: { m in m.id == id && m.specialUse == SPECIAL_INBOX })
+}
+
+/// Whether a list is Snoozed (`isSnoozedView`): ordered by when each comes back, without Pinned, its rows saying when.
+public func isSnoozedSource(_ source: MailListSource, _ mailboxes: [Mailbox]) -> Bool {
+  guard case let .mailbox(id) = source else { return false }
+  return mailboxes.contains(where: { m in m.id == id && m.specialUse == SPECIAL_SNOOZED })
+}

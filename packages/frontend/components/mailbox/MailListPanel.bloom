@@ -6,11 +6,13 @@
 
 import EmailApi
 import Illustrations
+import InboxPreferences
 import Mail
 import MailActions
 import MailList
 import MailReads
 import MailSelection
+import MailSheets
 import Mailboxes
 import OxyAccountSheet
 import Session
@@ -42,15 +44,20 @@ public func folderName(_ mailbox: Mailbox) -> String {
   return translated == key ? mailboxRawName(mailbox) : translated
 }
 
-/// The section heading of a date bucket, or Pinned.
-func bucketTitle(_ bucket: DateBucket?) -> String {
-  guard let b = bucket else { return String(localized: "inbox.sections.pinned") }
-  switch b {
-  case .today: return String(localized: "inbox.sections.today")
-  case .yesterday: return String(localized: "inbox.sections.yesterday")
-  case .thisWeek: return String(localized: "inbox.sections.thisWeek")
-  case .thisMonth: return String(localized: "inbox.sections.thisMonth")
-  case .earlier: return String(localized: "inbox.sections.earlier")
+/// A section's heading (`InboxList`'s headers): the rows that could not be read, Reminders, Pinned, or the date bucket's name.
+func sectionTitle(_ section: ListSection) -> String {
+  switch section {
+  case .unreadable: return String(localized: "inbox.unreadable.section")
+  case .reminders: return String(localized: "inbox.sections.reminders")
+  case .pinned: return String(localized: "inbox.sections.pinned")
+  case let .date(b):
+    switch b {
+    case .today: return String(localized: "inbox.sections.today")
+    case .yesterday: return String(localized: "inbox.sections.yesterday")
+    case .thisWeek: return String(localized: "inbox.sections.thisWeek")
+    case .thisMonth: return String(localized: "inbox.sections.thisMonth")
+    case .earlier: return String(localized: "inbox.sections.earlier")
+    }
   }
 }
 
@@ -88,9 +95,21 @@ public func rowStrings() -> MailRowStrings {
   )
 }
 
-/// A conversation's row as the list draws it (`MessageRow`).
-public func rowData(_ group: ThreadGroup, locale: String, now: Date) -> MailRowData {
+/// When a snoozed message comes back (`formatSnoozeTime`): "Today, 9:00", "Tomorrow, 9:00", "Tue, Dec 22, 9:00".
+func snoozeTimeText(_ iso: String, now: Date) -> String? {
+  guard let date = Date.parse(iso8601: iso) else { return none }
+  let time = date.formatted(.dateTime.hour().minute(.twoDigits))
+  let days = calendarDaysBetween(now, date)
+  if days == 0 { return String(localized: "time.todayAt", args: ["time": time]) }
+  if days == 1 { return String(localized: "time.tomorrowAt", args: ["time": time]) }
+  return String(localized: "time.dayAt", args: ["day": date.formatted(.dateTime.weekday().month().day()), "time": time])
+}
+
+/// A conversation's row as the list draws it (`MessageRow`): without its preview when the person turned previews off, and in Snoozed
+/// saying when it comes back instead of when it came.
+public func rowData(_ group: ThreadGroup, locale: String, now: Date, showPreviews: Bool = true, snoozed: Bool = false) -> MailRowData {
   let message = group.row
+  let came = rowTime(message.date, yesterday: String(localized: "inbox.sections.yesterday"), locale: locale, now: now)
   MailRowData(
     sender: rowSender(
       message,
@@ -99,8 +118,8 @@ public func rowData(_ group: ThreadGroup, locale: String, now: Date) -> MailRowD
     ),
     avatar: message.senderAvatarPath.map { path in "\(oxyAPIBase)\(path)" },
     subject: message.subject.isEmpty ? String(localized: "message.detail.noSubject") : message.subject,
-    snippet: rowPreview(message),
-    time: rowTime(message.date, yesterday: String(localized: "inbox.sections.yesterday"), locale: locale, now: now),
+    snippet: showPreviews ? rowPreview(message) : none,
+    time: snoozed ? (message.snoozedUntil.flatMap { at in snoozeTimeText(at, now: now) } ?? came) : came,
     unread: group.unread,
     starred: message.flags.starred,
     hasAttachment: !fileAttachments(message).isEmpty,
@@ -211,6 +230,13 @@ struct MailListBody: View {
   @Environment(\.pathname) private var pathname
   /// "Empty Trash" asks first (`emptyDialog`).
   @State private var confirmEmpty: Bool = false
+  /// The person's reminders, in the Inbox (`useReminders`).
+  @Query(key: remindersKey(), enabled: mailReadable() && isInboxSource(source, mailboxes))
+  private var reminders: ReminderPage = { signal in try await mailApi().listReminders(cancellation: signal) }
+  /// The clock the reminders are due by, moved on when the next one comes due (`reminderClock`).
+  @State private var reminderClock: Date = Date.now
+  /// The reminder of its own being edited (`editReminderTarget`).
+  @State private var editing: Reminder? = none
 
   /// The folder the list reads, when it is one (not Starred or a label).
   func folder() -> Mailbox? {
@@ -258,17 +284,48 @@ struct MailListBody: View {
     return none
   }
 
-  func line(_ line: MailListLine, _ active: String?) -> View {
+  /// A reminder about a message opens its conversation; one of its own opens the sheet that edits it.
+  func openReminder(_ reminder: Reminder) {
+    if let id = reminder.relatedMessageId, !id.isEmpty {
+      push(href: "/conversation/\(percentEncoded(id))")
+    } else {
+      editing = reminder
+    }
+  }
+
+  /// A heading over its rows (`sectionHeader`): its title in small capitals and, when it counts them, how many rows it heads.
+  func heading(_ section: ListSection, _ count: Int?) -> View {
+    HStack(alignment: .firstTextBaseline, spacing: .xs) {
+      Text(sectionTitle(section)).font(.caption1).weight(.semibold).textCase(.uppercase).tracking(0.5).foregroundStyle(.secondaryText)
+      if let n = count { Text("\(n)").font(.caption2).weight(.medium).foregroundStyle(.tertiaryText) }
+    }
+    .padding(.horizontal, .md)
+    .padding(.top, .lg)
+    .padding(.bottom, .sm)
+    .role(.header)
+  }
+
+  func line(_ line: MailListLine, _ active: String?, _ now: Date) -> View {
     switch line {
-    case let .heading(bucket, _):
-      Text(bucketTitle(bucket)).font(.caption1).weight(.semibold).foregroundStyle(.secondaryText).padding(.horizontal, .md).padding(.top, .md).padding(.bottom, .xs)
+    case let .heading(section, _, count):
+      heading(section, count)
     case let .row(group):
       MailRow(
-        data: rowData(group, locale: "", now: Date.now),
+        data: rowData(group, locale: "", now: now, showPreviews: InboxPreferences.shared.prefs.showPreviews, snoozed: isSnoozedSource(source, mailboxes)),
         strings: rowStrings(),
         active: active == group.row.id,
         onPress: { open(group) },
       )
+    case let .reminder(reminder):
+      ReminderRow(
+        reminder: reminder,
+        now: now,
+        onToggleComplete: { done in Task { let _ = await updateReminder(reminder._id, ReminderChange(completed: done)) } },
+        onPress: { openReminder(reminder) },
+        onDelete: { deleteReminder(reminder._id) },
+      )
+    case let .unreadable(row, _):
+      UnreadableRow(row: row, onOpen: { id in push(href: "/conversation/\(percentEncoded(id))") })
     }
   }
 
@@ -288,12 +345,28 @@ struct MailListBody: View {
   }
 
   var body: some View {
-    let groups = groupThreads(uniqueMessages(pages.pages))
-    let lines = mailListLines(groups, now: Date.now)
+    let prefs = InboxPreferences.shared.prefs
+    let messages = uniqueMessages(pages.pages)
+    // One row per conversation, or per message with the conversation view off (`useCurrentList`).
+    let groups = prefs.conversationView ? groupThreads(messages) : singleRows(messages)
+    let now = Date.now
+    let inbox = isInboxSource(source, mailboxes)
+    let shownReminders = inbox ? (reminders.value?.reminders ?? []) : []
+    let lines = mailListLines(
+      groups,
+      now: now,
+      extras: ListExtras(
+        reminders: shownReminders,
+        // Rows the API sent that the app could not read: first, so one that failed is noticed rather than silently missing.
+        unreadable: pages.pages.flatMap { p in p.unreadable },
+        pinsFirst: !isSnoozedSource(source, mailboxes),
+      ),
+    )
+    let nextDue = nextReminderDelay(shownReminders, now: reminderClock)
     let active = openConversationId(pathname) ?? ListState.shared.cursor
     Group {
       ListShortcuts(groups: groups, source: source, mailboxes: mailboxes)
-      VirtualList(lines, { entry in line(entry.item, active) })
+      VirtualList(lines, { entry in line(entry.item, active, now) })
         .itemKey { line, _ in line.id }
         .emptyState(empty())
         .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
@@ -304,7 +377,7 @@ struct MailListBody: View {
             subtitle: subtitle(),
             actions: true,
             onRefresh: { Task { try? await pages.refetch() } },
-            onMarkRead: { markAllRead(uniqueMessages(pages.pages)) },
+            onMarkRead: { markAllRead(messages) },
             emptyLabel: emptyLabel(),
             onEmpty: { confirmEmpty = true },
           ),
@@ -318,6 +391,16 @@ struct MailListBody: View {
           { label: String(localized: "common.cancel"), color: .cancel },
         ])
         .presented(Binding(get: confirmEmpty, set: { on in confirmEmpty = on }))
+    }
+    .sheet(
+      editing != none,
+      { BottomSheet { CreateReminderSheet(editing: editing, onClose: { editing = none }) }.detached() },
+      { onDismiss: { editing = none } },
+    )
+    .task(id: "\(nextDue ?? -1.0)") {
+      guard let delay = nextDue else { return }
+      do { try await sleep(for: .milliseconds(delay)) } catch { return }
+      reminderClock = Date.now
     }
   }
 }

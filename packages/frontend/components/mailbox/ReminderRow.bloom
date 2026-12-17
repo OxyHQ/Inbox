@@ -1,0 +1,40 @@
+// A reminder in the list (the Expo app's `ReminderRow`): its checkbox (done or not), its words over when it is, and Delete. A press opens
+// the conversation it is about, or, for a reminder of its own, the sheet that edits it.
+
+import EmailApi
+import MailList
+
+/// When a reminder is, in words (`formatReminderTime`): "Overdue · Today, 9:00", "Today, 15:00", "Tomorrow, 9:00", "Tue, Dec 22, 9:00".
+func reminderTimeText(_ iso: String, now: Date) -> String {
+  guard let date = Date.parse(iso8601: iso) else { return "" }
+  let time = date.formatted(.dateTime.hour().minute(.twoDigits))
+  switch reminderWhen(iso, now: now) {
+  case .overdueToday:
+    return String(localized: "time.overdueAt", args: ["day": String(localized: "time.today"), "time": time])
+  case .overdue:
+    return String(localized: "time.overdueAt", args: ["day": date.formatted(.dateTime.month().day()), "time": time])
+  case .today:
+    return String(localized: "time.todayAt", args: ["time": time])
+  case .tomorrow:
+    return String(localized: "time.tomorrowAt", args: ["time": time])
+  case .later:
+    return String(localized: "time.dayAt", args: ["day": date.formatted(.dateTime.weekday().month().day()), "time": time])
+  }
+}
+
+/// A reminder's row.
+struct ReminderRow: View {
+  let reminder: Reminder
+  let now: Date
+  let onToggleComplete: (Bool) -> Void
+  let onPress: () -> Void
+  let onDelete: () -> Void
+
+  var body: some View {
+    ListItem(reminder.text)
+      .prefix(Checkbox(Binding(get: reminder.completed, set: { on in onToggleComplete(on) })).label(reminder.text))
+      .supporting(reminder.remindAt.isEmpty ? "" : reminderTimeText(reminder.remindAt, now: now))
+      .trailing(Button(Icon(.deleteBinLine)).style(.outline).tint(.neutral).label(String(localized: "common.delete")).onPress { onDelete() })
+      .onPress { onPress() }
+  }
+}

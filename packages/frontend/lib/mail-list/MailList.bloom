@@ -188,40 +188,132 @@ public func dateBucket(_ iso: String, now: Date) -> DateBucket {
   return .earlier
 }
 
-/// A list's line: a section's heading, a pinned conversation's heading, or a row.
+/// What a heading heads: the rows the app could not read, the reminders, the pinned conversations, or a date bucket.
+public enum ListSection: Equatable {
+  case unreadable
+  case reminders
+  case pinned
+  case date(DateBucket)
+}
+
+/// A list's line: a section's heading (its section, its place among the headings, and how many rows it heads when it says), a
+/// conversation's row, a reminder's, or a row the app could not read.
 public enum MailListLine: Equatable, Identifiable {
-  case heading(DateBucket?, Int)
+  case heading(ListSection, Int, Int?)
   case row(ThreadGroup)
+  case reminder(Reminder)
+  case unreadable(UnreadableMessage, Int)
 
   public var id: String {
     switch self {
-    case let .heading(bucket, index): return "heading-\(bucket.map { b in "\(b)" } ?? "pinned")-\(index)"
+    case let .heading(section, index, _): return "heading-\(sectionKey(section))-\(index)"
     case let .row(group): return group.row.id
+    case let .reminder(reminder): return "reminder-\(reminder._id)"
+    case let .unreadable(row, index): return "unreadable-\(row.id ?? "\(index)")"
     }
   }
 }
 
-/// The rows in sections (`InboxList`'s `pushGroup`): the pinned conversations first under Pinned, then each run of one date bucket
-/// under its heading, every row a line of its own (a bucket is never one mounted item).
-public func mailListLines(_ groups: [ThreadGroup], now: Date) -> [MailListLine] {
+/// A section as a key's part: `unreadable`, `reminders`, `pinned`, or the date bucket's name.
+public func sectionKey(_ section: ListSection) -> String {
+  switch section {
+  case .unreadable: return "unreadable"
+  case .reminders: return "reminders"
+  case .pinned: return "pinned"
+  case let .date(bucket): return "\(bucket)"
+  }
+}
+
+/// What a list shows besides its conversations (`InboxList`'s `listItems`).
+public struct ListExtras {
+  /// The person's reminders, for the Inbox (`useReminders`).
+  public var reminders: [Reminder] = []
+  /// The rows the API sent that the app could not read.
+  public var unreadable: [UnreadableMessage] = []
+  /// The pinned conversations lead under Pinned (not in Snoozed, which is ordered by when each comes back).
+  public var pinsFirst: Bool = true
+  /// Conversations shown above the list (the daily brief's), by their row's id: not repeated in it.
+  public var hidden: Set<String> = Set([])
+}
+
+/// The rows in sections (`InboxList`'s `listItems` and `pushGroup`): first the rows that could not be read, then the reminders that are
+/// due (and the upcoming ones when there are three at most), then the pinned conversations under Pinned, then each run of one date
+/// bucket under its heading with its count, every row a line of its own (a bucket is never one mounted item).
+public func mailListLines(_ groups: [ThreadGroup], now: Date, extras: ListExtras = ListExtras()) -> [MailListLine] {
   var lines: [MailListLine] = []
-  let pinned = groups.filter { g in g.pinned }
+  var headings = 0
+  func heading(_ section: ListSection, _ count: Int?) {
+    lines.append(.heading(section, headings, count))
+    headings += 1
+  }
+  if !extras.unreadable.isEmpty {
+    heading(.unreadable, extras.unreadable.count)
+    for (index, row) in extras.unreadable.enumerated() { lines.append(.unreadable(row, index)) }
+  }
+  let (due, upcoming) = remindersShown(extras.reminders, now: now)
+  if !due.isEmpty || !upcoming.isEmpty {
+    heading(.reminders, none)
+    for reminder in due + upcoming { lines.append(.reminder(reminder)) }
+  }
+  let shown = groups.filter { g in !extras.hidden.contains(g.row.id) }
+  let pinned = extras.pinsFirst ? shown.filter { g in g.pinned } : []
   if !pinned.isEmpty {
-    lines.append(.heading(none, 0))
+    heading(.pinned, pinned.count)
     for group in pinned { lines.append(.row(group)) }
   }
-  var current: DateBucket? = none
+  let rest = extras.pinsFirst ? shown.filter { g in !g.pinned } : shown
   var index = 0
-  for group in groups where !group.pinned {
-    let bucket = dateBucket(group.row.date, now: now)
-    if current != bucket {
-      index += 1
-      lines.append(.heading(bucket, index))
-      current = bucket
-    }
-    lines.append(.row(group))
+  while index < rest.count {
+    let bucket = dateBucket(rest[index].row.date, now: now)
+    var end = index
+    while end < rest.count && dateBucket(rest[end].row.date, now: now) == bucket { end += 1 }
+    heading(.date(bucket), end - index)
+    for i in index..<end { lines.append(.row(rest[i])) }
+    index = end
   }
   return lines
+}
+
+/// The reminders a list shows (`InboxList`): the open ones that are due as of `now`, and the open ones still to come when there are
+/// three at most.
+public func remindersShown(_ reminders: [Reminder], now: Date) -> ([Reminder], [Reminder]) {
+  let at = now.millisecondsSince1970
+  let open = reminders.filter { r in !r.completed }
+  let due = open.filter { r in dateMillis(r.remindAt) <= at }
+  let upcoming = open.filter { r in dateMillis(r.remindAt) > at }
+  return (due, upcoming.count <= 3 ? upcoming : [])
+}
+
+/// How long until the next open reminder comes due, so the list moves it among the due ones then (`nextReminderDue`): capped at an hour
+/// (a timer far ahead overflows, and a sleeping device wakes late), 50 ms past it; none when no reminder is still to come.
+public func nextReminderDelay(_ reminders: [Reminder], now: Date) -> Double? {
+  let at = now.millisecondsSince1970
+  var next: Double? = none
+  for reminder in reminders where !reminder.completed {
+    let due = dateMillis(reminder.remindAt)
+    if due > at && (next == none || due < (next ?? 0.0)) { next = due }
+  }
+  guard let due = next else { return none }
+  return min(max(due - at, 0.0) + 50.0, 3600000.0)
+}
+
+/// When a reminder is, as its row says it (`formatReminderTime`): overdue (today, or on a day), today, tomorrow, or on a later day; to the
+/// minute, so a reminder due at 9 is overdue at noon the same day.
+public enum ReminderWhen: Equatable {
+  case overdueToday
+  case overdue
+  case today
+  case tomorrow
+  case later
+}
+
+public func reminderWhen(_ iso: String, now: Date) -> ReminderWhen {
+  guard let date = Date.parse(iso8601: iso) else { return .later }
+  let days = calendarDaysBetween(now, date)
+  if date.millisecondsSince1970 < now.millisecondsSince1970 { return days == 0 ? .overdueToday : .overdue }
+  if days == 0 { return .today }
+  if days == 1 { return .tomorrow }
+  return .later
 }
 
 /// The time a row says (`formatRowTime`): the hour today, "Yesterday", the weekday this week, the month and day this year, else with the

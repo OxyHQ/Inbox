@@ -89,5 +89,8 @@
     // The Oxy account (OxyCore, OxyClient, OxyHost) and Oxy's sign-in dialog and account control (OxyServices), from oxy's checkout.
     "OxyCore": { "path": "../../../oxy/packages/core" },
     "OxyServices": { "path": "../../../oxy/packages/services" },
+    // Alia (the Gemies SDK's Bloom package: `AskAlia`, her sheet, the API client and the chat model), from the Gemies checkout beside
+    // this one (OxyHQ/Gemies, branch `bloom`), as Mention's.
+    "GemiesSDK": { "path": "../../../Gemies/packages/sdk/bloom" },
   },
 }

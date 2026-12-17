@@ -1,0 +1,14 @@
+// Alia's conversation screen in the reader's place (`InboxAliaPanel.tsx`, the SDK's `GemieChatContent`), in a file of its own so the
+// panel loads it lazily (`import lazy`): the chat and its composer stay out of the mail's first load.
+
+import AskAlia
+import ChatKit
+import GemieChat
+
+/// Alia's conversation: the same one her sheet holds (`AskAlia.shared`), its composer's draft shared with it.
+struct AliaPanelBody: View {
+  var body: some View {
+    AliaChat(draft: Binding(get: AskAlia.shared.draft, set: { text in AskAlia.shared.setDraft(text) }))
+    .task(id: AskAlia.shared.account) { await AskAlia.shared.loadCurrent() }
+  }
+}

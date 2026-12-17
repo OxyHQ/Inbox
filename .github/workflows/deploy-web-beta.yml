@@ -12,9 +12,9 @@ name: Deploy Web Beta (Bloom)
 # `bloom check --platform web` and `bloom test` of `packages/frontend`, the build and the built Worker's tests.
 #
 # What it builds with, as CI's `Inbox app (Bloom)` job does: the app at the pushed commit, Bloom (the compiler and `ui/`) at
-# the commit `packages/frontend/bloom.pin` names (moved only by the `bloom-pin/bloom` pull request) and OxyHQ/oxy at the head
-# of its `main` (OxyCore, OxyServices). The compiler is built from source, cached by Bloom's commit (CI's cache entry, the
-# same key). A moved pin is a push here, so it redeploys like any other. The job summary records the three SHAs.
+# the commit `packages/frontend/bloom.pin` names (moved only by the `bloom-pin/bloom` pull request), OxyHQ/oxy at the head
+# of its `main` (OxyCore, OxyServices) and OxyHQ/Gemies at the commit `packages/frontend/pins/Gemies.pin` names (the Gemies
+# SDK's Bloom package, Ask Alia). The compiler is built from source, cached by Bloom's commit (CI's cache entry, the same key). A moved pin is a push here, so it redeploys like any other. The job summary records the four SHAs.
 #
 # `vars.BLOOM_BETA_DEPLOY` is the off switch: set to `false`, nothing deploys.
 
@@ -47,8 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      # `bloom.json` reads Bloom and oxy by path from `packages/frontend` (`../../../Bloom/ui`, `../../../oxy/...`), so the
-      # three checkouts are siblings under the workspace.
+      # `bloom.json` reads Bloom, oxy and Gemies by path from `packages/frontend` (`../../../Bloom/ui`, `../../../oxy/...`), so the
+      # checkouts are siblings under the workspace.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ env.RELEASE_SHA }}
@@ -61,6 +61,9 @@ jobs:
           sha="$(tr -d '[:space:]' <Inbox/packages/frontend/bloom.pin)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
           echo "bloom=$sha" >>"$GITHUB_OUTPUT"
+          gemies="$(tr -d '[:space:]' <Inbox/packages/frontend/pins/Gemies.pin)"
+          [[ "$gemies" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/pins/Gemies.pin holds no Gemies commit"; exit 1; }
+          echo "gemies=$gemies" >>"$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: OxyHQ/Bloom
@@ -73,12 +76,20 @@ jobs:
           ref: main
           path: oxy
           persist-credentials: false
+      # The Gemies SDK's Bloom package (Ask Alia), at the commit the app pins on Gemies' `bloom` line.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/Gemies
+          ref: ${{ steps.pin.outputs.gemies }}
+          path: Gemies
+          persist-credentials: false
       - name: Record what is built
         id: sources
         run: |
           set -euo pipefail
           bloom_sha="$(git -C Bloom rev-parse HEAD)"
           oxy_sha="$(git -C oxy rev-parse HEAD)"
+          gemies_sha="$(git -C Gemies rev-parse HEAD)"
           echo "bloom=$bloom_sha" >>"$GITHUB_OUTPUT"
           {
             echo "### Inbosh web beta"
@@ -88,6 +99,7 @@ jobs:
             echo "| OxyHQ/Inbox | bloom | \`$RELEASE_SHA\` |"
             echo "| OxyHQ/Bloom | packages/frontend/bloom.pin | \`$bloom_sha\` |"
             echo "| OxyHQ/oxy | main | \`$oxy_sha\` |"
+            echo "| OxyHQ/Gemies | packages/frontend/pins/Gemies.pin | \`$gemies_sha\` |"
           } >>"$GITHUB_STEP_SUMMARY"
       # The DOM build bundles with bun, and `bloom test` runs on it: the bun Inbox pins (`packageManager`), read from the
       # workspace root, where setup-bun looks.

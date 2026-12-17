@@ -17,8 +17,8 @@ name: Deploy Web (Bloom)
 # inbo.sh serves (`/release.txt`). A dispatch is the manual redeploy of main's head, once CI succeeded for it.
 #
 # What it builds with, as the beta does: the app at the released commit, Bloom at the commit `packages/frontend/bloom.pin`
-# names (its compiler, built from source and cached by that commit, and `ui/`), and OxyHQ/oxy at the head of its `main`. The
-# job summary records the three SHAs.
+# names (its compiler, built from source and cached by that commit, and `ui/`), OxyHQ/oxy at the head of its `main` and OxyHQ/Gemies at
+# `packages/frontend/pins/Gemies.pin`. The job summary records the four SHAs.
 
 on:
   workflow_run:
@@ -145,6 +145,9 @@ jobs:
           sha="$(tr -d '[:space:]' <Inbox/packages/frontend/bloom.pin)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
           echo "bloom=$sha" >>"$GITHUB_OUTPUT"
+          gemies="$(tr -d '[:space:]' <Inbox/packages/frontend/pins/Gemies.pin)"
+          [[ "$gemies" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/pins/Gemies.pin holds no Gemies commit"; exit 1; }
+          echo "gemies=$gemies" >>"$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: OxyHQ/Bloom
@@ -157,12 +160,20 @@ jobs:
           ref: main
           path: oxy
           persist-credentials: false
+      # The Gemies SDK's Bloom package (Ask Alia), at the commit the app pins on Gemies' `bloom` line.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: OxyHQ/Gemies
+          ref: ${{ steps.pin.outputs.gemies }}
+          path: Gemies
+          persist-credentials: false
       - name: Record what is built
         id: sources
         run: |
           set -euo pipefail
           bloom_sha="$(git -C Bloom rev-parse HEAD)"
           oxy_sha="$(git -C oxy rev-parse HEAD)"
+          gemies_sha="$(git -C Gemies rev-parse HEAD)"
           echo "bloom=$bloom_sha" >>"$GITHUB_OUTPUT"
           {
             echo "### Inbosh web (inbo.sh)"
@@ -172,6 +183,7 @@ jobs:
             echo "| OxyHQ/Inbox | main | \`$RELEASE_SHA\` |"
             echo "| OxyHQ/Bloom | packages/frontend/bloom.pin | \`$bloom_sha\` |"
             echo "| OxyHQ/oxy | main | \`$oxy_sha\` |"
+            echo "| OxyHQ/Gemies | packages/frontend/pins/Gemies.pin | \`$gemies_sha\` |"
           } >>"$GITHUB_STEP_SUMMARY"
       - name: Expose Inbox's bun pin to setup-bun
         run: ln -s Inbox/package.json package.json

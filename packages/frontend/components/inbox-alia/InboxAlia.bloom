@@ -1,0 +1,86 @@
+// Inbosh's Alia (the Expo app's `components/InboxAlia.tsx`, the SDK's `GemieChatSheet` with `app="inbox"`): the Gemies SDK's `AskAlia`
+// on the person's Oxy account, one sheet and one conversation for the whole app. The calls to the Gemies API carry the account's bearer
+// (one refresh after a 401), Alia is told she is in Inbosh (`inbox.aliaClientContext`), and asking signed out opens Oxy's sign-in.
+//
+// Anything opens her with `askAlia(…)`: the list's toolbar ("Ask Alia") with nothing, a daily brief's action with its prompt, which is
+// sent as she opens, and the messages it is about, which she is told to read with Inbox's tools before acting. The action's messages
+// are told until her sheet closes.
+
+import Api
+import AskAlia
+import ChatKit
+import OxyCore
+import OxyHost
+import Session
+import SettingsDialog
+
+import lazy { AskAliaSheet } from "AskAlia"
+
+/// What Alia is told with each turn: where the person is, and the messages a daily brief's action is about while that action's
+/// conversation is open.
+public func inboxAliaContext(_ messageIds: [String]) -> String {
+  let base = String(localized: "inbox.aliaClientContext")
+  if messageIds.isEmpty { return base }
+  let ids = "[\(messageIds.map { id in JSON.stringify(String.encode(id)) }.joined(separator: ","))]"
+  return "\(base)\nThe selected daily brief action refers to these Inbox message IDs: \(ids). Read their current contents with Inbox tools before acting."
+}
+
+/// The request Alia was opened with (`InboxAliaRequest`): the daily brief action's messages, none for a plain ask.
+@Observable
+@MainActor
+public final class InboxAliaRequest {
+  public static let shared = InboxAliaRequest()
+
+  /// The messages the open action is about.
+  public private(set) var messageIds: [String] = []
+
+  public init() {}
+
+  public func set(_ ids: [String]) { messageIds = ids }
+}
+
+/// Opens Alia (`setAliaRequest`): `prompt` is sent as she opens (a daily brief's action), and `messageIds` are the messages it is
+/// about. Signed out, Oxy's sign-in instead.
+@MainActor
+public func askAlia(prompt: String? = none, messageIds: [String] = []) {
+  InboxAliaRequest.shared.set(messageIds)
+  AskAlia.shared.ask(prompt: prompt)
+}
+
+/// How Inbosh's Alia reaches the person.
+@MainActor
+public func inboxAliaHost() -> AskAliaHost {
+  let session = Session.shared
+  return AskAliaHost(
+    signedIn: { session.signedIn },
+    account: { session.accountId },
+    signIn: { session.signIn() },
+    access: {
+      TurnAccess(
+        api: clientAPI({ session.account.client(HTTPClient(baseURL: URL.parse(GEMIES_API_URL) ?? fatal("no Gemies API URL"))) }),
+        authorization: { await session.account.session.authorization() },
+        refresh: { await session.account.session.credentials.refreshAccessToken("response-401") != none },
+      )
+    },
+    locale: { Locale.current.identifier },
+    context: { inboxAliaContext(InboxAliaRequest.shared.messageIds) },
+  )
+}
+
+/// Nothing drawn: Alia's one sheet for the whole app, presented while `AskAlia.shared.presented`, and her configuration, which every
+/// way of asking waits for. The root draws it lazily, so her conversation never loads with the mail's first frame. Closing the
+/// sheet ends the action's messages.
+public struct InboxAliaHost: View {
+  public var body: some View {
+    VStack {}
+      .sheet(
+        AskAlia.shared.presented,
+        { Deferred { AskAliaSheet() } placeholder: { ListSkeleton() } },
+        { onDismiss: {
+          AskAlia.shared.dismiss()
+          InboxAliaRequest.shared.set([])
+        } },
+      )
+      .task { AskAlia.shared.configure(inboxAliaHost()) }
+  }
+}

@@ -100,7 +100,7 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
       # The repositories laid out beside the app: Bloom at the commit the app pins (never Bloom's main; bloom-pin.yml moves it),
-      # oxy at its main (OxyCore, OxyServices).
+      # oxy at its main (OxyCore, OxyServices), Gemies at the commit the app pins (the Gemies SDK's Bloom package, Ask Alia).
       - name: The Bloom commit the app pins
         id: pin
         run: |
@@ -108,7 +108,10 @@ jobs:
           sha="$(tr -d '[:space:]' <packages/frontend/bloom.pin)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
           echo "bloom=$sha" >>"$GITHUB_OUTPUT"
-          echo "bloom-refs=Bloom=$sha oxy=main" >>"$GITHUB_OUTPUT"
+          gemies="$(tr -d '[:space:]' <packages/frontend/pins/Gemies.pin)"
+          [[ "$gemies" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::packages/frontend/pins/Gemies.pin holds no Gemies commit"; exit 1; }
+          echo "gemies=$gemies" >>"$GITHUB_OUTPUT"
+          echo "bloom-refs=Bloom=$sha oxy=main Gemies=$gemies" >>"$GITHUB_OUTPUT"
       - name: Whether, at which version, with which notes
         id: plan
         env:
@@ -121,14 +124,16 @@ jobs:
           APP_PATHS: >-
             packages/frontend
             :(exclude)packages/frontend/bloom.pin
+            :(exclude)packages/frontend/pins
             :(exclude)packages/frontend/public
             :(exclude,glob)packages/frontend/**/*.web.bloom
             :(exclude,glob)packages/frontend/**/*.md
             google-services.json
-          # What the app reads beside Inbox (bloom.json's path dependencies): Bloom at the pin, oxy at its line.
+          # What the app reads beside Inbox (bloom.json's path dependencies): Bloom at the pin, oxy at its line, Gemies at its pin.
           UPSTREAM: >-
             Bloom@${{ steps.pin.outputs.bloom }}:compiler,runtime,stdlib,ui,Cargo.toml,Cargo.lock
             oxy@main:packages/core,packages/services
+            Gemies@${{ steps.pin.outputs.gemies }}:packages/sdk/bloom
           NOTES_EN: ${{ inputs.notes-en }}
           NOTES_ES: ${{ inputs.notes-es }}
           # The first Bloom release's "What's new" (1.3.0, dispatched by hand at the cutover).

@@ -43,10 +43,11 @@ jobs:
         run: bun run test
 
   # The app (packages/frontend, pure Bloom; docs/bloom-app.md): `bloom check` for the web and Android, `bloom test`, and the web
-  # build. `bloom.json` reads its siblings by the paths of the owner's tree (OxyHQ/Inbox, OxyHQ/Bloom and OxyHQ/oxy side by side),
-  # so the job lays them out the same way: the Bloom commit the app pins (packages/frontend/bloom.pin, moved by main's
-  # bloom-pin.yml through the `bloom-pin/bloom` pull request) and oxy's `main`, with a compiler built from that Bloom (cached by its
-  # commit). Never Bloom's moving `main`: a Bloom change reaches the app only through the pin's pull request, whose run of this job
+  # build. `bloom.json` reads its siblings by the paths of the owner's tree (OxyHQ/Inbox, OxyHQ/Bloom, OxyHQ/oxy and OxyHQ/Gemies
+  # side by side), so the job lays them out the same way: the Bloom commit the app pins (packages/frontend/bloom.pin, moved by main's
+  # bloom-pin.yml through the `bloom-pin/bloom` pull request), oxy's `main` and the Gemies commit the app pins (the Gemies SDK's Bloom
+  # package, Ask Alia: packages/frontend/pins/Gemies.pin, on Gemies' `bloom` line, moved the same way), with a compiler built from
+  # that Bloom (cached by its commit). Never Bloom's moving `main`: a Bloom change reaches the app only through the pin's pull request, whose run of this job
   # is its check (oxy docs/engineering/build-and-deploy.md#the-bloom-pin).
   app:
     name: Inbox app (Bloom)
@@ -66,6 +67,9 @@ jobs:
           sha="$(tr -d '[:space:]' <Inbox/packages/frontend/bloom.pin)"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/bloom.pin holds no Bloom commit"; exit 1; }
           echo "bloom=$sha" >>"$GITHUB_OUTPUT"
+          gemies="$(tr -d '[:space:]' <Inbox/packages/frontend/pins/Gemies.pin)"
+          [[ "$gemies" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Inbox/packages/frontend/pins/Gemies.pin holds no Gemies commit"; exit 1; }
+          echo "gemies=$gemies" >>"$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with:
           repository: OxyHQ/Bloom
@@ -77,6 +81,12 @@ jobs:
           repository: OxyHQ/oxy
           ref: main
           path: oxy
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: OxyHQ/Gemies
+          ref: ${{ steps.pin.outputs.gemies }}
+          path: Gemies
           persist-credentials: false
       - name: Record what is built
         id: sources
@@ -92,6 +102,7 @@ jobs:
             echo "| OxyHQ/Inbox | \`$(git -C Inbox rev-parse HEAD)\` |"
             echo "| OxyHQ/Bloom | \`$bloom_sha\` (the pin) |"
             echo "| OxyHQ/oxy | \`$(git -C oxy rev-parse HEAD)\` |"
+            echo "| OxyHQ/Gemies | \`$(git -C Gemies rev-parse HEAD)\` (the pin) |"
           } >>"$GITHUB_STEP_SUMMARY"
       # `bloom test` runs the compiled tests under Bun, at Inbox's one pin.
       - name: Expose Inbox's bun pin to setup-bun

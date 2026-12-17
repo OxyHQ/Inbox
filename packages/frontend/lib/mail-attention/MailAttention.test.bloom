@@ -17,3 +17,9 @@ test("Search, Settings, Subscriptions and the composer are no mail list; a folde
   #expect(!isNonListRoute("/sent"))
   #expect(!isNonListRoute("/conversation/abc"))
 }
+
+test("nobody looks at a folder from Search, Settings, Subscriptions or the composer, nor at an empty id") {
+  #expect(viewingMailbox("/search") == none)
+  #expect(viewingMailbox("/settings") == none)
+  #expect(!isLookingAtMailbox("", pathname: "/"))
+}

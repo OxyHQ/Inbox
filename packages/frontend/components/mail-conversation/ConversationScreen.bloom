@@ -18,6 +18,7 @@ import Mailbox
 import SettingsDialog
 import MailActions
 import MailList
+import MailPrint
 import MailReads
 import MailSheets
 import MailSignals
@@ -185,6 +186,28 @@ public struct ConversationScreen: View {
     }
   }
 
+  /// Prints the opened message (`handlePrint`): the reader's HTML (its inline pictures resolved, made safe with the reader's policy), its
+  /// header in the person's words, through the system's print dialog, where nothing in it runs.
+  func printConversation(_ opened: Message) {
+    let inline: [String: String]? = QueryCache.shared.get(mailKey(["inline", opened.id]))
+    let strings = PrintStrings(
+      noSubject: String(localized: "message.detail.noSubject"),
+      date: fullDate(opened.date),
+      from: String(localized: "message.print.from"),
+      to: String(localized: "message.print.to"),
+      cc: String(localized: "message.print.cc"),
+      dateLabel: String(localized: "message.print.date"),
+    )
+    let document = printHTML(opened, policy: mailPolicy(inline: inline ?? [:]), strings: strings)
+    Task {
+      do {
+        try await printDocument(html: document, title: opened.subject.isEmpty ? strings.noSubject : opened.subject)
+      } catch {
+        toast.error(String(localized: "message.toast.printFailed"))
+      }
+    }
+  }
+
   /// Reading a conversation marks it read, once, when the whole of it is read, unless the person turned it off (`markReadOnOpen`).
   func markRead(_ all: [Message]) {
     if markedRead || thread.value == none || !InboxPreferences.shared.prefs.markReadOnOpen { return }
@@ -250,6 +273,7 @@ public struct ConversationScreen: View {
           onLeave: { removed in leave(removed) },
           onSnooze: { snoozing = true },
           onRemind: { reminding = true },
+          onPrint: { printConversation(opened) },
         ),
       )
       .sheet(
@@ -482,7 +506,7 @@ struct UnreadableEntry: View {
 }
 
 /// The conversation's toolbar (`MessageDetail`'s `PageHeader`; its Back is the router's, by Bloom's toolbar contract): Move to a folder
-/// and Label; Archive (Move to Inbox in Archive), Snooze, Report spam, Delete, Star and Mark as unread; Pin, a reminder and Download .eml
+/// and Label; Archive (Move to Inbox in Archive), Snooze, Report spam, Delete, Star and Mark as unread; Pin, a reminder, Print and Download .eml
 /// under More.
 struct ConversationToolbar: View {
   let opened: Message
@@ -494,6 +518,8 @@ struct ConversationToolbar: View {
   let onSnooze: () -> Void
   /// Opens the reminder sheet.
   let onRemind: () -> Void
+  /// Prints the opened message.
+  let onPrint: () -> Void
 
   var body: some View {
     let archived = isArchived(folder, mailboxes)
@@ -554,6 +580,7 @@ struct ConversationToolbar: View {
               .icon(opened.flags.pinned ? .unpin : .pushpin)
               .onPress { setPinned(opened.id, !opened.flags.pinned) }
             Item(String(localized: "reminder.create.title")).icon(.calendar).onPress { onRemind() }
+            Item(String(localized: "message.actions.print")).icon(.printer).onPress { onPrint() }
             Item(String(localized: "message.actions.downloadEml")).icon(.download).onPress {
               Task {
                 do {

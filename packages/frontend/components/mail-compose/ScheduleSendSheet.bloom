@@ -1,0 +1,41 @@
+// The schedule-send sheet (the Expo app's `ScheduleSendSheet`): the quick times worth offering now (`schedulePresets`), each with when it
+// lands, in a detached bottom sheet as the snooze sheet is:
+//
+//     .sheet(scheduling, { BottomSheet { ScheduleSendSheet(onSchedule: { at in session.schedule(at) }, onClose: { scheduling = false }) }
+//       .detached() }, { onDismiss: { scheduling = false } })
+
+import TimePresets
+
+/// What a schedule choice says (`getScheduleOptions`' sublabel): the time for later today, else the day and the time.
+func scheduleChoiceLabel(_ preset: TimePreset) -> String {
+  let when = preset.label.hasSuffix(".laterToday") ? presetTime(
+    preset.date,
+  ) : "\(presetDay(preset.date)), \(presetTime(preset.date))"
+  return "\(String(localized: preset.label)) · \(when)"
+}
+
+/// The sheet's body: its title in its toolbar (the sheet draws its close), a button per choice.
+public struct ScheduleSendSheet: View {
+  /// The moment chosen; the sheet closes after it.
+  let onSchedule: (Date) -> Void
+  let onClose: () -> Void
+  @State private var presets: [TimePreset] = schedulePresets(now: Date.now)
+
+  public var body: some View {
+    VStack(alignment: .stretch, spacing: .sm) {
+      for preset in presets {
+        Button(scheduleChoiceLabel(preset))
+        .style(.subtle)
+        .onPress {
+          onSchedule(preset.date)
+          onClose()
+        }
+        .id(preset.label)
+      }
+    }
+    .padding(.all, .lg)
+    .frame(width: .full)
+    .topToolbar(TopToolbar(String(localized: "schedule.title")))
+    .label(String(localized: "schedule.title"))
+  }
+}

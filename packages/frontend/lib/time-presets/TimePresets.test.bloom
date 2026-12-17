@@ -49,3 +49,15 @@ test("the next Saturday and Monday roll over the month's end") {
   #expect(presets[2].date == at(2027, 1, 2, 9))
   #expect(presets[3].date == at(2027, 1, 4, 9))
 }
+
+test("the schedule-send sheet offers later today, tomorrow at 8 and at 1 PM, and Monday at 8") {
+  let presets = schedulePresets(now: at(2026, 12, 16, 10))
+  #expect(labels(presets) == ["schedule.options.laterToday", "schedule.options.tomorrowMorning", "schedule.options.tomorrowAfternoon", "schedule.options.mondayMorning"])
+  #expect(presets[0].date == at(2026, 12, 16, 18))
+  #expect(presets[1].date == at(2026, 12, 17, 8))
+  #expect(presets[2].date == at(2026, 12, 17, 13))
+  #expect(presets[3].date == at(2026, 12, 21, 8))
+  #expect(!labels(schedulePresets(now: at(2026, 12, 16, 22))).contains("schedule.options.laterToday"))
+  // On a Monday, Monday morning is the next one.
+  #expect(schedulePresets(now: at(2026, 12, 21, 10))[3].date == at(2026, 12, 28, 8))
+}

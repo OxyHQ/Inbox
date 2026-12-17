@@ -1,0 +1,18 @@
+import EmailApi
+
+test("the draft's event stream reads its deltas, its end and a failure, and nothing else") {
+  #expect(
+    draftStreamEvent("data: {\"type\":\"delta\",\"text\":\"Hi \"}") ==
+      DraftStreamEvent.delta("Hi "),
+  )
+  #expect(
+    draftStreamEvent("data: {\"type\":\"done\",\"requestId\":\"r1\"}") == DraftStreamEvent.done,
+  )
+  #expect(
+    draftStreamEvent("data: {\"type\":\"error\",\"error\":{\"code\":\"x\"}}") ==
+      DraftStreamEvent.failed,
+  )
+  #expect(draftStreamEvent(": keep-alive") == none)
+  #expect(draftStreamEvent("data: not json") == none)
+  #expect(draftStreamEvent("event: message") == none)
+}

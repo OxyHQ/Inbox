@@ -1,0 +1,210 @@
+// The full composer (the Expo app's `components/ComposeForm.tsx`, `app/(inbox)/compose.tsx`): a new message, a reply, a forward, or a saved
+// draft reopened to finish and send. What is composed is loaded first (the draft, the message forwarded) and only then is the session
+// started from it, so its fields are seeded once from real data, never patched in after. A reply's parent is read only for its RFC
+// headers (a reopened draft already carries them): while it loads, or when it failed, Send waits, never sending the reply unthreaded.
+
+import Compose
+import EmailApi
+import Illustrations
+import MailReads
+import Reply
+
+/// Where a reply's threading headers stand (`ReplyParentState`).
+public enum ReplyParentStatus: Equatable {
+  /// Not a reply.
+  case notReply
+  case loading
+  case failed
+  case ready
+}
+
+/// The notice under a reply whose parent could not be read (`ReplyParentNotice`): it cannot be sent threaded yet; Retry reads it again.
+struct ReplyParentNotice: View {
+  let onRetry: () -> Void
+
+  var body: some View {
+    Admonition(
+      Text(String(localized: "compose.replyParentError")),
+      Button(Text(String(localized: "common.retry"))).onPress { onRetry() },
+    )
+    .style(.error)
+  }
+}
+
+/// The composer's skeleton while what it opens is read: the fields' lines and the body's block.
+struct ComposeSkeleton: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: .md) {
+      Skeleton("box").frame(width: .full, height: "36").corner(.md)
+      Skeleton("box").frame(width: .full, height: "36").corner(.md)
+      Skeleton("box").frame(width: .full, height: "36").corner(.md)
+      Skeleton("box").frame(width: .full, height: "200").corner(.md)
+    }
+    .padding(.all, .lg)
+    .frame(width: .full)
+  }
+}
+
+/// The forward's read-only trailer: the header block, then the original's text (`forwardedBody`).
+func forwardTrailer(_ message: Message) -> String {
+  let date = Date
+    .parse(iso8601: message.date)
+    .map { d in d.formatted(.dateTime.weekday().month().day().year().hour().minute(.twoDigits)) } ??
+    message.date
+  let header = String(
+    localized: "inlineReply.forwardHeader",
+    args: [
+      "from": message.from.name.isEmpty ? message.from.address : message.from.name,
+      "date": date,
+      "subject": message.subject,
+      "to": message.to.map { a in a.name.isEmpty ? a.address : a.name }.joined(separator: ", "),
+    ],
+  )
+  return forwardedBody(message, header)
+}
+
+/// The compose screen (`/compose`), with the Expo app's address: `draftId`, `replyTo`, `forward`, `to`, `cc`, `subject`, `body`.
+public struct ComposeScreen: View {
+  let draftId: String?
+  let replyTo: String?
+  let forward: String?
+  let to: String?
+  let cc: String?
+  let subject: String?
+  let initialBody: String?
+
+  @Query(key: mailKey(["message", draftId ?? forward ?? ""]), enabled: mailReadable() && (draftId ?? forward) != none) private var source: Message = {
+    signal in
+    try await mailApi().getMessage(draftId ?? forward ?? "", cancellation: signal)
+  }
+
+  func titled(_ title: String) -> String {
+    let words = subject ?? ""
+    return words.isEmpty ? String(localized: "compose.headTitleCompose") : String(
+      localized: "compose.headTitleWithSubject",
+      args: ["subject": words],
+    )
+  }
+
+  func failure(_ title: String, retry: Bool) -> View {
+    VStack(alignment: .center, spacing: .none) {
+      if retry {
+        EmptyState(title)
+        .illustration(UnavailableIllustration(size: 120.0))
+        .action(Button(String.common(.retry)).onPress { Task { try? await source.refetch() } })
+      } else {
+        EmptyState(title)
+        .illustration(NotFoundIllustration(size: 120.0))
+        .action(Button(String(localized: "common.close")).onPress { dismiss() })
+      }
+    }
+    .frame(width: .full, height: .full)
+    .justify(.center)
+    .topToolbar(TopToolbar(String(localized: "compose.titleCompose")))
+  }
+
+  public var body: some View {
+    // A draft id wins: a draft already holds its recipients, its body and, for a reply, its headers.
+    if (draftId ?? forward) != none && source.value == none {
+      if source.isFailed {
+        failure(
+          String(localized: draftId != none ? "compose.draftLoadError" : "ui.message.loadError"),
+          retry: true,
+        )
+      } else {
+        ComposeSkeleton().topToolbar(TopToolbar(String(localized: "compose.titleCompose")))
+      }
+    } else if let draft = source.value, draftId != none, !draft.flags.draft {
+      // Sent or moved out of Drafts since the link to it was made.
+      failure(String(localized: "compose.draftGone"), retry: false)
+    } else {
+      ComposeSessionScreen(
+        draft: draftId != none ? source.value : none,
+        forwarded: draftId == none && forward != none ? source.value : none,
+        replyTo: replyTo,
+        to: to,
+        cc: cc,
+        subject: subject,
+        initialBody: initialBody,
+      )
+      .id(draftId ?? replyTo ?? forward ?? "new")
+      .documentTitle(titled(subject ?? ""))
+    }
+  }
+}
+
+/// The session's screen: seeded once from what was loaded.
+struct ComposeSessionScreen: View {
+  let draft: Message?
+  let forwarded: Message?
+  let replyTo: String?
+  let to: String?
+  let cc: String?
+  let subject: String?
+  let initialBody: String?
+
+  @State private var session: ComposeSession = ComposeSession(
+    identity: draft.map { d in "draft:\(d.id)" } ??
+      replyTo.map { r in "reply:\(r)" } ?? forwarded.map { f in "forward:\(f.id)" } ?? "new",
+    draft: draft,
+    initial: ComposeInitial(
+      to: to ?? "",
+      cc: cc ?? "",
+      subject: subject ?? forwarded.map { f in forwardSubject(f.subject) } ?? "",
+      body: initialBody.map { b in textToEditorContent(b) } ?? "",
+      attachments: forwarded.map { f in forwardedAttachments(f) } ?? [],
+    ),
+    replyTo: replyTo,
+    replyHeaders: draft.flatMap { d in draftReplyHeaders(d) },
+    trailer: forwarded.map { f in forwardTrailer(f) } ?? "",
+    reopen: draft.map { d in "/compose?draftId=\(percentEncoded(d.id))" } ??
+      replyTo.map { r in "/compose?replyTo=\(percentEncoded(r))" } ??
+        forwarded.map { f in "/compose?forward=\(percentEncoded(f.id))" } ?? "/compose",
+    awaitingReplyHeaders: replyTo != none && draft == none,
+  )
+  @State private var savePrompt: Bool = false
+  /// A reply's parent, read for its headers (none for a reopened draft, which carries them).
+  @Query(key: mailKey(["message", replyTo ?? ""]), enabled: mailReadable() && replyTo != none && draft == none) private var parent: Message = {
+    signal in
+    try await mailApi().getMessage(replyTo ?? "", cancellation: signal)
+  }
+
+  func parentStatus() -> ReplyParentStatus {
+    if replyTo == none || draft != none { return .notReply }
+    if parent.value != none { return .ready }
+    return parent.isFailed ? .failed : .loading
+  }
+
+  func title() -> String {
+    if replyTo != none || (draft != none && session.replyHeaders != none) {
+      return String(localized: "compose.titleReply")
+    }
+    if forwarded != none { return String(localized: "compose.titleForward") }
+    if draft != none { return String(localized: "compose.titleDraft") }
+    return String(localized: "compose.titleCompose")
+  }
+
+  var body: some View {
+    let status = parentStatus()
+    MailComposer(
+      session: session,
+      layout: .full,
+      placeholder: String(localized: "compose.placeholders.body"),
+      lead: status == .failed ? ReplyParentNotice(
+        onRetry: { Task { try? await parent.refetch() } },
+      ) : none,
+      insertSignature: draft == none,
+      savePrompt: $savePrompt,
+    )
+    .frame(width: .full, height: .full)
+    .topToolbar(TopToolbar(title()))
+    .onBack { closeComposer(session, .full, prompt: { savePrompt = true }) }
+    .task(id: parent.value?.id ?? "") {
+      session.onFinished = { dismiss() }
+      if status != .notReply {
+        session.awaitingReplyHeaders = parent.value == none
+        if let p = parent.value { session.replyHeaders = buildReplyHeaders(p) }
+      }
+    }
+  }
+}

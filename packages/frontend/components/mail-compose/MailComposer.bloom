@@ -1,0 +1,354 @@
+// The one composer UI (the Expo app's `components/MailComposer.tsx`): a new message, a reply, a forward and a reopened draft all draw it,
+// on the compose screen (`ComposeScreen`) or inside a conversation (`InlineReply`), so what one can do the other can too: attachments,
+// templates, AI writing, save draft, scheduled send, discard. The caller owns the session (`ComposeSession`) and what is specific to
+// where it is shown: the read-only trailer (the session's quote or forwarded message) and anything above the fields (`lead`).
+
+import Compose
+import EmailApi
+import Mail
+import MailReads
+import OxyAccountCenter
+import RichTextEditor
+import Session
+import TagField
+
+/// Where the composer is: `full` fills its panel and scrolls its own content, and asks before closing over unsaved changes; `inline`
+/// sits in a scrolling conversation and closing keeps what was written as a draft, without asking.
+public enum ComposerLayout: Equatable {
+  case full
+  case inline
+}
+
+/// An Oxy file as the composer attaches it.
+func composerAttachment(_ file: OxyFile) -> ComposeAttachment {
+  ComposeAttachment(
+    fileId: file.id,
+    name: file.filename.isEmpty ? file.id : file.filename,
+    contentType: file.contentType.isEmpty ? "application/octet-stream" : file.contentType,
+    size: Double(file.length),
+  )
+}
+
+/// The editor's words, from the app's locale.
+func editorLabels() -> RichTextEditorLabels {
+  RichTextEditorLabels(
+    formatting: String(localized: "editor.formatting"),
+    bold: String(localized: "editor.bold"),
+    italic: String(localized: "editor.italic"),
+    underline: String(localized: "editor.underline"),
+    strikethrough: String(localized: "editor.strikethrough"),
+    bulletList: String(localized: "editor.bulletList"),
+    numberedList: String(localized: "editor.numberedList"),
+    insertLink: String(localized: "editor.insertLink"),
+    url: String(localized: "editor.url"),
+    clearFormatting: String(localized: "editor.clearFormatting"),
+  )
+}
+
+/// The frame's words, from the app's locale.
+func composeStrings() -> MailComposeStrings {
+  MailComposeStrings(
+    send: String(localized: "compose.actions.send"),
+    sending: String(localized: "common.sending"),
+    attach: String(localized: "compose.dropZone"),
+    discard: String(localized: "compose.actions.discardDraft"),
+    removeAttachment: { name in "\(String(localized: "common.remove")) \(name)" },
+    attachments: String(localized: "compose.dropZone"),
+  )
+}
+
+/// One address field (`RecipientField`): the addresses as chips, what is still being typed kept in the field's value on every keystroke
+/// (so a send or a save keeps it), and the person's contacts offered from the second character.
+struct RecipientField: View {
+  let label: String
+  let value: String
+  let onChange: (String) -> Void
+  var trailing: View? = none
+  @State private var query: String = ""
+  @Query(key: mailKey(["contactSuggestions", query.trimmed()]), enabled: mailReadable() && query.trimmed().utf16.count >= 2) private var contacts: [ContactSuggestion] = {
+    signal in
+    try await mailApi().suggestContacts(query.trimmed(), cancellation: signal)
+  }
+
+  var body: some View {
+    let addresses = splitRecipientInput(value).0
+    let offered = query.trimmed().utf16.count >= 2 ? contacts.value ?? [] : []
+    TagField(
+      tags: Binding(get: addresses, set: { next in onChange(joinRecipientInput(next, "")) }),
+      label: label,
+      suggestions: offered.map {
+        c in
+        TagSuggestion(value: c.address, label: c.name, meta: c.address)
+      },
+      leadingLabel: label,
+      trailing: trailing,
+      isValidTag: { address in isValidRecipientEmail(address) },
+      keyboard: .emailAddress,
+      onTextChange: { typed in
+        query = typed
+        onChange(joinRecipientInput(addresses, typed))
+      },
+    )
+  }
+}
+
+/// Close (`handleClose`): nothing unsaved, already on its way, or inline in a conversation closes and keeps the draft; otherwise the
+/// screen asks whether to keep it.
+@MainActor
+public func closeComposer(_ session: ComposeSession, _ layout: ComposerLayout, prompt: () -> Void) {
+  if layout == .full && session.hasUnsavedWork && !session.sending {
+    prompt()
+  } else {
+    session.saveAndClose()
+  }
+}
+
+/// The composer (see the top of this file).
+public struct MailComposer: View {
+  let session: ComposeSession
+  let layout: ComposerLayout
+  /// The body's placeholder.
+  let placeholder: String
+  /// Above the fields (a reply's parent notice).
+  var lead: View? = none
+  var autoFocus: Bool = false
+  /// Starts the body with the person's signature (not for a reopened draft).
+  var insertSignature: Bool = true
+  /// The screen's "Save draft?" prompt, which its close opens over unsaved changes (`closeComposer`).
+  @Binding var savePrompt: Bool
+
+  @State private var editor = RichTextController()
+  @State private var copiesShown: Bool = false
+  @State private var sendOptions: Bool = false
+  @State private var scheduling: Bool = false
+  @State private var discardPrompt: Bool = false
+  @State private var picking: Bool = false
+  @State private var quoteOpen: Bool = false
+  @Query(key: settingsKey(), enabled: mailReadable()) private var settings: EmailSettings = {
+    signal in
+    try await mailApi().getSettings(cancellation: signal)
+  }
+
+  func fromAddress() -> String {
+    guard let name = Session.shared.user?.username, !name.isEmpty else { return "" }
+    return "\(name)@oxy.so"
+  }
+
+  func fields() -> View {
+    let copies = copiesShown || !session.cc.isEmpty || !session.bcc.isEmpty
+    VStack(alignment: .leading, spacing: .sm) {
+      if let above = lead { above }
+      TextField(
+        Binding(get: fromAddress(), set: { _ in }),
+        String(localized: "compose.fields.from"),
+      )
+      .editable(false)
+      .floatingLabel()
+      RecipientField(
+        label: String(localized: "compose.fields.to"),
+        value: session.to,
+        onChange: { next in session.setTo(next) },
+        trailing: copies ? none : Button(
+          Text(
+            "\(String(localized: "compose.fields.cc")) / \(String(localized: "compose.fields.bcc"))",
+          ),
+        )
+          .style(.plain)
+          .size(.compact)
+          .onPress { copiesShown = true },
+      )
+      if copies {
+        RecipientField(
+          label: String(localized: "compose.fields.cc"),
+          value: session.cc,
+          onChange: { next in session.setCc(next) },
+        )
+        RecipientField(
+          label: String(localized: "compose.fields.bcc"),
+          value: session.bcc,
+          onChange: { next in session.setBcc(next) },
+        )
+      }
+      TextField(
+        Binding(get: session.subject, set: { next in session.setSubject(next) }),
+        String(localized: "compose.placeholders.subject"),
+      )
+      .floatingLabel()
+      if let status = session.draftStatusLabel {
+        Text(status)
+        .font(.caption1)
+        .foregroundStyle(session.draftSaveError ? .errorText : .secondaryText)
+        .liveRegion(.polite)
+      }
+      AiComposeToolbar(session: session, editor: editor)
+      RichTextEditor(
+        html: Binding(get: session.html, set: { next in session.updateBody(next) }),
+        controller: editor,
+        placeholder: placeholder,
+        label: placeholder,
+        autoFocus: autoFocus,
+        labels: editorLabels(),
+      )
+      if !session.trailer.isEmpty {
+        MailQuoteToggle(
+          showLabel: String(localized: "message.thread.showTrimmed"),
+          hideLabel: String(localized: "message.thread.hideTrimmed"),
+          content: Text(editorContentToText(session.trailer))
+            .font(.body)
+            .foregroundStyle(.secondaryText)
+            .selectable(),
+          open: $quoteOpen,
+        )
+      }
+    }
+    .padding(.horizontal, .lg)
+    .padding(.vertical, .md)
+    .frame(width: .full)
+  }
+
+  func footer() -> View {
+    HStack(alignment: .center, spacing: .xs) {
+      TemplatePicker(
+        onSelect: { template in
+          if session.subject.trimmed().isEmpty && !template.subject.isEmpty {
+            session.setSubject(template.subject)
+          }
+          session.insertText(template.body)
+        },
+      )
+      Button(Icon(.save))
+      .style(.outline)
+      .tint(.neutral)
+      .label(String(localized: "compose.actions.saveDraft"))
+      .onPress { session.saveAndClose() }
+      Menu(
+        Button(Icon(.arrowDownS))
+          .style(.outline)
+          .tint(.neutral)
+          .label(String(localized: "compose.actions.moreSendOptions"))
+          .disabled(session.sendDisabled),
+      ) {
+        Item(String(localized: "compose.actions.sendNow"))
+        .icon(.sendPlane)
+        .disabled(session.sendDisabled)
+        .onPress { session.send() }
+        Item(String(localized: "compose.actions.scheduleSend"))
+        .icon(.time)
+        .disabled(session.sendDisabled)
+        .onPress { scheduling = true }
+      }
+      .menuStyle(.dropdown)
+      .label(String(localized: "compose.actions.sendOptions"))
+    }
+  }
+
+  public var body: some View {
+    let version = session.sentVersion
+    VStack(alignment: .leading, spacing: .none) {
+      MailComposeSurface(
+        title: String(localized: "compose.titleCompose"),
+        strings: composeStrings(),
+        content: layout == .full ? ScrollView { fields() }.grow() : fields(),
+        onSend: { session.send() },
+        sending: session.sending,
+        sendDisabled: session.sendDisabled,
+        onAttach: { picking = true },
+        attachments: session.attachments.map {
+          a in
+          MailComposeAttachment(id: a.fileId, name: a.name, caption: formatAttachmentSize(a.size))
+        },
+        onAttachmentRemove: { id in session.removeAttachment(id) },
+        onDiscard: { discardPrompt = true },
+        footer: footer(),
+      )
+      .grow()
+      Dialog()
+      .title(String(localized: "compose.saveDraftPrompt.title"))
+      .message(String(localized: "compose.saveDraftPrompt.description"))
+      .buttons(
+        [
+          { label: String(localized: "common.save"), onPress: { session.saveAndClose() } },
+          {
+            label: String(localized: "compose.actions.discard"),
+            color: .destructive,
+            onPress: { session.discardChanges() },
+          },
+          { label: String(localized: "common.cancel"), color: .cancel },
+        ],
+      )
+      .presented(Binding(get: savePrompt, set: { on in savePrompt = on }))
+      Dialog()
+      .title(String(localized: "compose.discardDraftPrompt.title"))
+      .message(String(localized: "compose.discardDraftPrompt.description"))
+      .buttons(
+        [
+          {
+            label: String(localized: "compose.actions.discardDraft"),
+            color: .destructive,
+            onPress: { session.discardDraft() },
+          },
+          { label: String(localized: "common.cancel"), color: .cancel },
+        ],
+      )
+      .presented(Binding(get: discardPrompt, set: { on in discardPrompt = on }))
+      // The API refused the session's key: another version was already sent, scheduled, failed or cancelled. Only the person decides
+      // whether this one goes out as a new message.
+      Dialog()
+      .title(version?.notice ?? "")
+      .message(String(localized: "compose.alreadySent.prompt"))
+      .buttons(
+        [
+          {
+            label: String(localized: "compose.alreadySent.sendAsNew"),
+            onPress: { if let v = version { session.sendAsNew(v) } },
+          },
+          {
+            label: String(localized: "compose.alreadySent.view"),
+            disabled: version?.sent.id == none,
+            onPress: { if let v = version { session.viewSent(v.sent) } },
+          },
+          { label: String(localized: "compose.alreadySent.keepEditing"), color: .cancel },
+        ],
+      )
+      .presented(
+        Binding(get: version != none, set: { on in if !on { session.sentVersion = none } }),
+      )
+    }
+    .sheet(
+      scheduling,
+      {
+        BottomSheet {
+          ScheduleSendSheet(
+            onSchedule: { at in session.schedule(at) },
+            onClose: { scheduling = false },
+          )
+        }
+        .detached()
+      },
+      { onDismiss: { scheduling = false } },
+    )
+    .sheet(
+      picking,
+      {
+        FileManagementScreen(
+          account: Session.shared.account,
+          use: .pick,
+          options: OxyFilePickOptions(multiSelect: true),
+          close: { picking = false },
+          picked: { files in
+            picking = false
+            session.addFiles(files.map { f in composerAttachment(f) })
+          },
+        )
+      },
+      { onDismiss: { picking = false } },
+    )
+    .task(id: settings.value?.signature ?? "") {
+      if insertSignature, let signature = settings.value?.signature {
+        session.insertSignature(signature)
+      }
+    }
+    .frame(width: .full)
+    .onDisappear { session.left() }
+  }
+}

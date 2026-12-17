@@ -1,0 +1,106 @@
+// The composer's body as its editor holds it (the Expo app's `utils/composeBody.ts`). The editor (Bloom's `RichTextField`) holds HTML on
+// every platform: on the web it is a contenteditable element's markup, on Android a plain-text field written back as HTML. So
+// everything written into it is HTML: plain text (a signature, a template, an AI suggestion, a quote) is escaped on its way in and its
+// line breaks become `<br>`, or the editor collapsed them (a signature glued to the last line, a quoted reply as one paragraph). A quote
+// is built from the original's text part, never its HTML: that is someone else's markup.
+
+import EmailApi
+
+/// Text escaped for a text node, as the browser itself serialises one: quotes stay literal, so a signature with an apostrophe still
+/// matches what the editor reports back.
+public func escapeTextNode(_ text: String) -> String {
+  text
+  .replacingOccurrences(of: "&", with: "&amp;")
+  .replacingOccurrences(of: "<", with: "&lt;")
+  .replacingOccurrences(of: ">", with: "&gt;")
+}
+
+/// Plain text as the editor holds it: escaped, its line breaks `<br>` (`textToEditorContent`).
+public func textToEditorContent(_ text: String) -> String { richTextFromPlain(text) }
+
+/// The editor's content as plain text: what the `text` part is built from (`editorContentToText`).
+public func editorContentToText(_ content: String) -> String { htmlPlainText(content) }
+
+/// Plain text appended on a new line after whatever the body already holds, or in place of a blank body.
+public func appendTextToBody(_ body: String, _ text: String) -> String {
+  let addition = textToEditorContent(text)
+  if editorContentToText(body).trimmed().isEmpty { return addition }
+  return "\(body)<br>\(addition)"
+}
+
+/// The signature block a new message starts with: a blank line, `--`, the signature.
+public func signatureBlock(_ signature: String) -> String {
+  textToEditorContent("\n\n--\n\(signature)")
+}
+
+/// Whether the body holds nothing the person wrote: empty, or exactly the signature the composer put there. Compared as text, as the
+/// editor may write the same HTML differently.
+public func isBodyBlank(_ body: String, _ signature: String?) -> Bool {
+  let text = editorContentToText(body).trimmed()
+  if text.isEmpty { return true }
+  guard let block = signature else { return false }
+  return text == editorContentToText(block).trimmed()
+}
+
+/// A message's body as plain text: its text part, or for mail sent as HTML alone, that HTML as text (quoting only the text part left an
+/// HTML-only message's quote and forward empty).
+public func messageBodyText(_ message: Message) -> String {
+  if let text = message.text, !text.isEmpty { return text }
+  if let html = message.html { return htmlPlainText(html) }
+  return ""
+}
+
+/// The quote under a reply: the attribution line, then the original's text in a cite blockquote (what `splitHtmlQuote` folds, here
+/// and in other clients).
+public func quotedReply(_ message: Message, _ attribution: String) -> String {
+  "<br><br><div>\(escapeTextNode(attribution))</div><blockquote type=\"cite\">\(textToEditorContent(messageBodyText(message)))</blockquote>"
+}
+
+/// The body of a forward: the header block, then the original's text.
+public func forwardedBody(_ message: Message, _ header: String) -> String {
+  textToEditorContent("\(header)\(messageBodyText(message))")
+}
+
+/// A file as the composer holds it: a reference into the person's Oxy files, and what its chip shows.
+public struct ComposeAttachment: Codable, Equatable {
+  public let fileId: String
+  public let name: String
+  public let contentType: String
+  public let size: Double
+}
+
+/// The files a forward carries: what the reader lists as the message's attachments. An inline picture of an HTML body is part of that
+/// body, not a file the sender attached.
+public func forwardedAttachments(_ message: Message) -> [ComposeAttachment] {
+  message.attachments
+  .filter { a in !(message.html != none && a.isInline && a.contentId != none) }
+  .map {
+    a in
+    ComposeAttachment(fileId: a.fileId, name: a.name, contentType: a.contentType, size: a.size)
+  }
+}
+
+/// The editor content a saved draft is reopened with: its HTML (drawn from its sanitised tree by the editor), else its text.
+public func draftToEditorContent(_ draft: Message) -> String {
+  if let html = draft.html, !html.isEmpty { return html }
+  return textToEditorContent(draft.text ?? "")
+}
+
+/// The `text` and `html` parts of a body as the editor holds it; none for an empty one.
+public struct BodyParts: Equatable {
+  public let text: String?
+  public let html: String?
+}
+
+public func bodyParts(_ content: String) -> BodyParts {
+  let text = editorContentToText(content)
+  return BodyParts(text: text.isEmpty ? none : text, html: content.isEmpty ? none : content)
+}
+
+/// A file's size as its chip shows it (`formatSize`): bytes, KB or MB.
+public func formatAttachmentSize(_ bytes: Double) -> String {
+  if bytes < 1024 { return "\(Int(bytes)) B" }
+  if bytes < 1024 * 1024 { return "\(Int((bytes / 1024).rounded())) KB" }
+  let tenths = Int((bytes / (1024 * 1024) * 10).rounded())
+  return "\(tenths / 10).\(tenths % 10) MB"
+}

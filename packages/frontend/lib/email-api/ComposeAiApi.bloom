@@ -1,0 +1,83 @@
+// The composer's AI help (the Expo app's `services/inboxInferenceApi.ts`, `runInboxCompose` and `streamInboxDraft`): Oxy's bounded
+// `/email/ai/compose` lane, which authenticates the person, bounds the text and the prompt, and hands the route to Kaana. Only what the
+// person wrote goes, the signature left out; nothing runs until they ask.
+
+/// The tones a draft or a rewrite takes (`ai.tones.<tone>`).
+public let COMPOSE_TONES: [String] = ["professional", "casual", "friendly", "formal"]
+
+/// A compose answer (`inboxInferenceTextResponseSchema`).
+struct ComposeTextAnswer: Codable, Equatable {
+  let text: String
+}
+
+/// What a line of the draft's event stream says: more text, the end, or a failure.
+public enum DraftStreamEvent: Equatable {
+  case delta(String)
+  case done
+  case failed
+}
+
+/// One `data:` line of the draft's server-sent events (`inboxInferenceStreamEventSchema`); none for any other line.
+public func draftStreamEvent(_ line: String) -> DraftStreamEvent? {
+  guard line.hasPrefix("data:") else { return none }
+  let raw = line.dropFirst(5).trimmed()
+  guard let json = try? JSON.parse(
+    raw,
+  ), let event = json.object, let type = event["type"]?.string else { return none }
+  if type == "delta", let text = event["text"]?.string { return .delta(text) }
+  if type == "done" { return .done }
+  if type == "error" { return .failed }
+  return none
+}
+
+extension EmailApi {
+  /// A compose operation (`POST /email/ai/compose`): `polish`, `change_tone`, `adjust_length` or `suggest_subject`, and its text.
+  public func compose(
+    _ request: JSONValue,
+    cancellation: TaskSignal? = none,
+  ) async throws -> String {
+    let response = try await client()
+      .timeout(INFERENCE_TIMEOUT)
+      .send(.post, "email/ai/compose", json: request, cancellation: cancellation)
+    return try decoded(
+      unwrapped(try answerBody(response)),
+      ComposeTextAnswer.self,
+      "email/ai/compose",
+    ).text
+  }
+
+  /// A draft from `prompt` in `tone`, streamed (`streamInboxDraft`): `onText` is told the draft so far; the whole draft is returned.
+  public func streamDraft(
+    _ prompt: String,
+    tone: String,
+    cancellation: TaskSignal? = none,
+    onText: (String) -> Void,
+  ) async throws -> String {
+    var text = ""
+    var failed = false
+    let request = jsonObject(
+      [
+        "operation": String.encode("draft"),
+        "prompt": String.encode(prompt),
+        "tone": String.encode(tone),
+        "stream": Bool.encode(true),
+      ],
+    )
+    let _ = try await client()
+      .timeout(INFERENCE_TIMEOUT)
+      .streamLines(.post, "email/ai/compose", json: request, cancellation: cancellation) { line in
+        guard let event = draftStreamEvent(line) else { return }
+        switch event {
+        case let .delta(more):
+          text += more
+          onText(text)
+        case .failed:
+          failed = true
+        case .done:
+          break
+        }
+      }
+    if failed { throw EmailApiError.unexpected("email/ai/compose") }
+    return text
+  }
+}

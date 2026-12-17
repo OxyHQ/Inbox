@@ -20,3 +20,12 @@ test("a quota from a server that sends no plan reads") {
   #expect(quota.plan == none)
   #expect(quota.limit == 100.0)
 }
+
+test("a template reads as the API sends it") {
+  let template = try JSON.decode(
+    EmailTemplate.self,
+    from: "{\"_id\":\"t1\",\"userId\":\"u\",\"name\":\"Thanks\",\"subject\":\"\",\"body\":\"Thank you!\",\"order\":0,\"createdAt\":\"2026-01-01T00:00:00Z\",\"updatedAt\":\"2026-01-01T00:00:00Z\"}",
+  )
+  #expect(template.id == "t1")
+  #expect(template.subject.isEmpty)
+}

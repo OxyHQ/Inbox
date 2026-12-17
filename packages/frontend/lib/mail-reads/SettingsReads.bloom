@@ -10,3 +10,7 @@ public func quotaKey() -> QueryKey { mailKey(["quota"]) }
 /// The mail settings (`emailKeys.settings`): Settings → Account and the composer's signature.
 @MainActor
 public func settingsKey() -> QueryKey { mailKey(["settings"]) }
+
+/// The person's templates (`emailKeys.templates`): the composer's picker and Settings → Advanced.
+@MainActor
+public func templatesKey() -> QueryKey { mailKey(["templates"]) }

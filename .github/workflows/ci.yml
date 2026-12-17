@@ -36,6 +36,9 @@ jobs:
         run: bun run validate:agents-md
       - name: Release-age excludes
         run: node scripts/check-release-age-excludes.mjs
+      # The web app deploys to its own two Workers only, never to the Expo app's `oxy-inbox` (deploy-web-beta.yml, deploy-web.yml).
+      - name: Worker targets
+        run: node .github/scripts/check-frontend-worker-targets.mjs
       - name: Scripts' tests
         run: bun run test
 

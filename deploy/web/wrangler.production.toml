@@ -1,0 +1,27 @@
+# The Bloom web app on https://inbo.sh, released by `deploy-web.yml` from `main` only, and only while the repository variable
+# `BLOOM_WEB_DEPLOY` is `true` (the cutover's one switch). The beta, `beta.inbo.sh`, is another Worker (`inbox-web`,
+# `wrangler.toml` beside this one), which every push to `bloom` deploys: two names, so a push to `bloom` can never reach
+# inbo.sh, whatever custom domains a Worker keeps.
+#
+# PREPARED, NOT ACTIVE. `inbo.sh` is a custom domain of `oxy-inbox` (the Expo web app, `packages/frontend/wrangler.toml` on
+# `main`) until the cutover; this Worker takes it then. `inbox.oxy.so` is NOT here: Bloom's Worker has no host redirect, so
+# `inbox.oxy.so` stays a custom domain of `oxy-inbox`, whose Worker answers it with a 308 to inbo.sh (path and query kept).
+# Rollback: redeploy `oxy-inbox` from main's last Expo commit (its config claims `inbo.sh` back).
+#
+# `.github/scripts/check-frontend-worker-targets.mjs` fails CI if the name or the route changes.
+name = "inbox-web-production"
+main = "../../packages/frontend/.bloom/dist/web-worker/index.js"
+compatibility_date = "2026-09-09"
+
+workers_dev = false
+preview_urls = false
+
+[assets]
+binding = "ASSETS"
+directory = "../../packages/frontend/.bloom/dist/web"
+run_worker_first = true
+not_found_handling = "none"
+
+[[routes]]
+pattern = "inbo.sh"
+custom_domain = true

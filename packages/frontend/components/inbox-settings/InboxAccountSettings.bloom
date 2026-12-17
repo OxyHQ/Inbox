@@ -69,20 +69,20 @@ public func settingsPatch(_ saved: EmailSettings, _ draft: SettingsDraft) -> JSO
 }
 
 /// The account's name as the identity row says it: its display name, else its handle, else "Account".
-func accountName(_ user: OxyUser?) -> String {
+func mailAccountName(_ user: OxyUser?) -> String {
   if let name = user?.name?.displayName, !name.isEmpty { return name }
   if let handle = user?.username, !handle.isEmpty { return handle }
   return String(localized: "ui.settings.account.title")
 }
 
 /// The account's address: its email, else `<username>@oxy.so`.
-func accountAddress(_ user: OxyUser?) -> String {
+func mailAccountAddress(_ user: OxyUser?) -> String {
   guard let account = user else { return "" }
   if let email = account.email, !email.isEmpty { return email }
   return "\(account.username ?? "")@oxy.so"
 }
 
-struct AccountSettings: View {
+struct InboxAccountSettings: View {
   private let session = Session.shared
   @Query(key: settingsKey(), enabled: mailReadable())
   private var settings: EmailSettings = { signal in try await mailApi().getSettings(cancellation: signal) }
@@ -170,7 +170,7 @@ struct AccountSettings: View {
     let keepCopy = String(localized: "ui.settings.account.keepCopy")
     let signOutLabel = String(localized: "ui.settings.account.signOut")
     VStack(alignment: .leading, spacing: "2xl") {
-      SettingsBlock(label: none, rows: { settingsRow(accountName(user), none, SettingsValue(accountAddress(user))) })
+      SettingsBlock(label: none, rows: { settingsRow(mailAccountName(user), none, SettingsValue(mailAccountAddress(user))) })
       SettingsBlock(
         label: signature,
         rows: {

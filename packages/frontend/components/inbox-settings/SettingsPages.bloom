@@ -10,7 +10,7 @@ public struct InboxSettingsPage: View {
 
   public var body: some View {
     if id == "account" {
-      AccountSettings()
+      InboxAccountSettings()
     } else if id == "appearance" {
       AppearanceSettings()
     } else if id == "notifications" {

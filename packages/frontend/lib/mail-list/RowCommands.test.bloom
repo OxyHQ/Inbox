@@ -1,0 +1,33 @@
+import EmailApi
+import MailList
+
+test("each swipe preference keeps its command on either side; archive is Move to Inbox when archived, delete negative, none nothing") {
+  for key in ["archive", "delete", "mark-read", "snooze"] {
+    #expect(swipeCommand(key, archived: false)?.key == key)
+  }
+  #expect(swipeCommand("archive", archived: true)?.label == "message.actions.moveToInbox")
+  #expect(swipeCommand("delete", archived: false)?.tone == CommandTone.negative)
+  #expect(swipeCommand("snooze", archived: false)?.tone == CommandTone.accent)
+  #expect(swipeCommand("none", archived: false) == none)
+}
+
+test("the selection keeps the Inbox's actions, offers Restore or Not spam and Delete forever in Trash and Spam, and no Star for the folder") {
+  #expect(selectionCommands(restore: none, archived: false, wholeFolder: false).map { $0.label } == ["selection.archive", "selection.delete", "selection.star", "selection.markRead"])
+  #expect(selectionCommands(restore: "trash", archived: false, wholeFolder: false).map { $0.label } == ["message.actions.restore", "selection.deleteForever", "selection.star", "selection.markRead"])
+  #expect(selectionCommands(restore: "spam", archived: false, wholeFolder: false).map { $0.label } == ["message.actions.notSpam", "selection.deleteForever", "selection.star", "selection.markRead"])
+  #expect(selectionCommands(restore: none, archived: false, wholeFolder: true).map { $0.key } == ["archive", "delete", "read"])
+  #expect(selectionCommands(restore: none, archived: true, wholeFolder: false)[0].label == "message.actions.moveToInbox")
+}
+
+test("a row offers Select, Archive, Delete, read and Pin, and no Pin while one is on its way") {
+  #expect(rowCommands(seen: false, pinned: false, archived: false).map { $0.label } == ["selection.select", "selection.archive", "selection.delete", "selection.markRead", "message.actions.pin"])
+  #expect(rowCommands(seen: true, pinned: true, archived: true).map { $0.label } == ["selection.select", "message.actions.moveToInbox", "selection.delete", "message.actions.markUnread", "message.actions.unpin"])
+  #expect(rowCommands(seen: true, pinned: false, archived: false, pinPending: true).count == 4)
+}
+
+test("the whole folder is offered once every row read is chosen and the folder holds more") {
+  #expect(offerWholeFolder(selecting: true, inFolder: true, hasMore: true, allLoadedChosen: true, wholeFolder: false, total: 120, chosen: 50))
+  #expect(!offerWholeFolder(selecting: true, inFolder: false, hasMore: true, allLoadedChosen: true, wholeFolder: false, total: 120, chosen: 50))
+  #expect(!offerWholeFolder(selecting: true, inFolder: true, hasMore: true, allLoadedChosen: false, wholeFolder: false, total: 120, chosen: 3))
+  #expect(offerWholeFolder(selecting: true, inFolder: true, hasMore: true, allLoadedChosen: false, wholeFolder: true, total: 120, chosen: 50))
+}

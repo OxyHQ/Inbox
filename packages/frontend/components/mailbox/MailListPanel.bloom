@@ -10,6 +10,7 @@ import InboxPreferences
 import Mail
 import MailActions
 import MailList
+import MailSignals
 import MailReads
 import MailSelection
 import MailSheets
@@ -154,7 +155,7 @@ public struct MailListPanel: View {
           .action(Button(String.common(.retry)).onPress { Task { try? await mailboxes.refetch() } })
       }
     } else if let src = source {
-      MailListBody(source: src, title: title, mailboxes: mailboxes.value ?? []).id(sourceKey(src))
+      MailListBody(source: src, title: title, mailboxes: mailboxes.value ?? [], labels: labels.value ?? []).id(sourceKey(src))
     } else if mailboxes.value != none {
       // The folders are read and none is the Inbox (`noInbox`).
       MailListFrame(title: title, subtitle: none) {
@@ -222,6 +223,8 @@ struct MailListBody: View {
   let source: MailListSource
   let title: String
   let mailboxes: [Mailbox]
+  /// The person's labels, for their colours on the rows.
+  let labels: [MailLabel]
   @PagedQuery(key: mailKey(["messages", sourceKey(source)]), initialPage: "", nextPage: { last, _ in last.pagination.hasMore ? last.pagination.nextCursor : none }, enabled: mailReadable())
   private var pages: MessagePage = { cursor, signal in try await mailApi().listMessages(sourceQuery(source, cursor: cursor.isEmpty ? none : cursor), cancellation: signal) }
   @Environment(\.pathname) private var pathname
@@ -234,6 +237,10 @@ struct MailListBody: View {
   @State private var reminderClock: Date = Date.now
   /// The reminder of its own being edited (`editReminderTarget`).
   @State private var editing: Reminder? = none
+  /// The row whose snooze sheet is open (`snoozeTargetId`).
+  @State private var snoozing: String? = none
+  /// "Delete forever" for the rows chosen in Trash or Spam asks first.
+  @State private var confirmDeleteForever: Bool = false
 
   /// The folder the list reads, when it is one (not Starred or a label).
   func folder() -> Mailbox? {
@@ -281,6 +288,194 @@ struct MailListBody: View {
     return none
   }
 
+  /// The list's key, for the rows chosen in it (`viewKey`).
+  func listKey() -> String { sourceKey(source) }
+
+  /// The rows as the list draws them: one per conversation, or per message with the conversation view off (`useCurrentList`).
+  func rows() -> [ThreadGroup] {
+    let messages = uniqueMessages(pages.pages)
+    return InboxPreferences.shared.prefs.conversationView ? groupThreads(messages) : singleRows(messages)
+  }
+
+  /// Every message of a row's conversation the list holds (`conversationOf`).
+  func conversationOf(_ rowId: String) -> [Message] {
+    for group in rows() where group.row.id == rowId { return group.members }
+    return []
+  }
+
+  /// Off the conversation first if it is the one open, so the reading pane follows to its neighbour (`removing`).
+  func removing(_ conversation: [Message]) -> [Message] {
+    leaveRemovedRows(rows(), conversation, source: source, mailboxes: mailboxes, pathname: pathname)
+    return conversation
+  }
+
+  /// What a row's command does (`MessageRow`'s actions and `handleSwipeAction`).
+  func run(_ key: String, _ group: ThreadGroup) {
+    let id = group.row.id
+    switch key {
+    case "select":
+      ListState.shared.choose(id, true, list: listKey())
+    case "archive":
+      archive(removing(conversationOf(id)), mailboxes)
+    case "delete":
+      deleteConversation(removing(conversationOf(id)), mailboxes)
+    case "read":
+      setRead(conversationOf(id), group.unread)
+    case "mark-read":
+      setRead(conversationOf(id), true)
+    case "pin":
+      togglePin(group.row, conversationOf(id), rowPinned: group.pinned)
+    case "snooze":
+      snoozing = id
+    default:
+      break
+    }
+  }
+
+  /// The rows chosen here.
+  func chosen() -> Set<String> { ListState.shared.rows(in: listKey()) }
+
+  /// Every conversation chosen, all of its messages (`selectedConversations`).
+  func chosenConversations() -> [Message] {
+    let ids = chosen()
+    return rows().filter { g in ids.contains(g.row.id) }.flatMap { g in g.members }
+  }
+
+  /// The rows chosen as shown: a row is unread when any message in it is (`selectedRows`).
+  func chosenRows() -> [ThreadGroup] {
+    let ids = chosen()
+    return rows().filter { g in ids.contains(g.row.id) }
+  }
+
+  /// The whole folder is chosen, not only the rows read.
+  func wholeFolder() -> Bool { ListState.shared.wholeFolder && !chosen().isEmpty }
+
+  /// Moves the whole folder on the server (`folderMove`); false when there is no such folder.
+  func folderMove(_ special: String) -> Bool {
+    guard let target = specialMailbox(mailboxes, special), let from = folder() else { return false }
+    moveMailbox(from.id, to: target.id)
+    return true
+  }
+
+  /// The selection's Archive (`handleBulkArchive`): Restore or Not spam in Trash and Spam, Move to Inbox from Archive.
+  func bulkArchive() {
+    if wholeFolder() {
+      let toInbox = restoreKind() != none || folder()?.specialUse == SPECIAL_ARCHIVE
+      if !folderMove(toInbox ? SPECIAL_INBOX : SPECIAL_ARCHIVE) { toast.error(String(localized: "inbox.toast.archiveUnavailable")) }
+      ListState.shared.clear()
+      return
+    }
+    if restoreKind() != none {
+      guard let inbox = specialMailbox(mailboxes, SPECIAL_INBOX) else { return }
+      moveTo(removing(chosenConversations()), inbox.id, .inbox)
+      ListState.shared.clear()
+      return
+    }
+    archive(removing(chosenConversations()), mailboxes)
+    ListState.shared.clear()
+  }
+
+  /// Deletes the rows chosen: to Trash, or for good what is in Trash already (`deleteSelection`).
+  func deleteSelection() {
+    if specialMailbox(mailboxes, SPECIAL_TRASH) == none {
+      toast.error(String(localized: "inbox.toast.trashUnavailable"))
+      return
+    }
+    deleteConversation(removing(chosenConversations()), mailboxes)
+    ListState.shared.clear()
+  }
+
+  /// The selection's Delete (`handleBulkDelete`): in Trash and Spam it is for good, so it asks first; the whole folder of them is
+  /// emptied (after asking), any other whole folder goes to Trash.
+  func bulkDelete() {
+    if wholeFolder() {
+      if restoreKind() != none {
+        confirmEmpty = true
+        return
+      }
+      if !folderMove(SPECIAL_TRASH) { toast.error(String(localized: "inbox.toast.trashUnavailable")) }
+      ListState.shared.clear()
+      return
+    }
+    if restoreKind() != none { confirmDeleteForever = true } else { deleteSelection() }
+  }
+
+  /// Star (`handleBulkStar`): stars them all unless every row is starred already.
+  func bulkStar() {
+    let shouldStar = chosenRows().contains(where: { g in !g.row.flags.starred })
+    setFlags(chosenConversations().map { m in m.id }, ["starred": shouldStar])
+    ListState.shared.clear()
+  }
+
+  /// Mark as read (`handleBulkMarkRead`): the whole folder on the server; else read, decided from the rows as shown (a conversation's
+  /// own message is often read already), or unread when every row is read.
+  func bulkMarkRead() {
+    if wholeFolder(), let box = folder() {
+      markMailboxRead(box.id)
+      ListState.shared.clear()
+      return
+    }
+    let shouldRead = chosenRows().contains(where: { g in g.unread })
+    setRead(chosenConversations(), shouldRead)
+    ListState.shared.clear()
+  }
+
+  func bulk(_ key: String) {
+    switch key {
+    case "archive": bulkArchive()
+    case "delete": bulkDelete()
+    case "star": bulkStar()
+    case "read": bulkMarkRead()
+    default: break
+    }
+  }
+
+  /// A command as the row offers it, in the reader's language.
+  func rowAction(_ command: RowCommand) -> MailRowAction {
+    let tone: MailRowTone = command.tone == .negative ? .negative : command.tone == .accent ? .accent : .neutral
+    return MailRowAction(key: command.key, label: String(localized: command.label), icon: command.icon, tone: tone)
+  }
+
+  /// The row's swipes, from the person's preferences (`messageSwipeActions`).
+  func rowSwipe(_ archived: Bool) -> MailRowSwipe {
+    let prefs = InboxPreferences.shared.prefs
+    return MailRowSwipe(
+      left: swipeCommand(prefs.leftSwipeAction.rawValue, archived: archived).map { c in rowAction(c) },
+      right: swipeCommand(prefs.rightSwipeAction.rawValue, archived: archived).map { c in rowAction(c) },
+    )
+  }
+
+  /// A row's own lines (`MessageRowExtras`), when it has labels or a tone: the badges gated by the categorization preference, as the
+  /// tone's batch was (`useBatchSentimentAnalysis`).
+  func footer(_ message: Message) -> View? {
+    let categorize = InboxPreferences.shared.prefs.aiCategorization
+    let sentiment = categorize ? detectSentiment(message) : none
+    if message.labels.isEmpty && sentiment == none { return none }
+    return RowLabels(names: message.labels, labels: labels, importance: categorize ? detectImportance(message) : none, sentiment: sentiment)
+  }
+
+  /// A conversation's row (`renderMessageRow`): with the brief's note in its preview and the brief's open when it comes from there.
+  func messageRow(_ group: ThreadGroup, _ active: String?, _ now: Date, note: String? = none, onOpen: (() -> Void)? = none) -> View {
+    let ids = chosen()
+    let archived = isArchived(group.members, mailboxes)
+    var data = rowData(group, locale: "", now: now, showPreviews: InboxPreferences.shared.prefs.showPreviews, snoozed: isSnoozedSource(source, mailboxes))
+    if let n = note, InboxPreferences.shared.prefs.showPreviews { data.snippet = n }
+    return MailRow(
+      data: data,
+      strings: rowStrings(),
+      active: active == group.row.id,
+      onPress: { if let run = onOpen { run() } else { open(group) } },
+      onCheckedChange: { on in ListState.shared.choose(group.row.id, on, list: listKey()) },
+      checked: ids.contains(group.row.id),
+      selecting: !ids.isEmpty,
+      actions: rowCommands(seen: !group.unread, pinned: group.pinned, archived: archived).map { c in rowAction(c) },
+      swipe: rowSwipe(archived),
+      onAction: { key in run(key, group) },
+      footer: footer(group.row),
+      attachments: fileAttachments(group.row).isEmpty ? none : RowAttachments(message: group.row, disabled: !ids.isEmpty),
+    )
+  }
+
   /// A reminder about a message opens its conversation; one of its own opens the sheet that edits it.
   func openReminder(_ reminder: Reminder) {
     if let id = reminder.relatedMessageId, !id.isEmpty {
@@ -307,12 +502,7 @@ struct MailListBody: View {
     case let .heading(section, _, count):
       heading(section, count)
     case let .row(group):
-      MailRow(
-        data: rowData(group, locale: "", now: now, showPreviews: InboxPreferences.shared.prefs.showPreviews, snoozed: isSnoozedSource(source, mailboxes)),
-        strings: rowStrings(),
-        active: active == group.row.id,
-        onPress: { open(group) },
-      )
+      messageRow(group, active, now)
     case let .reminder(reminder):
       ReminderRow(
         reminder: reminder,
@@ -341,11 +531,53 @@ struct MailListBody: View {
     }
   }
 
+  /// The top toolbar: the selection's while rows are chosen, else the folder's.
+  func toolbar(_ groups: [ThreadGroup], _ messages: [Message]) -> View {
+    let ids = chosen()
+    if !ids.isEmpty {
+      let whole = wholeFolder()
+      SelectionToolbar(
+        count: whole ? (folder()?.totalMessages ?? 0) : ids.count,
+        all: !groups.isEmpty && groups.allSatisfy { g in ids.contains(g.row.id) },
+        commands: selectionCommands(restore: restoreKind(), archived: isArchived(chosenConversations(), mailboxes), wholeFolder: whole),
+        onSelectAll: { on in if on { ListState.shared.chooseAll(groups.map { g in g.row.id }, list: listKey()) } else { ListState.shared.clear() } },
+        onAction: { key in bulk(key) },
+        onClose: { ListState.shared.clear() },
+      )
+    } else {
+      MailListToolbar(
+        title: title,
+        subtitle: subtitle(),
+        actions: true,
+        onRefresh: { Task { try? await pages.refetch() } },
+        onMarkRead: { markAllRead(messages) },
+        emptyLabel: emptyLabel(),
+        onEmpty: { confirmEmpty = true },
+      )
+    }
+  }
+
+  /// Under the selection's toolbar, the offer to take the whole folder.
+  func banner(_ groups: [ThreadGroup]) -> View {
+    let ids = chosen()
+    let total = folder()?.totalMessages ?? 0
+    let whole = wholeFolder()
+    let allLoaded = !groups.isEmpty && groups.allSatisfy { g in ids.contains(g.row.id) }
+    VStack(spacing: .none) {
+      if offerWholeFolder(selecting: !ids.isEmpty, inFolder: folder() != none, hasMore: pages.hasMore, allLoadedChosen: allLoaded, wholeFolder: whole, total: total, chosen: ids.count) {
+        SelectAllBanner(
+          total: total,
+          wholeFolder: whole,
+          onSelectFolder: { ListState.shared.setWholeFolder(true) },
+          onClear: { ListState.shared.setWholeFolder(false) },
+        )
+      }
+    }
+  }
+
   var body: some View {
-    let prefs = InboxPreferences.shared.prefs
     let messages = uniqueMessages(pages.pages)
-    // One row per conversation, or per message with the conversation view off (`useCurrentList`).
-    let groups = prefs.conversationView ? groupThreads(messages) : singleRows(messages)
+    let groups = rows()
     let now = Date.now
     let inbox = isInboxSource(source, mailboxes)
     let shownReminders = inbox ? (reminders.value?.reminders ?? []) : []
@@ -368,17 +600,8 @@ struct MailListBody: View {
         .emptyState(empty())
         .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
         .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
-        .topToolbar(
-          MailListToolbar(
-            title: title,
-            subtitle: subtitle(),
-            actions: true,
-            onRefresh: { Task { try? await pages.refetch() } },
-            onMarkRead: { markAllRead(messages) },
-            emptyLabel: emptyLabel(),
-            onEmpty: { confirmEmpty = true },
-          ),
-        )
+        .headerContent(banner(groups))
+        .topToolbar(toolbar(groups, messages))
         .frame(width: .full, height: .full)
       Dialog()
         .title(String(localized: restoreKind() == "spam" ? "inbox.emptySpam" : "inbox.emptyTrash"))
@@ -388,12 +611,42 @@ struct MailListBody: View {
           { label: String(localized: "common.cancel"), color: .cancel },
         ])
         .presented(Binding(get: confirmEmpty, set: { on in confirmEmpty = on }))
+      // Delete in Trash and Spam is for good: it asks first.
+      Dialog()
+        .title(String(localized: "selection.deleteForever"))
+        .buttons([
+          { label: String(localized: "inbox.emptyDialog.confirm"), color: .destructive, onPress: { deleteSelection() } },
+          { label: String(localized: "common.cancel"), color: .cancel },
+        ])
+        .presented(Binding(get: confirmDeleteForever, set: { on in confirmDeleteForever = on }))
     }
     .sheet(
       editing != none,
       { BottomSheet { CreateReminderSheet(editing: editing, onClose: { editing = none }) }.detached() },
       { onDismiss: { editing = none } },
     )
+    .sheet(
+      snoozing != none,
+      {
+        BottomSheet {
+          SnoozeSheet(
+            onSnooze: { until in
+              if let id = snoozing { snooze(removing(conversationOf(id)), until: until) }
+              snoozing = none
+            },
+            onClose: { snoozing = none },
+          )
+        }
+        .detached()
+      },
+      { onDismiss: { snoozing = none } },
+    )
+    // The selection follows its conversations when their rows change: a reply renames a row, an archive elsewhere removes one.
+    .task(id: groups.map { g in g.row.id }.joined(separator: ",")) {
+      let ids = chosen()
+      if ids.isEmpty { return }
+      if let next = followSelectedRows(ids, rows()) { ListState.shared.chooseAll(Array(next), list: listKey()) }
+    }
     .task(id: "\(nextDue ?? -1.0)") {
       guard let delay = nextDue else { return }
       do { try await sleep(for: .milliseconds(delay)) } catch { return }

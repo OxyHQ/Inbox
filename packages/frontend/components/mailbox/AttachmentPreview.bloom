@@ -1,0 +1,131 @@
+// A mail row's files (the Expo app's `AttachmentPreview`, on the row's rail): a picture as its thumbnail, any other file as a tile with
+// its name, its kind's glyph in its kind's colour and its type (`PDF`, `DOCX`); a press opens the file. Drawn on Bloom's `ChipRow`, the
+// row's rail that scrolls sideways.
+
+import EmailApi
+import MailList
+import MailReads
+
+/// The tiles' size (`AttachmentPreview`'s card): 88 tall, a picture 136 wide and a file 160.
+public let TILE_HEIGHT = 88.0
+public let IMAGE_TILE_WIDTH = 136.0
+public let FILE_TILE_WIDTH = 160.0
+
+/// A file's kind, for its glyph and its colour (`getAttachmentInfo`).
+public enum FileKind: Equatable {
+  case image
+  case video
+  case audio
+  case pdf
+  case sheet
+  case slides
+  case document
+  case archive
+  case other
+}
+
+public func fileKind(_ contentType: String) -> FileKind {
+  let ct = contentType.lowercased()
+  if ct.hasPrefix("image/") { return .image }
+  if ct.hasPrefix("video/") { return .video }
+  if ct.hasPrefix("audio/") { return .audio }
+  if ct.contains("pdf") { return .pdf }
+  if ct.contains("spreadsheet") || ct.contains("excel") || ct.contains("csv") { return .sheet }
+  if ct.contains("presentation") || ct.contains("powerpoint") { return .slides }
+  if ct.contains("document") || ct.contains("word") || ct.contains("msword") { return .document }
+  if ct.contains("zip") || ct.contains("rar") || ct.contains("tar") || ct.contains("gz") { return .archive }
+  return .other
+}
+
+/// What a file's tile names as its type: its extension when it has a short one, else its content type's subtype, in capitals.
+public func fileTypeLabel(_ name: String, _ contentType: String) -> String {
+  let parts = name.components(separatedBy: ".")
+  if parts.count > 1, let ext = parts.last, !ext.isEmpty && ext.count <= 8 { return ext.uppercased() }
+  return (contentType.components(separatedBy: "/").last ?? "").uppercased()
+}
+
+/// Opens a file (`useOpenAttachment`): its URL, in a new tab on the web.
+func openAttachment(_ fileId: String) {
+  Task {
+    guard let address = try? await mailApi().assetURL(fileId), let url = URL.parse(address) else {
+      toast.error(String(localized: "message.toast.attachmentFailed"))
+      return
+    }
+    let _ = Browser.open(url, target: .newTab)
+  }
+}
+
+/// A file's tile: its name over its kind's glyph and type.
+struct FileTile: View {
+  let attachment: Attachment
+
+  var body: some View {
+    let kind = fileKind(attachment.contentType)
+    let ink: Color = kind == .image || kind == .sheet ? .successText : kind == .video || kind == .pdf ? .errorText : kind == .audio ? .tertiary : kind == .slides ? .warningText : kind == .document ? .infoText : .secondaryText
+    let glyph: Glyph = kind == .image ? .image : kind == .video ? .playCircle : kind == .audio ? .music2 : kind == .archive ? .box3 : .fileText
+    VStack(alignment: .leading, spacing: .xs) {
+      Text(attachment.name).font(.body2).lines(2)
+      HStack(alignment: .center, spacing: .xs) {
+        Icon(glyph).size(.sm).foreground(ink)
+        Text(fileTypeLabel(attachment.name, attachment.contentType)).font(.caption1).foreground(.muted).lines(1)
+      }
+    }
+    .justify(.between)
+    .padding(.md)
+    .frame(width: .full, height: .full)
+  }
+}
+
+/// A picture's thumbnail, else its tile while it is read or when it fails.
+struct ImageThumb: View {
+  let attachment: Attachment
+  @Query(key: mailKey(["attachment-url", attachment.fileId, "thumb"]), enabled: mailReadable(), staleTime: .minutes(10))
+  private var url: String = { signal in try await mailApi().thumbURL(attachment.fileId, cancellation: signal) }
+
+  var body: some View {
+    if let address = url.value {
+      Image(address, attachment.name).contentFit(.cover).frame(width: .full, height: .full)
+    } else if url.isFailed {
+      FileTile(attachment: attachment)
+    } else {
+      Skeleton("box").frame(width: .full, height: .full)
+    }
+  }
+}
+
+/// One file of a row.
+struct AttachmentPreview: View {
+  let attachment: Attachment
+  var disabled: Bool = false
+
+  var body: some View {
+    let isImage = fileKind(attachment.contentType) == .image
+    Card {
+      if isImage { ImageThumb(attachment: attachment) } else { FileTile(attachment: attachment) }
+    }
+    .style(.subtle)
+    .tint(.neutral)
+    .radius(.sm)
+    .outline(.hairline)
+    .elevation(.none)
+    .clipped()
+    .frame(width: isImage ? IMAGE_TILE_WIDTH : FILE_TILE_WIDTH, height: TILE_HEIGHT)
+    .label(attachment.name)
+    .disabled(disabled)
+    .onPress { openAttachment(attachment.fileId) }
+  }
+}
+
+/// A row's files on its rail.
+struct RowAttachments: View {
+  let message: Message
+  let disabled: Bool
+
+  var body: some View {
+    ChipRow {
+      for attachment in fileAttachments(message) {
+        AttachmentPreview(attachment: attachment, disabled: disabled).id(attachment.fileId)
+      }
+    }
+  }
+}

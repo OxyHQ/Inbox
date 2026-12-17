@@ -1,0 +1,35 @@
+// A row's own lines under its text (the Expo app's `MessageRowExtras`): its importance and its tone (inbox-reader's badges, while the
+// person keeps the categorization on), then its labels, each a small subtle chip with the tag glyph in the label's own colour (the
+// view's `.seed`, Bloom ADR 0019), its name beside it.
+
+import EmailApi
+import MailBadges
+import MailSignals
+
+/// A row's badges and labels.
+struct RowLabels: View {
+  let names: [String]
+  let labels: [MailLabel]
+  var importance: Importance? = none
+  var sentiment: Sentiment? = none
+
+  func color(_ name: String) -> String? {
+    for label in labels where label.name == name { return label.color }
+    return none
+  }
+
+  var body: some View {
+    HStack(alignment: .center, spacing: .xs) {
+      if let level = importance { ImportanceBadge(importance: level) }
+      if let tone = sentiment { SentimentIndicator(sentiment: tone) }
+      for name in names {
+        if let c = color(name), !c.isEmpty {
+          Chip(Icon(.priceTag3Line).size(.xs).foregroundStyle(.primary).seed(seedColor(c)), Text(name)).style(.subtle).size(.sm).id(name)
+        } else {
+          Chip(Icon(.priceTag3Line).size(.xs).foregroundStyle(.secondaryText), Text(name)).style(.subtle).size(.sm).id(name)
+        }
+      }
+    }
+    .wrap()
+  }
+}

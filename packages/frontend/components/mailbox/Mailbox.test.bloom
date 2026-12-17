@@ -1,0 +1,17 @@
+import Mailbox
+
+test("a file's kind is read from its content type, as the row's tile draws it") {
+  #expect(fileKind("image/png") == FileKind.image)
+  #expect(fileKind("application/pdf") == FileKind.pdf)
+  #expect(fileKind("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") == FileKind.sheet)
+  #expect(fileKind("application/vnd.ms-powerpoint") == FileKind.slides)
+  #expect(fileKind("application/msword") == FileKind.document)
+  #expect(fileKind("application/zip") == FileKind.archive)
+  #expect(fileKind("text/plain") == FileKind.other)
+}
+
+test("a file's type is its short extension, else its content type's subtype, in capitals") {
+  #expect(fileTypeLabel("Report.pdf", "application/pdf") == "PDF")
+  #expect(fileTypeLabel("notes", "text/plain") == "PLAIN")
+  #expect(fileTypeLabel("archive.verylongext", "application/zip") == "ZIP")
+}

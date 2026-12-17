@@ -1,0 +1,68 @@
+// The toolbar in the list's top toolbar's place while rows are chosen (the Expo app's `SelectionToolbar` over the kit's
+// `ListSelectionBar`): the checkbox that takes every row read (or none, mixed while some are), how many are chosen, the bulk actions and
+// Close. Under it, once every row read is chosen and the folder holds more, the offer to take the whole folder (`SelectAllBanner`).
+
+import MailList
+
+/// A command as a button of the toolbar: its glyph, named by its words, in the negative ink when it deletes.
+struct SelectionAction: View {
+  let command: RowCommand
+  let onPress: () -> Void
+
+  var body: some View {
+    let ink: Color = command.tone == .negative ? .error : .foreground
+    Button(Icon(command.icon).foreground(ink)).style(.plain).label(String(localized: command.label)).help(String(localized: command.label)).onPress { onPress() }
+  }
+}
+
+/// The selection's toolbar.
+struct SelectionToolbar: View {
+  /// How many are chosen (the whole folder's count when it is chosen).
+  let count: Int
+  /// Whether every row read is chosen: none when some are, the box mixed.
+  let all: Bool
+  let commands: [RowCommand]
+  let onSelectAll: (Bool) -> Void
+  let onAction: (String) -> Void
+  let onClose: () -> Void
+
+  var body: some View {
+    TopToolbar(String(localized: "selection.count", args: ["count": "\(count)"]))
+      .toolbarLeading(
+        Checkbox(Binding(get: all, set: { on in onSelectAll(on) }))
+          .indeterminate(count > 0 && !all)
+          .label(String(localized: "selection.selectAll", defaultValue: "Select all")),
+      )
+      .toolbar(
+        HStack(alignment: .center, spacing: .xs) {
+          for command in commands {
+            SelectionAction(command: command, onPress: { onAction(command.key) }).id(command.key)
+          }
+          Button(Icon(.close)).style(.plain).label(String(localized: "common.close")).onPress { onClose() }
+        },
+      )
+      .inPage()
+  }
+}
+
+/// The offer to act on the whole folder (`SelectAllBanner`): once every row read is chosen, "Select all N in this folder"; once it is,
+/// that it is, and "Clear selection".
+struct SelectAllBanner: View {
+  let total: Int
+  let wholeFolder: Bool
+  let onSelectFolder: () -> Void
+  let onClear: () -> Void
+
+  var body: some View {
+    let words = String(localized: wholeFolder ? "selection.allInFolderSelected" : "selection.loadedSelected", args: ["count": "\(total)"])
+    let action = String(localized: wholeFolder ? "selection.clearFolder" : "selection.selectFolder", args: ["count": "\(total)"])
+    HStack(alignment: .center, spacing: .sm) {
+      Text(words).lines(2).shrink(.normal)
+      Button(action).style(.subtle).size(.sm).onPress { if wholeFolder { onClear() } else { onSelectFolder() } }
+    }
+    .justify(.center)
+    .padding(.vertical, .xs)
+    .padding(.horizontal, .md)
+    .frame(width: .full)
+  }
+}

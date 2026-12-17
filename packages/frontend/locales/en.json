@@ -720,6 +720,7 @@
     "loadedSelected": "The messages on this page are selected.",
     "markRead": "Mark read",
     "select": "Select message",
+    "selectAll": "Select all",
     "selectFolder": "Select all {{count}} in this folder",
     "star": "Star"
   },

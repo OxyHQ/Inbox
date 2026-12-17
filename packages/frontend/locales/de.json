@@ -720,6 +720,7 @@
     "loadedSelected": "Die Nachrichten dieser Seite sind ausgewählt.",
     "markRead": "Als gelesen markieren",
     "select": "Nachricht auswählen",
+    "selectAll": "Alle auswählen",
     "selectFolder": "Alle {{count}} in diesem Ordner auswählen",
     "star": "Markieren"
   },

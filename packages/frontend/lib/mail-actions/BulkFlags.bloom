@@ -1,0 +1,33 @@
+// Flags on many messages at once (the Expo app's `useBulkUpdateFlags`): Star on a selection, and unpinning a whole conversation, one
+// request (in batches) and one re-read of the lists after it.
+
+import EmailApi
+import MailReads
+
+/// Sets `flags` on every message `ids` names; `failure` is the catalog key its toast says when the server says no, none to say nothing.
+public func setFlags(_ ids: [String], _ flags: [String: Bool], failure: String? = "ui.mutations.starFailed") {
+  if ids.isEmpty { return }
+  Task {
+    do {
+      try await mailApi().bulkUpdateFlags(ids, flags)
+    } catch {
+      if let key = failure { toast.error(String(localized: key)) }
+    }
+    invalidateMailViews()
+  }
+}
+
+/// Pins a conversation's row, or unpins the whole conversation (`handlePin`): pin state is the conversation's, as the row shows it, so
+/// unpinning unpins every pinned message in it (one request), and pinning pins the row's own message.
+public func togglePin(_ row: Message, _ conversation: [Message], rowPinned: Bool) {
+  if !rowPinned {
+    setPinned(row.id, true)
+    return
+  }
+  let pinned = conversation.filter { m in m.flags.pinned }
+  if pinned.count == 1 {
+    setPinned(pinned[0].id, false)
+  } else {
+    setFlags(pinned.map { m in m.id }, ["pinned": false], failure: none)
+  }
+}

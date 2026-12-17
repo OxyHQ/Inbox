@@ -40,8 +40,10 @@ struct SearchListBody: View {
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   func session() -> SearchSession { SearchSession.shared }
 
-  /// Why a folder the search names is none (`mailboxNotice`): the folders are being read, failed, not read yet, or it is not one.
+  /// Why a folder the search names is none (`mailboxNotice`): the folders wait for a connection, are being read, failed, are not read
+  /// yet, or it is not one.
   func mailboxNotice() -> String {
+    if mailboxes.isPaused { return String(localized: "search.ui.mailboxesOffline") }
     if mailboxes.isFetching { return String(localized: "search.ui.mailboxesLoading") }
     if mailboxes.isFailed { return String(localized: "search.ui.mailboxesFailed") }
     if mailboxes.value == none { return String(localized: "search.ui.mailboxesNotReady") }

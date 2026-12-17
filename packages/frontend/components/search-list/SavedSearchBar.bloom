@@ -116,8 +116,12 @@ public struct SavedSearchBar: View {
 
   public var body: some View {
     let list = saved.value ?? []
-    let failed = saved.error != none
-    let status = saved.value == none ? String(localized: "search.saved.loadFailed") : String(localized: "search.saved.refreshFailed")
+    // Waiting for a connection (the read paused offline) or failed: said under the chips, the last list still shown.
+    let paused = saved.isPaused
+    let failed = paused || saved.error != none
+    let status = paused
+      ? (saved.value == none ? String(localized: "search.saved.offlineEmpty") : String(localized: "search.saved.offlineCached"))
+      : (saved.value == none ? String(localized: "search.saved.loadFailed") : String(localized: "search.saved.refreshFailed"))
     if !list.isEmpty || enabled || failed || saving || deleting {
       VStack(alignment: .leading, spacing: .sm) {
         HStack(alignment: .center, spacing: .sm) {

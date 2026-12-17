@@ -1,0 +1,19 @@
+import MailAttention
+
+test("a new message is announced once: the first channel claims it, the other stays quiet, until the claim is old") {
+  let attention = NewMailAttention()
+  #expect(attention.claim("m1", now: 1000.0))
+  #expect(!attention.claim("m1", now: 2000.0))
+  #expect(attention.claim("m2", now: 2000.0))
+  #expect(attention.claim("m1", now: 1000.0 + NEW_MAIL_CLAIM_TTL_MS + 1.0))
+}
+
+test("Search, Settings, Subscriptions and the composer are no mail list; a folder and a conversation are") {
+  #expect(isNonListRoute("/search"))
+  #expect(isNonListRoute("/settings/inbox"))
+  #expect(isNonListRoute("/subscriptions"))
+  #expect(isNonListRoute("/compose"))
+  #expect(!isNonListRoute("/"))
+  #expect(!isNonListRoute("/sent"))
+  #expect(!isNonListRoute("/conversation/abc"))
+}

@@ -195,6 +195,8 @@ struct MailListToolbar: View {
   let subtitle: String?
   let actions: Bool
   var onRefresh: () -> Void = {}
+  /// A pull or Refresh is reading the list again: Refresh shows Bloom's busy state (`busy: pulling`).
+  var refreshing: Bool = false
   var onMarkRead: () -> Void = {}
   /// Trash or Spam with mail in it: "Empty Trash" / "Empty Spam" (`inbox.emptyTrash`), which asks first.
   var emptyLabel: String? = none
@@ -210,7 +212,7 @@ struct MailListToolbar: View {
             // Alia about the Inbox (`ask`): her likeness and her name, opening her sheet.
             Button(GemieAvatarIcon(), Text(String(localized: "inbox.askAlia"))).style(.plain).onPress { askAlia() }
             Button(Icon(.search)).style(.plain).label(String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()])).onPress { push(href: "/search") }
-            Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).onPress { onRefresh() }
+            Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).loading(refreshing).onPress { onRefresh() }
             Button(Icon(.mailCheck)).style(.plain).label(String(localized: "message.actions.markRead")).onPress { onMarkRead() }
             if let empty = emptyLabel {
               Button(Icon(.deleteBinLine), Text(empty)).style(.plain).onPress { onEmpty() }
@@ -593,6 +595,7 @@ struct MailListBody: View {
         subtitle: subtitle(),
         actions: true,
         onRefresh: { pull() },
+        refreshing: pulling,
         onMarkRead: { markAllRead(messages) },
         emptyLabel: emptyLabel(),
         onEmpty: { confirmEmpty = true },
@@ -605,6 +608,8 @@ struct MailListBody: View {
 
   /// Opens a message from the brief, reading it there (`onOpenMessage`, `markOpened`).
   func openBriefItem(_ messageId: String) {
+    // Nobody in front: the brief's rows rest, as its actions do (`actionsReady`).
+    if !mailReadable() { return }
     markBriefOpened(messageId)
     push(href: "/conversation/\(percentEncoded(messageId))")
   }

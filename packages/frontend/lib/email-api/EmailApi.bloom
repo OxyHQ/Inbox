@@ -183,6 +183,7 @@ public struct EmailApi {
 
   /// Sets some of a message's flags (`PUT /email/messages/:id/flags`): `seen`, `starred`, `pinned`…
   public func updateFlags(_ messageId: String, _ flags: [String: Bool]) async throws {
+    OwnChanges.shared.note([messageId])
     var fields: [String: JSONValue] = [:]
     for (name, on) in flags { fields[name] = Bool.encode(on) }
     let _ = try await write(.put, "email/messages/\(percentEncoded(messageId))/flags", json: jsonObject(["flags": jsonObject(fields)]))
@@ -190,24 +191,28 @@ public struct EmailApi {
 
   /// Adds and removes labels by name (`PUT /email/messages/:id/labels`).
   public func updateLabels(_ messageId: String, add: [String], remove: [String]) async throws {
+    OwnChanges.shared.note([messageId])
     let body = jsonObject(["add": strings(add), "remove": strings(remove)])
     let _ = try await write(.put, "email/messages/\(percentEncoded(messageId))/labels", json: body)
   }
 
   /// Moves a message to a folder (`POST /email/messages/:id/move`).
   public func moveMessage(_ messageId: String, _ mailboxId: String) async throws {
+    OwnChanges.shared.note([messageId])
     let body = jsonObject(["mailboxId": String.encode(mailboxId)])
     let _ = try await write(.post, "email/messages/\(percentEncoded(messageId))/move", json: body)
   }
 
   /// Deletes a message (`DELETE /email/messages/:id`): to Trash, or for good with `permanent`.
   public func deleteMessage(_ messageId: String, permanent: Bool = false) async throws {
+    OwnChanges.shared.note([messageId])
     let _ = try await write(.delete, "email/messages/\(percentEncoded(messageId))\(permanent ? "?permanent=true" : "")")
   }
 
   /// Sets flags on many messages (`POST /email/messages/bulk/flags`), `BULK_LIMIT` ids a request, one after another: a batch
   /// repeated after a partial failure does no harm.
   public func bulkUpdateFlags(_ messageIds: [String], _ flags: [String: Bool]) async throws {
+    OwnChanges.shared.note(messageIds)
     var fields: [String: JSONValue] = [:]
     for (name, on) in flags { fields[name] = Bool.encode(on) }
     for batch in batches(messageIds) {
@@ -218,6 +223,7 @@ public struct EmailApi {
 
   /// Moves many messages to one folder (`POST /email/messages/bulk/move`), in batches.
   public func bulkMoveMessages(_ messageIds: [String], _ mailboxId: String) async throws {
+    OwnChanges.shared.note(messageIds)
     for batch in batches(messageIds) {
       let body = jsonObject(["messageIds": strings(batch), "mailboxId": String.encode(mailboxId)])
       let _ = try await write(.post, "email/messages/bulk/move", json: body)
@@ -232,6 +238,7 @@ public struct EmailApi {
 
   /// Deletes many messages for good (`POST /email/messages/bulk/delete`), in batches.
   public func bulkDeleteForever(_ messageIds: [String]) async throws {
+    OwnChanges.shared.note(messageIds)
     for batch in batches(messageIds) {
       let _ = try await write(.post, "email/messages/bulk/delete", json: jsonObject(["messageIds": strings(batch)]))
     }

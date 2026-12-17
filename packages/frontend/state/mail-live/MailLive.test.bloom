@@ -7,7 +7,12 @@ let SPAM = Mailbox(id: "sp", name: "Spam", path: "Spam", specialUse: SPECIAL_SPA
 
 test("new mail reads as an event only when it carries what the server sends, and names its sender, else their address") {
   let good = try? JSON.parse("{\"id\":\"r1\",\"messageId\":\"<a@x>\",\"mailboxId\":\"in\",\"folder\":\"INBOX\",\"from\":{\"name\":\"Ada\",\"address\":\"ada@x.com\"},\"subject\":\"Hi\",\"snippet\":\"\",\"receivedAt\":\"2026-12-17T10:00:00Z\",\"unread\":true}")
-  #expect(mailNewEvent(good ?? JSONValue.null) == MailNewEvent(id: "r1", mailboxId: "in", folder: "INBOX", sender: "Ada"))
+  let event = mailNewEvent(good ?? JSONValue.null)
+  #expect(event?.id == "r1")
+  #expect(event?.mailboxId == "in")
+  #expect(event?.sender == "Ada")
+  #expect(event?.fromAddress == "ada@x.com")
+  #expect(event?.subject == "Hi")
   let anonymous = try? JSON.parse("{\"id\":\"r2\",\"messageId\":\"<b@x>\",\"mailboxId\":\"in\",\"folder\":\"INBOX\",\"from\":{\"address\":\"bo@x.com\"},\"subject\":\"\",\"snippet\":\"\",\"receivedAt\":\"2026-12-17T10:00:00Z\"}")
   #expect(mailNewEvent(anonymous ?? JSONValue.null)?.sender == "bo@x.com")
   let broken = try? JSON.parse("{\"id\":\"r3\",\"mailboxId\":\"in\"}")
@@ -23,4 +28,24 @@ test("new mail counts in its folder at once, an unread count sets its badge, and
   #expect(isQuietFolder([INBOX, SPAM], MailNewEvent(id: "a", mailboxId: "sp", folder: "Spam", sender: "x")))
   #expect(isQuietFolder([], MailNewEvent(id: "a", mailboxId: "?", folder: "Junk", sender: "x")))
   #expect(!isQuietFolder([INBOX], MailNewEvent(id: "a", mailboxId: "in", folder: "INBOX", sender: "x")))
+}
+
+test("new mail shows at once as its own row, unread, at the head of the folder's first page, and never twice") {
+  let event = MailNewEvent(id: "r1", mailboxId: "in", folder: "INBOX", sender: "Ada", messageId: "<a@x>", fromName: "Ada", fromAddress: "ada@x.com", subject: "Hi", snippet: "Hello", receivedAt: "2026-12-17T10:00:00Z")
+  let row = optimisticMessage(event)
+  #expect(row.id == "r1")
+  #expect(!row.flags.seen)
+  #expect(row.text == "Hello")
+  let page = MessagePage(messages: [], unreadable: [], pagination: Pagination(total: 0, limit: 50, offset: 0, hasMore: false, nextCursor: none))
+  let once = prependingNew(Paged(pages: [page], pageParams: [JSONValue.null]), row)
+  #expect(once.pages[0].messages.map { $0.id } == ["r1"])
+  let twice = prependingNew(once, row)
+  #expect(twice.pages[0].messages.count == 1)
+}
+
+test("the echoes of the app's own changes are flags, labels, moves and deletes, never a send or a delivery") {
+  #expect(isOwnReason("flags"))
+  #expect(isOwnReason("moved"))
+  #expect(!isOwnReason("sent"))
+  #expect(!isOwnReason("delivery"))
 }

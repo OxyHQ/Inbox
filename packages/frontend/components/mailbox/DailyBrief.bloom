@@ -72,23 +72,31 @@ struct DailyBriefCard: View {
     let status = briefStatus(failed, brief.isLoading && brief.value == none, brief.value)
     let summary = brief.value?.summary.trimmed() ?? ""
     let hasItems = !failed && !(brief.value?.items.isEmpty ?? true)
+    // Its actions act for the account in front: while no account is (a sign-out or a switch under way) they rest and say why
+    // (`actionsReady`).
+    let ready = mailReadable()
     VStack(alignment: .leading, spacing: .none) {
-      if status != none || !summary.isEmpty || hasItems {
+      if status != none || !summary.isEmpty || hasItems || !ready {
         Card {
-          if status != none || !summary.isEmpty {
+          if status != none || !summary.isEmpty || !ready {
             CardBody {
-              Text(status ?? summary).font(status != none ? .body : .title3).liveRegion(.polite)
+              if status != none || !summary.isEmpty {
+                Text(status ?? summary).font(status != none ? .body : .title3).liveRegion(.polite)
+              }
+              if !ready {
+                Text(String(localized: "home.brief.sessionUnavailable")).liveRegion(.polite)
+              }
               if !failed, let actions = brief.value?.actions {
                 HStack(alignment: .center, spacing: .sm) {
                   for action in actions {
-                    Button(action.label).style(.subtle).size(.sm).onPress { onAction(action) }.id(action.label)
+                    Button(action.label).style(.subtle).size(.sm).disabled(!ready).onPress { if mailReadable() { onAction(action) } }.id(action.label)
                   }
                 }
                 .wrap()
                 .padding(.top, .md)
               }
               if failed {
-                Button(String(localized: "common.retry")).style(.subtle).onPress { Task { try? await brief.refetch() } }
+                Button(String(localized: "common.retry")).style(.subtle).disabled(!ready).onPress { Task { try? await brief.refetch() } }
               }
             }
           }

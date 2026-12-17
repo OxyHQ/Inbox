@@ -6,6 +6,8 @@
 
 import EmailApi
 import MailActions
+import MailAttention
+import MailList
 import MailReads
 import Mailboxes
 import OxyHost
@@ -17,12 +19,19 @@ public let MAIL_CHANGED_COALESCE_MS = 300.0
 /// How many `email:new` ids are remembered to recognise a repeat (`SEEN_NEW_MAIL_LIMIT`).
 public let MAIL_SEEN_NEW_LIMIT = 500
 
-/// An `email:new` (`EmailNewEvent`): the stored row's id, its folder and who sent it.
+/// An `email:new` (`EmailNewEvent`): the stored row's id, its Message-ID, its folder, who sent it, its subject and first words, and
+/// when it came.
 public struct MailNewEvent: Equatable {
   public let id: String
   public let mailboxId: String
   public let folder: String
   public let sender: String
+  public var messageId: String = ""
+  public var fromName: String = ""
+  public var fromAddress: String = ""
+  public var subject: String = ""
+  public var snippet: String = ""
+  public var receivedAt: String = ""
 }
 
 /// An `email:new` as the server sends it, none when it is malformed (`isEmailNewEvent`).
@@ -31,7 +40,69 @@ public func mailNewEvent(_ data: JSONValue) -> MailNewEvent? {
   guard data["messageId"]?.string != none, data["subject"]?.string != none, data["receivedAt"]?.string != none else { return none }
   guard let address = data["from"]?["address"]?.string else { return none }
   let name = data["from"]?["name"]?.string ?? ""
-  return MailNewEvent(id: id, mailboxId: mailboxId, folder: folder, sender: name.isEmpty ? address : name)
+  return MailNewEvent(
+    id: id,
+    mailboxId: mailboxId,
+    folder: folder,
+    sender: name.isEmpty ? address : name,
+    messageId: data["messageId"]?.string ?? "",
+    fromName: name,
+    fromAddress: address,
+    subject: data["subject"]?.string ?? "",
+    snippet: data["snippet"]?.string ?? "",
+    receivedAt: data["receivedAt"]?.string ?? "",
+  )
+}
+
+/// The row new mail shows as until the list is read again (`buildOptimisticMessage`): the stored row's own id, so the row read
+/// afterwards is the same row (never twice), unread, its snippet as its text.
+public func optimisticMessage(_ event: MailNewEvent) -> Message {
+  Message(
+    id: event.id,
+    mailboxId: event.mailboxId,
+    messageId: event.messageId,
+    threadId: event.id,
+    from: EmailAddress(name: event.fromName, address: event.fromAddress),
+    to: [],
+    cc: [],
+    bcc: [],
+    replyTo: none,
+    subject: event.subject,
+    attachments: [],
+    flags: MessageFlags(seen: false, starred: false, answered: false, forwarded: false, draft: false, pinned: false),
+    labels: [],
+    highlights: [],
+    size: 0.0,
+    inReplyTo: none,
+    references: [],
+    snoozedUntil: none,
+    scheduledAt: none,
+    date: event.receivedAt,
+    receivedAt: event.receivedAt,
+    createdAt: event.receivedAt,
+    updatedAt: event.receivedAt,
+    draftRevision: 1,
+    text: event.snippet,
+    html: none,
+    senderAvatarPath: none,
+    threadCount: none,
+    threadParticipants: none,
+    delivery: none,
+    card: none,
+  )
+}
+
+/// The folder's list with new mail first (`prependToMessageCache`): at the head of its first page, unless a page holds it already.
+public func prependingNew(_ paged: Paged<MessagePage>, _ message: Message) -> Paged<MessagePage> {
+  if paged.pages.contains(where: { p in p.messages.contains(where: { m in m.id == message.id }) }) { return paged }
+  guard let first = paged.pages.first else { return paged }
+  let head = MessagePage(messages: [message] + first.messages, unreadable: first.unreadable, pagination: first.pagination)
+  return Paged(pages: [head] + Array(paged.pages.dropFirst()), pageParams: paged.pageParams)
+}
+
+/// The reasons that leave a message where it was, and the ones this app's own actions cause and so echo back to it.
+public func isOwnReason(_ reason: String) -> Bool {
+  reason == "flags" || reason == "labels" || reason == "moved" || reason == "deleted"
 }
 
 /// The folders with one more message, one more of them unread (`onEmailNew`'s count).
@@ -92,10 +163,16 @@ public final class MailLive {
     if seen.contains(event.id) { return }
     seen.append(event.id)
     if seen.count > MAIL_SEEN_NEW_LIMIT { seen.removeFirst() }
+    // The row at once, before the list is read again (`prependToMessageCache`).
+    let listKey = mailKey(["messages", sourceKey(.mailbox(event.mailboxId))])
+    let list: Paged<MessagePage>? = QueryCache.shared.get(listKey)
+    if let paged = list { QueryCache.shared.set(listKey, prependingNew(paged, optimisticMessage(event))) }
     let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
     if let boxes = held { QueryCache.shared.set(mailboxesKey(), countedNew(boxes, event.mailboxId)) }
     invalidateMailViews()
-    if viewing != event.mailboxId && !isQuietFolder(held ?? [], event) {
+    // Said once: the push shown in the foreground may have said it already (`claimNewMailAnnouncement`).
+    let first = NewMailAttention.shared.claim(event.id)
+    if first && viewing != event.mailboxId && !isQuietFolder(held ?? [], event) {
       toast.info(String(localized: "inbox.toast.newEmail", args: ["sender": event.sender]))
     }
   }
@@ -108,6 +185,8 @@ public final class MailLive {
 
   func changed(_ data: JSONValue) {
     guard let id = data["id"]?.string, let reason = data["reason"]?.string, data["mailboxIds"]?.array != none else { return }
+    // The echo of a change this app made itself: its action has shown it already (`isOwnChange`).
+    if isOwnReason(reason) && OwnChanges.shared.isOwn(id) { return }
     changedIds.insert(id)
     if reason == "delivery" && !delivery.contains(id) { delivery.append(id) }
     burst += 1

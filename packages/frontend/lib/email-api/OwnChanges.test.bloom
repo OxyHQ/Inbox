@@ -1,0 +1,9 @@
+import EmailApi
+
+test("a change the app made is its own for 15 s, then someone else's") {
+  let changes = OwnChanges()
+  changes.note(["a", "b"], now: 1000.0)
+  #expect(changes.isOwn("a", now: 2000.0))
+  #expect(!changes.isOwn("c", now: 2000.0))
+  #expect(!changes.isOwn("b", now: 1000.0 + OWN_CHANGE_TTL_MS + 1.0))
+}

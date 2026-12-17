@@ -24,3 +24,11 @@ public func contactsKey(_ query: String?) -> QueryKey { mailKey(["contacts", que
 public func invalidateContacts() {
   QueryCache.shared.invalidate(where: { key in key.first == String.encode("contacts") })
 }
+
+/// The person's rules (`emailKeys.filters`).
+@MainActor
+public func filtersKey() -> QueryKey { mailKey(["filters"]) }
+
+/// The person's bundles (`emailKeys.bundles`).
+@MainActor
+public func bundlesKey() -> QueryKey { mailKey(["bundles"]) }

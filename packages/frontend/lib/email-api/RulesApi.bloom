@@ -1,0 +1,145 @@
+// The person's mail rules, bundles and the `.eml` import (the Expo app's `services/emailApi.ts`, its Filters, Bundles and Import
+// sections, and `@oxy.so/contracts`' rule vocabularies): Settings → Advanced.
+
+/// What a rule's condition looks at (`EMAIL_FILTER_CONDITION_FIELDS`).
+public let FILTER_FIELDS: [String] = ["from", "to", "subject", "has-attachment", "size"]
+
+/// How a condition compares (`EMAIL_FILTER_CONDITION_OPERATORS`).
+public let FILTER_OPERATORS: [String] = ["contains", "equals", "not-contains", "starts-with", "ends-with", "greater-than", "less-than"]
+
+/// The operators that compare a size.
+let SIZE_OPERATORS: [String] = ["greater-than", "less-than"]
+
+/// The operators a field takes (`operatorsForField`): a size's two, none for "has an attachment", the text ones otherwise.
+public func operatorsForField(_ field: String) -> [String] {
+  if field == "size" { return SIZE_OPERATORS }
+  if field == "has-attachment" { return [] }
+  return FILTER_OPERATORS.filter { op in !SIZE_OPERATORS.contains(op) }
+}
+
+/// The actions Settings' form offers (`ACTION_OPTIONS`); the rest are set elsewhere.
+public let FILTER_FORM_ACTIONS: [String] = ["archive", "mark-read", "star", "delete"]
+
+/// A rule's condition (`emailFilterConditionSchema`).
+public struct FilterCondition: Codable, Equatable {
+  public let field: String
+  public let operator: String
+  public let value: String
+}
+
+/// A rule's action (`emailFilterActionSchema`); `value` is absent for the actions that take none.
+public struct FilterAction: Codable, Equatable {
+  public let type: String
+  public let value: String?
+}
+
+/// A mail rule (`emailFilterSchema`).
+public struct EmailFilter: Codable, Equatable, Identifiable {
+  public let _id: String
+  public let name: String
+  public let enabled: Bool
+  public let matchAll: Bool
+  public let order: Int
+  public let conditions: [FilterCondition]
+  public let actions: [FilterAction]
+
+  public var id: String { _id }
+}
+
+/// A bundle (`emailBundleSchema`): its name is the server's; the person turns it on or off and orders it.
+public struct EmailBundle: Codable, Equatable, Identifiable {
+  public let _id: String
+  public let name: String
+  public let enabled: Bool
+  public let order: Int
+
+  public var id: String { _id }
+}
+
+/// A size typed by a person (`parseByteSize`): `5000`, `5 KB`, `2.5MB` as bytes, or none. The rule API compares a number with the
+/// message's size, so "5MB" saved as it was never matched anything.
+public func parseByteSize(_ input: String) -> Int? {
+  let rule = Regex(pattern: "^\\s*(\\d+(?:\\.\\d+)?)\\s*(b|kb|mb|gb)?\\s*$", flags: "i")
+  guard let found = input.wholeMatch(of: rule) else { return none }
+  guard let number = Double(found.groups[0] ?? "") else { return none }
+  let unit = (found.groups[1] ?? "b").lowercased()
+  let factor = unit == "gb" ? 1073741824.0 : unit == "mb" ? 1048576.0 : unit == "kb" ? 1024.0 : 1.0
+  return Int((number * factor).rounded())
+}
+
+/// The new rule's condition (`handleCreateFilter`): "has an attachment" is `equals true`; a size is sent in bytes.
+public func filterCondition(field: String, operator op: String, value: String) -> FilterCondition? {
+  if field == "has-attachment" { return FilterCondition(field: field, operator: "equals", value: "true") }
+  if field == "size" {
+    guard let bytes = parseByteSize(value) else { return none }
+    return FilterCondition(field: field, operator: op, value: "\(bytes)")
+  }
+  let text = value.trimmed()
+  return text.isEmpty ? none : FilterCondition(field: field, operator: op, value: text)
+}
+
+/// The two `order` writes that move a bundle one place up or down (`planBundleSwap`), none at an end.
+public func planBundleSwap(_ bundles: [EmailBundle], _ bundleId: String, up: Bool) -> [(String, Int)]? {
+  let sorted = bundles.sorted { a, b in a.order < b.order }
+  guard let index = sorted.firstIndex(where: { b in b._id == bundleId }) else { return none }
+  let other = up ? index - 1 : index + 1
+  if other < 0 || other >= sorted.count { return none }
+  return [(sorted[index]._id, sorted[other].order), (sorted[other]._id, sorted[index].order)]
+}
+
+/// What an import did (`importMessages`): the messages imported of those sent.
+public struct ImportResult: Codable, Equatable {
+  public let imported: Int
+  public let total: Int
+}
+
+extension EmailApi {
+  // ─── Filters ────────────────────────────────────────────────────
+
+  /// The person's rules (`GET /email/filters`).
+  public func listFilters(cancellation: TaskSignal? = none) async throws -> [EmailFilter] {
+    try decodedList(unwrapped(try await read("email/filters", cancellation: cancellation)), EmailFilter.self, "email/filters")
+  }
+
+  /// A new rule, on and matching all its conditions (`POST /email/filters`).
+  public func createFilter(name: String, condition: FilterCondition, action: String) async throws {
+    let body = jsonObject([
+      "name": String.encode(name),
+      "conditions": Array.encode([condition], FilterCondition.encode),
+      "actions": Array.encode([FilterAction(type: action, value: none)], FilterAction.encode),
+      "matchAll": Bool.encode(true),
+      "enabled": Bool.encode(true),
+    ])
+    let _ = try await write(.post, "email/filters", json: body)
+  }
+
+  /// Turns a rule on or off (`PUT /email/filters/:id`).
+  public func setFilterEnabled(_ filterId: String, _ enabled: Bool) async throws {
+    let _ = try await write(.put, "email/filters/\(percentEncoded(filterId))", json: jsonObject(["enabled": Bool.encode(enabled)]))
+  }
+
+  /// Deletes a rule (`DELETE /email/filters/:id`).
+  public func deleteFilter(_ filterId: String) async throws {
+    let _ = try await write(.delete, "email/filters/\(percentEncoded(filterId))")
+  }
+
+  // ─── Bundles ────────────────────────────────────────────────────
+
+  /// The person's bundles (`GET /email/bundles`).
+  public func listBundles(cancellation: TaskSignal? = none) async throws -> [EmailBundle] {
+    try decodedList(unwrapped(try await read("email/bundles", cancellation: cancellation)), EmailBundle.self, "email/bundles")
+  }
+
+  /// Changes a bundle (`PUT /email/bundles/:id`): its `enabled` or its `order`; its name is the server's.
+  public func updateBundle(_ bundleId: String, _ updates: [String: JSONValue]) async throws {
+    let _ = try await write(.put, "email/bundles/\(percentEncoded(bundleId))", json: jsonObject(updates))
+  }
+
+  // ─── Import ─────────────────────────────────────────────────────
+
+  /// Imports one `.eml` file (`POST /email/import`, its `files` part): what it imported of what it read.
+  public func importMessage(_ file: URL, name: String) async throws -> ImportResult {
+    let response = try await client().upload(.post, "email/import", file: file, name: name, field: "files", mimeType: "message/rfc822")
+    return try decoded(unwrapped(try answerBody(response)), ImportResult.self, "email/import")
+  }
+}

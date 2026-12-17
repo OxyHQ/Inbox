@@ -1,0 +1,48 @@
+// Settings → Advanced's import on the web (`handleImportFiles`): `.eml` files chosen in the browser, each sent to the mail API's
+// import, and what came in said in a toast and under the section ("Imported 2 of 3 emails.").
+
+import EmailApi
+import MailActions
+import MailReads
+import SettingsDialog
+
+
+struct AdvancedImport: View {
+  @State private var importing = false
+  @State private var result: ImportResult? = none
+
+  func pick() {
+    Task {
+      guard let files = try? await DocumentPicker.pick([UTType(mimeType: "message/rfc822") ?? .item], allowsMultiple: true) else { return }
+      if files.isEmpty { return }
+      importing = true
+      result = none
+      var imported = 0
+      var total = 0
+      do {
+        for file in files {
+          let done = try await mailApi().importMessage(file.url, name: file.name)
+          imported += done.imported
+          total += done.total
+          file.release()
+        }
+        let summary = ImportResult(imported: imported, total: total)
+        result = summary
+        toast.success(importSummary(summary))
+        invalidateMailViews()
+      } catch {
+        toast.error(String(localized: "ui.settings.advanced.importFailed"))
+      }
+      importing = false
+    }
+  }
+
+  var body: some View {
+    let button = String(localized: "ui.settings.advanced.importButton")
+    SettingsBlock(
+      label: String(localized: "ui.settings.advanced.import"),
+      description: result.map { importSummary($0) } ?? String(localized: "ui.settings.advanced.importDescription"),
+      rows: { settingsRow(button, none, Button(button).loading(importing).disabled(importing).onPress { pick() }) },
+    )
+  }
+}

@@ -155,3 +155,42 @@ test("a new contact leaves its empty optional fields out, an edit clears them") 
   #expect(!contactFormValid(ContactForm(name: "Ann", email: "ann@oxy")))
   #expect(!contactFormValid(ContactForm(name: " ", email: "ann@oxy.so")))
 }
+
+test("a typed size is read as bytes") {
+  #expect(parseByteSize("5000") == 5000)
+  #expect(parseByteSize("5 KB") == 5120)
+  #expect(parseByteSize("2.5MB") == 2621440)
+  #expect(parseByteSize("1 gb") == 1073741824)
+  #expect(parseByteSize("five") == none)
+  #expect(parseByteSize("") == none)
+}
+
+test("a new rule's condition: an attachment is equals true, a size is sent in bytes") {
+  #expect(filterCondition(field: "has-attachment", operator: "contains", value: "") == FilterCondition(field: "has-attachment", operator: "equals", value: "true"))
+  #expect(filterCondition(field: "size", operator: "greater-than", value: "5 MB")?.value == "5242880")
+  #expect(filterCondition(field: "size", operator: "greater-than", value: "big") == none)
+  #expect(filterCondition(field: "from", operator: "contains", value: "  ann ")?.value == "ann")
+  #expect(operatorsForField("size") == ["greater-than", "less-than"])
+  #expect(operatorsForField("has-attachment").isEmpty)
+  #expect(!operatorsForField("from").contains("less-than"))
+  #expect(filterFormValid(name: "Big", field: "size", value: "5 MB"))
+  #expect(!filterFormValid(name: "Big", field: "size", value: "big"))
+  #expect(!filterFormValid(name: " ", field: "has-attachment", value: ""))
+}
+
+func bundle(_ id: String, _ order: Int) -> EmailBundle { EmailBundle(_id: id, name: id, enabled: true, order: order) }
+
+test("a bundle moves one place by swapping its order with its neighbour's, planned once") {
+  let bundles = [bundle("c", 30), bundle("a", 10), bundle("b", 20)]
+  let up = planBundleSwap(bundles, "b", up: true)
+  #expect(up?.count == 2)
+  #expect(up?[0].0 == "b" && up?[0].1 == 10)
+  #expect(up?[1].0 == "a" && up?[1].1 == 20)
+  #expect(planBundleSwap(bundles, "a", up: true) == none)
+  #expect(planBundleSwap(bundles, "c", up: false) == none)
+}
+
+test("the import says both numbers, the plural the total's") {
+  #expect(importSummary(ImportResult(imported: 2, total: 3)) == "Imported 2 of 3 emails.")
+  #expect(importSummary(ImportResult(imported: 1, total: 1)) == "Imported 1 of 1 email.")
+}

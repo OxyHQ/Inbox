@@ -25,6 +25,8 @@ public struct InboxSettingsPage: View {
       PrivacySettings()
     } else if id == "ai" {
       AISettings()
+    } else if id == "advanced" {
+      AdvancedSettings()
     } else if id == "storage" {
       StorageSettings()
     } else if id == "about" {

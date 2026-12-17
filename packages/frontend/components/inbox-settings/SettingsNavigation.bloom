@@ -34,12 +34,9 @@ public let SETTINGS_SECTIONS: [SettingsSectionDef] = [
   SettingsSectionDef(key: "about", labelKey: "ui.settings.landing.sections.about", icon: .information, requiresAuth: false),
 ]
 
-/// The sections ported so far: a section is listed once its page is drawn here, never as an empty page.
-let PORTED_SECTIONS: [String] = ["account", "appearance", "notifications", "inbox-prefs", "privacy", "labels", "contacts", "ai", "storage", "about"]
-
 /// The sections the person may open: all of them signed in, those that need no account signed out.
 public func visibleSettingsSections(_ signedIn: Bool) -> [SettingsSectionDef] {
-  SETTINGS_SECTIONS.filter { section in PORTED_SECTIONS.contains(section.key) && (signedIn || !section.requiresAuth) }
+  SETTINGS_SECTIONS.filter { section in signedIn || !section.requiresAuth }
 }
 
 /// The list's groups: the app's sections, then Oxy's "Manage Oxy account", which closes the settings and opens Oxy's account

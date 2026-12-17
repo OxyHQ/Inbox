@@ -1,0 +1,421 @@
+// Settings → Advanced (`AdvancedSection.tsx`): the mail rules (each turned on or off, or deleted after a confirmation) and the form
+// that adds one; the templates (edited in the form below them, or deleted) and that form; the bundles, turned on or off and moved up
+// or down, when the account has any; and, on the web, the `.eml` import (`AdvancedImport.web.bloom`).
+
+import EmailApi
+import Illustrations
+import MailReads
+import SettingsDialog
+
+/// A rule field's name in the select (`FIELD_LABEL_KEYS`).
+func filterFieldLabel(_ field: String) -> String {
+  switch field {
+  case "to":
+    String(localized: "compose.fields.to")
+  case "subject":
+    String(localized: "compose.placeholders.subject")
+  case "has-attachment":
+    String(localized: "search.filters.hasAttachment")
+  case "size":
+    String(localized: "ui.settings.advanced.sizeBytes")
+  default:
+    String(localized: "search.filters.from")
+  }
+}
+
+/// An operator's name in the select (`OPERATOR_LABEL_KEYS`).
+func filterOperatorLabel(_ op: String) -> String {
+  switch op {
+  case "equals":
+    String(localized: "ui.settings.advanced.equals")
+  case "not-contains":
+    String(localized: "ui.settings.advanced.notContains")
+  case "starts-with":
+    String(localized: "ui.settings.advanced.startsWith")
+  case "ends-with":
+    String(localized: "ui.settings.advanced.endsWith")
+  case "greater-than":
+    String(localized: "ui.settings.advanced.largerThan")
+  case "less-than":
+    String(localized: "ui.settings.advanced.smallerThan")
+  default:
+    String(localized: "ui.settings.advanced.contains")
+  }
+}
+
+/// An action's name in the select (`ACTION_OPTIONS`).
+func filterActionLabel(_ action: String) -> String {
+  switch action {
+  case "mark-read":
+    String(localized: "message.actions.markRead")
+  case "star":
+    String(localized: "message.actions.star")
+  case "delete":
+    String(localized: "message.actions.delete")
+  default:
+    String(localized: "message.actions.archive")
+  }
+}
+
+/// A template's row description: its subject and the start of its body on one line.
+public func templateSummary(_ template: EmailTemplate) -> String {
+  let body = String(template.body.replacingOccurrences(of: "\n", with: " ").prefix(60))
+  return template.subject.isEmpty ? body : "\(template.subject) — \(body)"
+}
+
+/// "Imported X of Y emails." (`importSummary`): the plural is the total's.
+public func importSummary(_ result: ImportResult) -> String {
+  String(localized: "ui.settings.advanced.imported", count: result.total, args: ["imported": "\(result.imported)", "count": "\(result.total)"])
+}
+
+/// The rule form ready to add: a name, and a value its field takes (`filterValid`).
+public func filterFormValid(name: String, field: String, value: String) -> Bool {
+  if name.trimmed().isEmpty { return false }
+  if field == "has-attachment" { return true }
+  if field == "size" { return parseByteSize(value) != none }
+  return !value.trimmed().isEmpty
+}
+
+/// The rules: each turned on or off, or deleted; then the form that adds one.
+struct FiltersSettings: View {
+  @Query(key: filtersKey(), enabled: mailReadable())
+  private var filters: [EmailFilter] = { signal in try await mailApi().listFilters(cancellation: signal) }
+  @State private var name = ""
+  @State private var field = "from"
+  @State private var op = "contains"
+  @State private var value = ""
+  @State private var action = "archive"
+  @State private var creating = false
+
+  func chooseField(_ next: String) {
+    field = next
+    op = operatorsForField(next).first ?? "contains"
+  }
+
+  func create() {
+    if !filterFormValid(name: name, field: field, value: value) { return }
+    guard let condition = filterCondition(field: field, operator: op, value: value) else { return }
+    creating = true
+    Task {
+      do {
+        try await mailApi().createFilter(name: name.trimmed(), condition: condition, action: action)
+        name = ""
+        value = ""
+        field = "from"
+        op = "contains"
+        action = "archive"
+        toast.success(String(localized: "ui.settings.advanced.filterCreated"))
+      } catch {
+        toast.error(String(localized: "ui.mutations.filterCreateFailed"))
+      }
+      creating = false
+      QueryCache.shared.invalidate(filtersKey())
+    }
+  }
+
+  func toggle(_ filter: EmailFilter, _ on: Bool) {
+    Task {
+      do {
+        try await mailApi().setFilterEnabled(filter._id, on)
+      } catch {
+        toast.error(String(localized: "ui.mutations.filterUpdateFailed"))
+      }
+      QueryCache.shared.invalidate(filtersKey())
+    }
+  }
+
+  func delete(_ filter: EmailFilter) {
+    Task {
+      let sure = await confirm(
+        title: String(localized: "ui.settings.advanced.deleteFilterTitle"),
+        message: String(localized: "ui.settings.advanced.deleteFilterDescription", args: ["name": filter.name]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      do {
+        try await mailApi().deleteFilter(filter._id)
+        toast.success(String(localized: "ui.settings.advanced.filterDeleted"))
+      } catch {
+        toast.error(String(localized: "ui.mutations.filterDeleteFailed"))
+      }
+      QueryCache.shared.invalidate(filtersKey())
+    }
+  }
+
+  var body: some View {
+    let all = filters.value ?? []
+    let nameLabel = String(localized: "ui.settings.advanced.filterName")
+    let when = String(localized: "ui.settings.advanced.whenMessage")
+    let condition = String(localized: "ui.settings.advanced.condition")
+    let valueLabel = String(localized: "ui.settings.advanced.value")
+    let then = String(localized: "ui.settings.advanced.thenAction")
+    let add = String(localized: "ui.settings.advanced.addFilter")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: String(localized: "ui.settings.advanced.filters"),
+        rows: {
+          Group {
+            if all.isEmpty {
+              EmptyState(String(localized: "empty.filtersTitle"))
+                .style(.compact)
+                .illustration(OrganizeIllustration(size: 80.0))
+                .description(String(localized: "empty.filtersDescription"))
+            } else {
+              ForEach(all, id: \._id) { filter in
+                settingsRow(
+                  filter.name,
+                  String(localized: "ui.settings.advanced.conditions", args: ["conditions": "\(filter.conditions.count)", "actions": "\(filter.actions.count)"]),
+                  HStack(alignment: .center, spacing: .sm) {
+                    Toggle(Binding(get: filter.enabled, set: { on in toggle(filter, on) })).label(filter.name)
+                    Button(Icon(.deleteBin))
+                      .style(.outline)
+                      .tint(.neutral)
+                      .label(String(localized: "ui.settings.advanced.deleteFilter", args: ["name": filter.name]))
+                      .onPress { delete(filter) }
+                  },
+                )
+              }
+            }
+          }
+        },
+      )
+      SettingsBlock(
+        label: add,
+        rows: {
+          settingsRow(nameLabel, none, TextField(Binding(get: name, set: { text in name = text }), nameLabel).size(.sm))
+          settingsRow(
+            when,
+            none,
+            SettingsSelect(when, Binding(get: field, set: { next in chooseField(next) }), FILTER_FIELDS.map { f in ({ value: f, label: filterFieldLabel(f) }) }),
+          )
+          if field != "has-attachment" {
+            settingsRow(
+              condition,
+              none,
+              SettingsSelect(condition, Binding(get: op, set: { next in op = next }), operatorsForField(field).map { o in ({ value: o, label: filterOperatorLabel(o) }) }),
+            )
+            settingsRow(
+              valueLabel,
+              none,
+              TextField(Binding(get: value, set: { text in value = text }), valueLabel)
+                .size(.sm)
+                .placeholder(field == "size" ? String(localized: "ui.settings.advanced.sizePlaceholder") : none),
+            )
+          }
+          settingsRow(
+            then,
+            none,
+            SettingsSelect(then, Binding(get: action, set: { next in action = next }), FILTER_FORM_ACTIONS.map { a in ({ value: a, label: filterActionLabel(a) }) }),
+          )
+          settingsRow(add, none, Button(add).loading(creating).disabled(!filterFormValid(name: name, field: field, value: value) || creating).onPress { create() })
+        },
+      )
+    }
+  }
+}
+
+/// The templates: each edited in the form below or deleted; the form adds one or saves the one being edited.
+struct TemplatesSettings: View {
+  @Query(key: templatesKey(), enabled: mailReadable())
+  private var templates: [EmailTemplate] = { signal in try await mailApi().listTemplates(cancellation: signal) }
+  @State private var editingId: String? = none
+  @State private var name = ""
+  @State private var subject = ""
+  @State private var body = ""
+  @State private var submitting = false
+
+  func reset() {
+    editingId = none
+    name = ""
+    subject = ""
+    body = ""
+  }
+
+  func edit(_ template: EmailTemplate) {
+    editingId = template._id
+    name = template.name
+    subject = template.subject
+    body = template.body
+  }
+
+  func submit() {
+    let title = name.trimmed()
+    let subjectLine = subject.trimmed()
+    if title.isEmpty || body.trimmed().isEmpty { return }
+    let editing = editingId
+    let text = body
+    submitting = true
+    Task {
+      do {
+        if let id = editing {
+          let _ = try await mailApi().updateTemplate(id, name: title, subject: subjectLine, body: text)
+          toast.success(String(localized: "ui.settings.advanced.templateUpdated"))
+        } else {
+          let _ = try await mailApi().createTemplate(name: title, subject: subjectLine.isEmpty ? none : subjectLine, body: text)
+          toast.success(String(localized: "ui.settings.advanced.templateCreated"))
+        }
+        reset()
+      } catch {
+        toast.error(String(localized: editing != none ? "ui.mutations.templateUpdateFailed" : "ui.mutations.templateCreateFailed"))
+      }
+      submitting = false
+      QueryCache.shared.invalidate(templatesKey())
+    }
+  }
+
+  func delete(_ template: EmailTemplate) {
+    Task {
+      let sure = await confirm(
+        title: String(localized: "ui.settings.advanced.deleteTemplateTitle"),
+        message: String(localized: "ui.settings.advanced.deleteTemplateDescription", args: ["name": template.name]),
+        confirmLabel: String(localized: "common.delete"),
+        cancelLabel: String(localized: "common.cancel"),
+        destructive: true,
+      )
+      if !sure { return }
+      do {
+        try await mailApi().deleteTemplate(template._id)
+        toast.success(String(localized: "ui.settings.advanced.templateDeleted"))
+        if editingId == template._id { reset() }
+      } catch {
+        toast.error(String(localized: "ui.mutations.templateDeleteFailed"))
+      }
+      QueryCache.shared.invalidate(templatesKey())
+    }
+  }
+
+  var body: some View {
+    let all = templates.value ?? []
+    let nameLabel = String(localized: "ui.settings.advanced.templateName")
+    let subjectLabel = String(localized: "ui.settings.advanced.subjectOptional")
+    let bodyLabel = String(localized: "ui.settings.advanced.templateBody")
+    let saveLabel = String(localized: editingId != none ? "ui.settings.advanced.saveChanges" : "ui.settings.advanced.addTemplate")
+    VStack(alignment: .leading, spacing: "2xl") {
+      SettingsBlock(
+        label: String(localized: "ui.settings.advanced.templates"),
+        rows: {
+          Group {
+            if all.isEmpty {
+              EmptyState(String(localized: "empty.templatesTitle"))
+                .style(.compact)
+                .illustration(OrganizeIllustration(size: 80.0))
+                .description(String(localized: "empty.templatesDescription"))
+            } else {
+              ForEach(all, id: \._id) { template in
+                settingsRow(
+                  template.name,
+                  templateSummary(template),
+                  HStack(alignment: .center, spacing: .sm) {
+                    Button(Icon(.edit))
+                      .style(.outline)
+                      .tint(.neutral)
+                      .label(String(localized: "ui.settings.advanced.editTemplate", args: ["name": template.name]))
+                      .onPress { edit(template) }
+                    Button(Icon(.deleteBin))
+                      .style(.outline)
+                      .tint(.neutral)
+                      .label(String(localized: "ui.settings.advanced.deleteTemplate", args: ["name": template.name]))
+                      .onPress { delete(template) }
+                  },
+                )
+              }
+            }
+          }
+        },
+      )
+      SettingsBlock(
+        label: String(localized: editingId != none ? "ui.settings.advanced.editingTemplate" : "ui.settings.advanced.addTemplate"),
+        rows: {
+          settingsRow(nameLabel, none, TextField(Binding(get: name, set: { text in name = text }), nameLabel).size(.sm))
+          settingsRow(subjectLabel, none, TextField(Binding(get: subject, set: { text in subject = text }), subjectLabel).size(.sm))
+          settingsRow(bodyLabel, none, TextEditor(Binding(get: body, set: { text in body = text }), bodyLabel).rows(4))
+          settingsRow(
+            saveLabel,
+            none,
+            HStack(alignment: .center, spacing: .sm) {
+              Button(saveLabel).loading(submitting).disabled(name.trimmed().isEmpty || body.trimmed().isEmpty || submitting).onPress { submit() }
+              if editingId != none {
+                Button(String(localized: "common.cancel")).style(.subtle).onPress { reset() }
+              }
+            },
+          )
+        },
+      )
+    }
+  }
+}
+
+/// The bundles, when the account has any: each turned on or off and moved up or down (its two `order` writes).
+struct BundlesSettings: View {
+  @Query(key: bundlesKey(), enabled: mailReadable())
+  private var bundles: [EmailBundle] = { signal in try await mailApi().listBundles(cancellation: signal) }
+
+  func toggle(_ bundle: EmailBundle, _ on: Bool) {
+    Task {
+      do {
+        try await mailApi().updateBundle(bundle._id, ["enabled": Bool.encode(on)])
+      } catch {
+        toast.error(String(localized: "ui.mutations.bundleUpdateFailed"))
+      }
+      QueryCache.shared.invalidate(bundlesKey())
+    }
+  }
+
+  func move(_ bundle: EmailBundle, up: Bool) {
+    guard let swap = planBundleSwap(bundles.value ?? [], bundle._id, up: up) else { return }
+    Task {
+      do {
+        for (id, order) in swap { try await mailApi().updateBundle(id, ["order": Int.encode(order)]) }
+      } catch {
+        toast.error(String(localized: "ui.mutations.bundleReorderPartial"))
+      }
+      QueryCache.shared.invalidate(bundlesKey())
+    }
+  }
+
+  var body: some View {
+    let sorted = (bundles.value ?? []).sorted { a, b in a.order < b.order }
+    if !sorted.isEmpty {
+      SettingsBlock(
+        label: String(localized: "ui.settings.advanced.bundles"),
+        description: String(localized: "ui.settings.advanced.bundleHint"),
+        rows: {
+          ForEach(sorted, id: \._id) { bundle in
+            settingsRow(
+              bundle.name,
+              none,
+              HStack(alignment: .center, spacing: .sm) {
+                Button(Icon(.arrowUpS))
+                  .style(.outline)
+                  .tint(.neutral)
+                  .label(String(localized: "ui.settings.advanced.moveUp", args: ["name": bundle.name]))
+                  .disabled(sorted.first?._id == bundle._id)
+                  .onPress { move(bundle, up: true) }
+                Button(Icon(.arrowDownS))
+                  .style(.outline)
+                  .tint(.neutral)
+                  .label(String(localized: "ui.settings.advanced.moveDown", args: ["name": bundle.name]))
+                  .disabled(sorted.last?._id == bundle._id)
+                  .onPress { move(bundle, up: false) }
+                Toggle(Binding(get: bundle.enabled, set: { on in toggle(bundle, on) })).label(bundle.name)
+              },
+            )
+          }
+        },
+      )
+    }
+  }
+}
+
+struct AdvancedSettings: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: "2xl") {
+      FiltersSettings()
+      TemplatesSettings()
+      BundlesSettings()
+      AdvancedImport()
+    }
+  }
+}

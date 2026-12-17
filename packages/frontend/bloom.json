@@ -52,6 +52,9 @@
     "platforms": { "android": 26, "ios": 17, "web": true },
   },
   "web": {
+    // Only the public home page is for search engines; the rest is the mail app (main's worker/index.js): every page but `/`
+    // answers `X-Robots-Tag: noindex, follow` (Bloom's `web.noindex`).
+    "noindex": ["/[...rest]"],
     // What inbo.sh reaches today (the Expo app's `_headers`, @oxy.so/core's baseline): the Oxy API and its socket, Oxy Cloud and
     // the Files bucket (attachments), Oxy's image proxy for the pictures in mail, and what the Gemies SDK loads for Ask Alia.
     "security": {

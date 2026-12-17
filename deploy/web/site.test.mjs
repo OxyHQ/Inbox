@@ -201,6 +201,14 @@ describe("the app's pages (main: worker/index.js)", () => {
     assert.match(page, /<meta name="application-name" content="Inbosh by Oxy">/);
   });
 
+  it('only the home page is for search engines: every other page is noindex, follow (main: worker/index.js)', async () => {
+    assert.equal((await ask('/')).headers.get('x-robots-tag'), null);
+    for (const path of ['/inbox', '/sent', '/conversation/abc', '/label/Work']) {
+      assert.equal((await ask(path)).headers.get('x-robots-tag'), 'noindex, follow', path);
+    }
+    assert.equal((await ask('/robots.txt')).headers.get('x-robots-tag'), null);
+  });
+
   it('the beta is noindex on every answer', async () => {
     for (const path of ['/', '/robots.txt', '/sent']) {
       assert.equal(

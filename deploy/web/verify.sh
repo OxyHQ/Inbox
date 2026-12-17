@@ -50,6 +50,11 @@ expect /llms.txt '200 text/plain*'
 expect /manifest.webmanifest '200 application/manifest+json*'
 expect /sw.js '200 *javascript*'
 expect /sent '200 text/html*'
+robots="$(c -D - -o /dev/null "https://$host/sent?$fresh" | tr -d '\r' | grep -i '^x-robots-tag:' || true)"
+echo "/sent robots -> ${robots:-none}"
+if [[ "$host" != beta.* ]]; then
+  grep -q -i 'noindex, follow' <<<"$robots" || bad "/sent is not noindex, follow"
+fi
 expect /conversation/smoke '200 text/html*'
 expect /zzz-not/a-page '404 text/html*'
 expect /chunk-notthere.js '404 text/plain*'

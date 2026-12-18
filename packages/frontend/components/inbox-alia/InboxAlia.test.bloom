@@ -1,5 +1,6 @@
 // What Alia is told (`InboxAlia.tsx`'s `clientContext`), from the Expo app's `__tests__/ai/inbox-alia.test.tsx`.
 
+import ChatKit
 import InboxAlia
 
 test("a plain ask tells Alia she is in Inbox") {
@@ -11,4 +12,11 @@ test("a daily brief's action names its messages, for Alia to read with Inbox's t
   #expect(context.hasPrefix(String(localized: "inbox.aliaClientContext")))
   #expect(context.contains("The selected daily brief action refers to these Inbox message IDs: [\"m1\",\"m2\"]."))
   #expect(context.hasSuffix("Read their current contents with Inbox tools before acting."))
+}
+
+test("Inbosh is the SDK's host app `inbox`, offering its three suggestions over an empty conversation") {
+  let host = inboxGemieHost()
+  #expect(host.app == "inbox")
+  #expect(host.suggestions.map { $0.id } == ["unread", "today-summary", "with-attachments"])
+  #expect(host.suggestions[0].text == String(localized: "inbox.aliaSuggestions.unread.prompt"))
 }

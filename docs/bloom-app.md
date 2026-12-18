@@ -133,14 +133,14 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 
 ### What is live now
 
-| Surface                               | Today                                                                    | Deployed by                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                                     | `main`'s `deploy.yml`                                                                         |
-| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)                          | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                                     |
-| inbo.sh, inbox.oxy.so (Bloom)         | prepared, off: Worker `inbox-web-production`                             | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`            |
-| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`                           | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                                |
-| Android (Bloom)                       | 1.3.0 (1003000) on Play's internal track, before step 1                  | `main`'s `android-internal-bloom.yml` (#407: the signed build of `bloom`, internal/none only) |
-| Android (Bloom), after the merge      | prepared, off: automatic releases wait for `vars.BLOOM_ANDROID_RELEASES` | `bloom`'s `android-release.yml`, run only from `main`                                         |
+| Surface                               | Today                                                                          | Deployed by                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                                           | `main`'s `deploy.yml`                                                                         |
+| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)                                | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                                     |
+| inbo.sh, inbox.oxy.so (Bloom)         | prepared, off: Worker `inbox-web-production`                                   | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`            |
+| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`                                 | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                                |
+| Android (Bloom)                       | 1.3.0 (1003000) on Play's internal track, before step 1                        | `main`'s `android-internal-bloom.yml` (#407: the signed build of `bloom`, internal/none only) |
+| Android (Bloom), after the merge      | prepared: automatic releases wait for a production `android-native-v*` release | `bloom`'s `android-release.yml`, run only from `main`                                         |
 
 ### Before step 1
 
@@ -158,8 +158,8 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 1. **Merge `bloom` into `main`**: one PR, every check green, merged with the gh CLI (a bot merge starts no deploy). Conflicts resolve
    to `bloom`'s side: `packages/frontend` is the Bloom app, `deploy.yml` and `publish-update.yml` are gone, `android-release.yml` is the
    Bloom one. Effect: `oxy-inbox` is not touched and keeps serving E on inbo.sh and its 308 on inbox.oxy.so; `deploy-web.yml` is
-   skipped (the switch is off); `android-release.yml` builds nothing (its automatic runs wait for `vars.BLOOM_ANDROID_RELEASES`, the
-   guard holds it); no OTA is published any more, so Expo 1.2.0 keeps its last bundle. In the same PR or right after: `bloom-pin.yml` and the Gemies pin job move
+   skipped (the switch is off); `android-release.yml` builds nothing (its automatic runs wait until an `android-native-v*`
+   release is a production one: `AUTOMATIC_AFTER_PRODUCTION`, oxy #2775; the guard holds it); no OTA is published any more, so Expo 1.2.0 keeps its last bundle. In the same PR or right after: `bloom-pin.yml` and the Gemies pin job move
    their pull requests to `main` (`base: main`).
 2. **Web**: set the repository variable `BLOOM_WEB_DEPLOY=true`, then dispatch `deploy-web.yml` on `main`. After the checks, tests,
    build and the built Worker's tests, its production job moves both hosts **explicitly**, never through wrangler's implicit move:
@@ -180,8 +180,8 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
    and reloads from the network; the page registers nothing. The Expo theme choice (`inbox_theme_preference`) is read once and handed to
    Bloom's appearance (Inbox #366). Check on the Pixel's Chrome after one visit: no service worker, Cache Storage empty.
 4. **Android**: dispatch `android-release.yml` on `main` with `promote-version-code: 1003000`: the exact build the owner tested on the
-   internal track (before step 1) goes to production as it is, no rebuild. Then set `BLOOM_ANDROID_RELEASES=true`: automatic releases
-   (at most one a day, 1.3.1 onwards) start from there.
+   internal track (before step 1) goes to production as it is, no rebuild. The promotion also marks that build's GitHub release a
+   production one, which is what turns the automatic releases on (at most one a day, 1.3.1 onwards): nothing is set.
 5. **Clean-up, after a few days**: oxy: `https://beta.inbo.sh` out of Inbosh's `webOrigins` and `redirectUris` (the redirect URI to
    `retiredRedirectUris`), then the scoped seed. Retire the beta: `deploy-web-beta.yml`, `deploy/web/wrangler.toml` and its guard entry go,
    and the Worker `inbox-web` is deleted. After the rollback window (two weeks with no rollback), the Worker `oxy-inbox` is deleted in

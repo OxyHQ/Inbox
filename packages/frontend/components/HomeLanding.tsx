@@ -19,6 +19,8 @@ const SITE_URL = 'https://inbo.sh/';
 
 const OXY_URL = 'https://oxy.so/';
 
+const MENTION_URL = 'https://mention.org/';
+
 // Splits the "made by" sentence where the link to Oxy goes, in any word order.
 const LINK_SLOT = '\u0000';
 
@@ -49,6 +51,8 @@ export function HomeLanding() {
     { title: t('landing.codeTitle'), body: [t('landing.code')] },
   ];
   const footerLinks = [
+    { label: 'Built by Oxy', href: OXY_URL },
+    { label: 'Mention', href: MENTION_URL },
     { label: t('landing.privacy'), href: LEGAL_LINKS.privacy },
     { label: t('ui.settings.about.healthPrivacy'), href: LEGAL_LINKS.healthPrivacy },
     { label: t('landing.terms'), href: LEGAL_LINKS.terms },

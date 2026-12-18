@@ -223,17 +223,31 @@ describe('check-frontend-worker-targets', () => {
     );
   });
 
-  it('fails an Android release that runs automatically without its switch', () => {
+  it('fails an Android release that runs automatically before a production release', () => {
     fails(
       run((dir) =>
         edit(
           dir,
           '.github/workflows/android-release.yml',
-          " && (github.event_name == 'workflow_dispatch' || vars.BLOOM_ANDROID_RELEASES == 'true')",
+          '          AUTOMATIC_AFTER_PRODUCTION: "true"\n',
           '',
         ),
       ),
-      /BLOOM_ANDROID_RELEASES/,
+      /AUTOMATIC_AFTER_PRODUCTION/,
+    );
+  });
+
+  it('fails a repository variable switch on the Android release', () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          '.github/workflows/android-release.yml',
+          '!inputs.promote-version-code }}',
+          "!inputs.promote-version-code && vars.BLOOM_ANDROID_RELEASES == 'true' }}",
+        ),
+      ),
+      /a repository variable switch/,
     );
   });
 

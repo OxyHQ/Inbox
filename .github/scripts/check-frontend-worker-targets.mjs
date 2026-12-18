@@ -258,14 +258,20 @@ for (const workflow of readdirSync('.github/workflows')) {
   }
 }
 
-// The Bloom app's automatic Android releases wait for their switch: the version the owner tested on the internal track is
-// promoted as it is (promote-version-code), and no push or cron after the merge builds another before that.
+// The Bloom app's automatic Android releases wait for a production release (no variable to flip: the state decides): the version
+// the owner tested on the internal track is promoted as it is (promote-version-code), and no push or cron after the merge builds
+// another before that.
 {
   const android = readFileSync('.github/workflows/android-release.yml', 'utf8');
   const plan = jobsOf(android).get('plan') ?? '';
-  if (!plan.includes("vars.BLOOM_ANDROID_RELEASES == 'true'")) {
+  if (!/^\s*AUTOMATIC_AFTER_PRODUCTION:\s*["']true["']\s*$/m.test(plan)) {
     failures.push(
-      ".github/workflows/android-release.yml: the plan job runs automatically without `vars.BLOOM_ANDROID_RELEASES == 'true'`.",
+      '.github/workflows/android-release.yml: the plan step lost `AUTOMATIC_AFTER_PRODUCTION: "true"`; a push after the merge would release before the tested build is promoted.',
+    );
+  }
+  if (/vars\.BLOOM_ANDROID_RELEASES/.test(android)) {
+    failures.push(
+      '.github/workflows/android-release.yml: a repository variable switch; the state (a production release) decides.',
     );
   }
 }

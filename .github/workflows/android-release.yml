@@ -21,7 +21,9 @@ name: Android release
 # The first release is not made here: `android-internal-bloom.yml` (on `main`, before the cutover) puts the signed build of `bloom`
 # on Play's internal track (1.3.0, versionCode 1003000, tag `android-native-v1.3.0`), the owner checks it on his Pixel, and after
 # the merge a dispatch with `promote-version-code: 1003000` releases that exact build on production: no rebuild. Until then
-# automatic runs (push, cron) wait for the repository variable `BLOOM_ANDROID_RELEASES`, set to `true` after the promotion.
+# automatic runs (push, cron) build nothing: the plan has `AUTOMATIC_AFTER_PRODUCTION`, so it waits until an `android-native-v*`
+# GitHub release is a production one, which the promotion makes (oxy's promote job marks the build's release so). The state
+# turns automatic releases on; nothing is flipped.
 #
 # Tracks: an automatic run releases on production (every user, at once). A dispatch names its track: `internal` (the default),
 # `production`, or `none` (build and archive on seldon only). `promote-version-code` builds nothing and releases a versionCode
@@ -82,9 +84,7 @@ concurrency:
 jobs:
   plan:
     name: Plan
-    # A push or the cron releases only once `vars.BLOOM_ANDROID_RELEASES` is `true`, set after the cutover's promotion: the build
-    # the owner tested is the one promoted, and nothing rebuilds it after the merge. A dispatch (the urgent path) needs no switch.
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.halt && !inputs.promote-version-code && (github.event_name == 'workflow_dispatch' || vars.BLOOM_ANDROID_RELEASES == 'true') }}
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.halt && !inputs.promote-version-code }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -124,6 +124,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           TAG_PREFIX: android-native
+          # A push or the cron releases only once an android-native-v* release is a production one (the cutover's promotion of
+          # the build the owner tested): nothing rebuilds it after the merge. A dispatch (the urgent path) is never held.
+          AUTOMATIC_AFTER_PRODUCTION: "true"
           BLOOM_JSON: packages/frontend/bloom.json
           # The app's own paths, as the push's: not the web-only files, the docs or the pin (Bloom's move is UPSTREAM's).
           APP_PATHS: >-

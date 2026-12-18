@@ -14,6 +14,7 @@ import Mail
 import MailAi
 import MailBadges
 import MailCards
+import MailCompose
 import Mailbox
 import SettingsDialog
 import MailActions
@@ -148,6 +149,8 @@ public struct ConversationScreen: View {
   @State private var snoozing: Bool = false
   /// The reminder sheet is open, for the opened message.
   @State private var reminding: Bool = false
+  /// The reply open under the conversation (`InlineReply`).
+  @State private var reply = ReplyComposer()
   @Environment(\.pathname) private var pathname
 
   /// Leaves the conversation once an action takes it out of its folder (`useLeaveOpenConversation`): below `lg` back to the list; beside
@@ -238,20 +241,24 @@ public struct ConversationScreen: View {
             Highlights(highlights: opened.highlights)
           }
           if let stale = staleThread(all, ownIdentity(), now: Date.now) {
-            StaleThreadBanner(stale: stale).padding(.horizontal, .lg).id(messageId)
+            StaleThreadBanner(stale: stale, onReply: { reply.open(.reply) }).padding(.horizontal, .lg).id(messageId)
           }
           VStack(alignment: .leading, spacing: .md) {
             for entry in thread.value ?? [.message(opened)] {
               switch entry {
               case let .message(m):
-                ConversationMessage(message: m, expanded: Binding(
-                  get: expanded.contains(m.id) || (expanded.isEmpty && m.id == messageId),
-                  set: { open in
-                    var next = expanded.isEmpty ? Set([messageId]) : expanded
-                    if open { next.insert(m.id) } else { next.remove(m.id) }
-                    expanded = next
-                  },
-                ))
+                ConversationMessage(
+                  message: m,
+                  expanded: Binding(
+                    get: expanded.contains(m.id) || (expanded.isEmpty && m.id == messageId),
+                    set: { open in
+                      var next = expanded.isEmpty ? Set([messageId]) : expanded
+                      if open { next.insert(m.id) } else { next.remove(m.id) }
+                      expanded = next
+                    },
+                  ),
+                  reply: reply,
+                )
                 .id(m.id)
               case let .unreadable(row, _):
                 UnreadableEntry(row: row, onRetry: { Task { try? await thread.refetch() } }).id(entry.id)
@@ -259,6 +266,7 @@ public struct ConversationScreen: View {
             }
           }
           .padding(.horizontal, .md)
+          ConversationReply(reply: reply, thread: all, opened: opened).padding(.horizontal, .md)
         }
         .padding(.top, .md)
         .padding(.bottom, "2xl")
@@ -274,6 +282,8 @@ public struct ConversationScreen: View {
           onSnooze: { snoozing = true },
           onRemind: { reminding = true },
           onPrint: { printConversation(opened) },
+          reply: reply,
+          replyable: replyTarget(all, opened, none).flags.draft ? none : replyTarget(all, opened, none),
         ),
       )
       .sheet(
@@ -299,6 +309,10 @@ public struct ConversationScreen: View {
       )
       .documentTitle("\(opened.subject.isEmpty ? String(localized: "tabs.inbox") : opened.subject) \(String(localized: "app.titleSuffix"))")
       .task(id: thread.value == none ? "" : messageId) { markRead(all) }
+      .task(id: "\(opened.id):\(all.count)") {
+        reply.thread = all
+        reply.opened = opened
+      }
       .frame(width: .full, height: .full)
     } else if message.isFailed {
       VStack(alignment: .center, spacing: .none) {
@@ -396,6 +410,8 @@ struct Highlights: View {
 struct ConversationMessage: View {
   let message: Message
   @Binding var expanded: Bool
+  /// Opens a reply under the conversation; a draft is finished in the composer instead (`handleEditDraft`).
+  let reply: ReplyComposer
   /// Its inline pictures' URLs, read once its HTML names one (`useCidResolver`).
   @Query(key: mailKey(["inline", message.id]), enabled: mailReadable() && message.html != none && message.attachments.contains(where: { a in (a.contentId ?? "") != "" }))
   private var inline: [String: String] = { signal in await mailApi().inlineImages(message, cancellation: signal) }
@@ -422,11 +438,17 @@ struct ConversationMessage: View {
       hasAttachments: !files.isEmpty,
       content: VStack(alignment: .stretch, spacing: .md) {
         // Why it has not left, and what to do about it.
-        DeliveryNotice(message: message)
+        DeliveryNotice(message: message, onEditAsNew: { m in editAsNew(m) })
         MessageBody(content: words, folded: quote != none)
+        // A draft is the person's own unsent message: it is finished and sent, not replied to or forwarded.
+        if message.flags.draft { HStack(alignment: .center, spacing: .none) { EditDraftButton(draft: message) } }
       },
       trimmed: quote.map { q in MessageBody(content: q, folded: false) },
       attachments: files.isEmpty ? none : AttachmentList(files: files),
+      menu: message.flags.draft ? EditDraftButton(draft: message, iconOnly: true) : ReplyMenu(message: message, reply: reply),
+      onReply: message.flags.draft ? none : { reply.open(.reply, targetId: message.id) },
+      onReplyAll: message.flags.draft ? none : { reply.open(.replyAll, targetId: message.id) },
+      onForward: message.flags.draft ? none : { reply.open(.forward, targetId: message.id) },
     )
   }
 }
@@ -520,12 +542,23 @@ struct ConversationToolbar: View {
   let onRemind: () -> Void
   /// Prints the opened message.
   let onPrint: () -> Void
+  /// Opens a reply under the conversation.
+  let reply: ReplyComposer
+  /// The newest message sent or received, which the toolbar's replies answer; none when there is only a draft.
+  let replyable: Message?
 
   var body: some View {
     let archived = isArchived(folder, mailboxes)
     TopToolbar("")
       .toolbar(
         HStack(alignment: .center, spacing: .xs) {
+          if let target = replyable {
+            ButtonGroup {
+              Button(Icon(.replyLine)).label(String(localized: "message.actions.reply")).onPress { reply.open(.reply, targetId: target.id) }
+              Button(Icon(.group)).label(String(localized: "message.actions.replyAll")).onPress { reply.open(.replyAll, targetId: target.id) }
+              Button(Icon(.shareForward)).label(String(localized: "message.actions.forward")).onPress { reply.open(.forward, targetId: target.id) }
+            }
+          }
           ButtonGroup {
             Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
               for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {

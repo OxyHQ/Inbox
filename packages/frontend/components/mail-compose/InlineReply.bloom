@@ -1,0 +1,145 @@
+// The reply under a conversation (the Expo app's `components/InlineReply.tsx` and `MessageDetail`'s `openReply`): a full compose session
+// drawn by the same `MailComposer` as the compose screen, so a reply can do everything a new message can: what is written is kept as a
+// draft, closing keeps that draft, and the draft is gone once the reply is sent. A reply to a message that already has a saved draft
+// reopens that draft in the composer instead (two drafts of one reply, one of them left in Drafts once the other was sent).
+
+import Compose
+import EmailApi
+import Reply
+import Session
+
+/// Reply, Reply all or Forward.
+public enum ReplyKind: Equatable {
+  case reply
+  case replyAll
+  case forward
+}
+
+/// The draft of this conversation that already answers `target` (its `In-Reply-To` is the target's `Message-ID`), newest first.
+public func existingReplyDraft(_ thread: [Message], _ target: Message) -> Message? {
+  guard let parent = toRfcMessageId(target.messageId) else { return none }
+  return thread.reversed().first { m in m.flags.draft && toRfcMessageId(m.inReplyTo) == parent }
+}
+
+/// The message a reply answers: the one named, else the opened one, but never one of the person's own unsent drafts (the newest
+/// message that was sent or received instead).
+public func replyTarget(_ thread: [Message], _ opened: Message, _ targetId: String?) -> Message {
+  if let id = targetId, let named = thread.first(where: { m in m.id == id }) { return named }
+  if !opened.flags.draft { return opened }
+  return thread.reversed().first { m in !m.flags.draft } ?? opened
+}
+
+/// The conversation's newest unsent draft, finished in the composer (the footer's Edit draft).
+public func threadDraft(_ thread: [Message]) -> Message? {
+  thread.reversed().first { m in m.flags.draft }
+}
+
+/// Which reply is open under a conversation: the conversation holds one, and its toolbar, its messages' Reply, Reply all and Forward,
+/// and the stale-thread banner open it (`openReply`).
+@Observable
+public final class ReplyComposer {
+  public private(set) var kind: ReplyKind? = none
+  public private(set) var targetId: String? = none
+  /// The conversation as it is drawn, kept by the screen: what a reply's target and its existing draft are read from.
+  public var thread: [Message] = []
+  public var opened: Message? = none
+
+  public init() {}
+
+  /// Opens `kind` to `targetId` (or the opened message); a reply whose draft is already saved opens that draft in the composer.
+  public func open(_ kind: ReplyKind, targetId: String? = none) {
+    guard let current = opened else { return }
+    if kind != .forward, let draft = existingReplyDraft(
+      thread,
+      replyTarget(thread, current, targetId),
+    ) {
+      push(href: "/compose?draftId=\(percentEncoded(draft.id))")
+      return
+    }
+    self.targetId = targetId
+    self.kind = kind
+  }
+
+  public func close() {
+    kind = none
+    targetId = none
+  }
+}
+
+/// A date as a quote's attribution and a forward's header say it.
+func quoteDate(_ iso: String) -> String {
+  Date
+    .parse(iso8601: iso)
+    .map { d in d.formatted(.dateTime.weekday().month().day().year().hour().minute(.twoDigits)) } ??
+    iso
+}
+
+/// What follows the reply, read-only: the quote of the message answered, or the forwarded message.
+func replyTrailer(_ message: Message, _ kind: ReplyKind) -> String {
+  let author = message.from.name.isEmpty ? message.from.address : message.from.name
+  if kind == .forward { return forwardTrailer(message) }
+  return quotedReply(
+    message,
+    String(
+      localized: "inlineReply.quotedPrefix",
+      args: ["date": quoteDate(message.date), "author": author],
+    ),
+  )
+}
+
+/// The reply's fields, seeded once: a reply's recipients (`replyRecipients`) and subject, a forward's files.
+@MainActor
+func replyInitial(_ message: Message, _ kind: ReplyKind) -> ComposeInitial {
+  if kind == .forward {
+    return ComposeInitial(
+      subject: forwardSubject(message.subject),
+      attachments: forwardedAttachments(message),
+    )
+  }
+  let user = Session.shared.user
+  let (to, cc) = replyRecipients(
+    message,
+    kind == .replyAll ? .replyAll : .reply,
+    OwnIdentity(username: user?.username, email: user?.email),
+  )
+  return ComposeInitial(
+    to: joinAddresses(to),
+    cc: joinAddresses(cc),
+    subject: replySubject(message.subject),
+  )
+}
+
+/// The reply under a conversation (see the top of this file).
+public struct InlineReply: View {
+  let message: Message
+  let kind: ReplyKind
+  let onClose: () -> Void
+  /// Above the fields: the smart replies' chips, whose choice goes into the body (`insertText`).
+  var lead: ((ComposeSession) -> View)? = none
+
+  @State private var session: ComposeSession = ComposeSession(
+    identity: "\(kind == .forward ? "forward" : kind == .replyAll ? "reply-all" : "reply"):\(message.id)",
+    initial: replyInitial(message, kind),
+    replyTo: kind == .forward ? none : message.id,
+    replyHeaders: kind == .forward ? none : buildReplyHeaders(message),
+    trailer: replyTrailer(message, kind),
+  )
+  @State private var unused: Bool = false
+
+  public var body: some View {
+    Card {
+      MailComposer(
+        session: session,
+        layout: .inline,
+        placeholder: String(localized: "inlineReply.placeholder"),
+        lead: kind == .forward ? none : lead.map { make in make(session) },
+        autoFocus: true,
+        savePrompt: $unused,
+      )
+    }
+    .radius(.panel)
+    .clipped()
+    .label(String(localized: kind == .forward ? "compose.titleForward" : "compose.titleReply"))
+    .task(id: message.id) { session.onFinished = { onClose() } }
+  }
+}

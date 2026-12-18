@@ -57,6 +57,24 @@ public func snoozePresets(now: Date) -> [TimePreset] {
   )
 }
 
+/// The schedule-send sheet's choices (`ScheduleSendSheet`'s `getScheduleOptions`): later today (6 PM, or 3 hours on after 3 PM),
+/// tomorrow at 8, tomorrow at 1 PM, the coming Monday at 8.
+public func schedulePresets(now: Date) -> [TimePreset] {
+  let c = now.components()
+  let laterToday = c.hour < 15 ? dayAt(now, plusDays: 0, hour: 18) : now.addingTimeInterval(3.0 * 3600.0)
+  let day = weekdayIndex(now)
+  let untilMonday = day == 1 ? 7 : (8 - day) % 7
+  return presetsThatMakeSense(
+    [
+      TimePreset(label: "schedule.options.laterToday", date: laterToday),
+      TimePreset(label: "schedule.options.tomorrowMorning", date: dayAt(now, plusDays: 1, hour: 8)),
+      TimePreset(label: "schedule.options.tomorrowAfternoon", date: dayAt(now, plusDays: 1, hour: 13)),
+      TimePreset(label: "schedule.options.mondayMorning", date: dayAt(now, plusDays: untilMonday, hour: 8)),
+    ],
+    now: now,
+  )
+}
+
 /// The reminder sheet's choices (`getReminderPresets`): later today (6 PM, or on the hour 3 hours on after 3 PM), tomorrow morning at 9,
 /// the coming Saturday at 9, the coming Monday at 9.
 public func reminderPresets(now: Date) -> [TimePreset] {

@@ -1,0 +1,56 @@
+// The composer's calls of the mail API (the Expo app's `services/emailApi.ts`, its Compose and Contacts sections): send, save a draft,
+// suggest contacts. A discarded draft is deleted for good (`deleteMessage(_, permanent: true)`): moved to Trash it would stay a draft
+// there, editable and sendable from the bin.
+
+/// What `POST /email/messages` answers (`SendResultSchema`): the message is already filed in Sent and its delivery follows in the
+/// background; a scheduled send answers when it leaves. `message` is the API's own words for it.
+public struct SendResult: Codable, Equatable {
+  public let id: String?
+  public let messageId: String
+  public let delivery: MessageDelivery?
+  public let scheduledAt: String?
+  public let message: String
+}
+
+/// A contact the address fields offer (`ContactSuggestionSchema`).
+public struct ContactSuggestion: Codable, Equatable {
+  public let name: String?
+  public let address: String
+}
+
+extension EmailApi {
+  // ─── Compose ────────────────────────────────────────────────────
+
+  /// Sends (or schedules) a message (`POST /email/messages`). `idempotencyKey` is the compose session's (one per session, never per
+  /// press): the API dedupes on it, so a repeat is the same message.
+  public func sendMessage(_ payload: JSONValue, idempotencyKey: String) async throws -> SendResult {
+    let response = try await client()
+      .adding(header: "Idempotency-Key", value: idempotencyKey)
+      .send(.post, "email/messages", json: payload)
+    return try decoded(unwrapped(try answerBody(response)), SendResult.self, "email/messages")
+  }
+
+  /// Saves a draft (`POST /email/drafts`): a new one, or `existingDraftId` at `expectedRevision`.
+  public func saveDraft(_ payload: JSONValue) async throws -> Message {
+    try decoded(
+      unwrapped(try await write(.post, "email/drafts", json: payload)),
+      Message.self,
+      "email/drafts",
+    )
+  }
+
+  // ─── Contacts ───────────────────────────────────────────────────
+
+  /// The person's contacts matching `query` (`GET /email/contacts/suggest`).
+  public func suggestContacts(
+    _ query: String,
+    cancellation: TaskSignal? = none,
+  ) async throws -> [ContactSuggestion] {
+    let body = try await read(
+      "email/contacts/suggest",
+      query: ["q": query],
+      cancellation: cancellation,
+    )
+    return try decodedList(unwrapped(body), ContactSuggestion.self, "email/contacts/suggest")
+  }
+}

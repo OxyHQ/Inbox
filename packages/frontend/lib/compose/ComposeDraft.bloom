@@ -1,0 +1,390 @@
+// What a compose session saves and sends, read and written as the API takes it (the Expo app's `utils/composeDraft.ts`,
+// `utils/replyHeaders.ts`, `utils/sendIdempotency.ts`, `utils/composeRecovery.ts` and the pure parts of `hooks/useComposeSession.ts`).
+
+import EmailApi
+
+// ─── Recipients ───────────────────────────────────────────────────
+
+/// An address field's entries: its comma-separated parts, trimmed, the empty ones left out.
+public func recipientEntries(_ input: String) -> [String] {
+  input.components(separatedBy: ",").map { $0.trimmed() }.filter { !$0.isEmpty }
+}
+
+/// An address field read (`parseComposeRecipients`): the addresses that parse, and the entries that do not.
+public struct ParsedRecipients: Equatable {
+  public let addresses: [String]
+  public let invalid: [String]
+}
+
+public func parseComposeRecipients(_ input: String) -> ParsedRecipients {
+  let entries = recipientEntries(input)
+  return ParsedRecipients(
+    addresses: entries.filter { isValidRecipientEmail($0) },
+    invalid: entries.filter { !isValidRecipientEmail($0) },
+  )
+}
+
+/// Every address field parses: a save of it keeps exactly what was typed.
+public func recipientsAllParse(_ fields: [String]) -> Bool {
+  fields.allSatisfy { parseComposeRecipients($0).invalid.isEmpty }
+}
+
+/// An address field as the addresses in it, so its own formatting is not an edit (`addressListKey`).
+public func addressListKey(_ value: String) -> String {
+  var parts: [String] = []
+  for chunk in value
+    .replacingOccurrences(of: ";", with: ",")
+    .replacingOccurrences(of: "\n", with: ",")
+    .components(separatedBy: ",") {
+    let address = chunk.trimmed().lowercased()
+    if !address.isEmpty { parts.append(address) }
+  }
+  return parts.joined(separator: ",")
+}
+
+/// The field's typed text split into its committed addresses and what is still being typed after the last comma
+/// (`splitRecipientInput`): the unfinished address stays in the field's value on every keystroke, so a send or a save keeps it.
+public func splitRecipientInput(_ value: String) -> ([String], String) {
+  var parts = value.components(separatedBy: ",")
+  let query = parts.removeLast()
+  return (parts.map { $0.trimmed() }.filter { !$0.isEmpty }, query)
+}
+
+/// The field's value from its addresses and what is still being typed (`join`).
+public func joinRecipientInput(_ addresses: [String], _ query: String) -> String {
+  (addresses + [query.trimmingStart()]).joined(separator: ", ")
+}
+
+// ─── Reply headers ────────────────────────────────────────────────
+
+/// The RFC 5322 threading headers of a reply: the parent's `Message-ID` header (never its row id) and the chain.
+public struct ReplyHeaders: Equatable {
+  public var inReplyTo: String? = none
+  public var references: [String] = []
+}
+
+/// The most ids `References` may carry (`sendMessageSchema` in the API).
+let MAX_REFERENCES = 100
+
+/// `id@host` as `<id@host>`, a msg-id as it is, anything else none (`toRfcMessageId`, the contract's `RFC_MESSAGE_ID_PATTERN`).
+public func toRfcMessageId(_ value: String?) -> String? {
+  guard let raw = value?.trimmed(), !raw.isEmpty else { return none }
+  let bracketed = raw.hasPrefix("<") ? raw : "<\(raw)>"
+  guard let rule = try? Regex("^<[^<>\\s]+@[^<>\\s]+>$"), rule.isMatch(bracketed) else {
+    return none
+  }
+  return bracketed
+}
+
+/// A long thread's chain cut to what the API accepts: the first message and the most recent ones (RFC 5322 §3.6.4).
+func trimReferences(_ ids: [String]) -> [String] {
+  if ids.count <= MAX_REFERENCES { return ids }
+  return [ids[0]] + Array(ids.suffix(MAX_REFERENCES - 1))
+}
+
+func uniqueIds(_ ids: [String]) -> [String] {
+  var seen: Set<String> = []
+  var out: [String] = []
+  for id in ids where !seen.contains(id) {
+    seen.insert(id)
+    out.append(id)
+  }
+  return out
+}
+
+/// The headers of a reply to `parent` (`buildReplyHeaders`).
+public func buildReplyHeaders(_ parent: Message) -> ReplyHeaders {
+  let chain = (parent.references + [parent.messageId]).compactMap { toRfcMessageId($0) }
+  return ReplyHeaders(
+    inReplyTo: toRfcMessageId(parent.messageId),
+    references: trimReferences(uniqueIds(chain)),
+  )
+}
+
+/// The headers a saved reply draft already carries (`draftReplyHeaders`); none for a draft that is no reply.
+public func draftReplyHeaders(_ draft: Message) -> ReplyHeaders? {
+  let inReplyTo = toRfcMessageId(draft.inReplyTo)
+  let references = draft.references.compactMap { toRfcMessageId($0) }
+  if inReplyTo == none && references.isEmpty { return none }
+  return ReplyHeaders(inReplyTo: inReplyTo, references: trimReferences(uniqueIds(references)))
+}
+
+// ─── What is saved and sent ───────────────────────────────────────
+
+/// The fields of a compose session, as its local snapshot keeps them (`ComposeRecoverySnapshot`).
+public struct ComposeSnapshot: Codable, Equatable {
+  public var to: String = ""
+  public var cc: String = ""
+  public var bcc: String = ""
+  public var subject: String = ""
+  public var body: String = ""
+  public var attachments: [ComposeAttachment] = []
+  /// Row id of the message replied to (a lookup key, never a header).
+  public var replyTo: String? = none
+  /// The session's send key, restored with the snapshot so a re-send after a crash is the same message to the API.
+  public var idempotencyKey: String? = none
+}
+
+/// What decides whether there is something unsaved: only what the person can see (`contentKeyOf`).
+public func contentKeyOf(_ s: ComposeSnapshot) -> String {
+  let files = s.attachments
+    .map { a in "\(a.fileId)|\(a.name)|\(a.contentType)|\(Int(a.size))" }
+    .joined(separator: ";")
+  return [s.to, s.cc, s.bcc, s.subject, s.body, files].joined(separator: "\u{1F}")
+}
+
+func addressList(_ addresses: [String]) -> JSONValue {
+  Array.encode(addresses) { a in jsonObject(["address": String.encode(a)]) }
+}
+
+func headerFields(_ headers: ReplyHeaders?, _ fields: inout [String: JSONValue]) {
+  guard let h = headers else { return }
+  if let id = h.inReplyTo { fields["inReplyTo"] = String.encode(id) }
+  fields["references"] = Array.encode(h.references) { r in String.encode(r) }
+}
+
+func filesField(_ attachments: [ComposeAttachment]) -> JSONValue {
+  Array.encode(attachments) { a in jsonObject(["fileId": String.encode(a.fileId)]) }
+}
+
+/// A server save of the snapshot (`buildComposeDraftPayload`): the addresses that parse (an unfinished one is left out, the local
+/// snapshot keeps it), the body's parts, the reply's headers (never `replyTo`, the parent's row id), and the draft it continues.
+public func draftPayload(
+  _ s: ComposeSnapshot,
+  existingDraftId: String?,
+  expectedRevision: Int?,
+  headers: ReplyHeaders?,
+) -> JSONValue {
+  var fields: [String: JSONValue] = [:]
+  if !s.to.trimmed().isEmpty { fields["to"] = addressList(parseComposeRecipients(s.to).addresses) }
+  if !s.cc.trimmed().isEmpty { fields["cc"] = addressList(parseComposeRecipients(s.cc).addresses) }
+  if !s.bcc.trimmed().isEmpty {
+    fields["bcc"] = addressList(parseComposeRecipients(s.bcc).addresses)
+  }
+  if !s.subject.isEmpty { fields["subject"] = String.encode(s.subject) }
+  let parts = bodyParts(s.body)
+  if let text = parts.text { fields["text"] = String.encode(text) }
+  if let html = parts.html { fields["html"] = String.encode(html) }
+  headerFields(headers, &fields)
+  if !s.attachments.isEmpty { fields["attachments"] = filesField(s.attachments) }
+  if let id = existingDraftId { fields["existingDraftId"] = String.encode(id) }
+  if let revision = expectedRevision, existingDraftId != none {
+    fields["expectedRevision"] = Int.encode(revision)
+  }
+  return jsonObject(fields)
+}
+
+/// The recipients of a send, every field checked: one bad address refuses the send (dropping it quietly sends to fewer people than
+/// the person addressed).
+public enum RecipientCheck: Equatable {
+  case ok(to: [String], cc: [String], bcc: [String])
+  /// No To at all.
+  case missing
+  /// The entries that do not parse; none named when To parsed to nothing.
+  case invalid([String])
+}
+
+public func checkRecipients(to: String, cc: String, bcc: String) -> RecipientCheck {
+  if to.trimmed().isEmpty { return .missing }
+  let fields = [to, cc, bcc].map { parseComposeRecipients($0) }
+  let invalid = fields.flatMap { $0.invalid }
+  if !invalid.isEmpty { return .invalid(invalid) }
+  if fields[0].addresses.isEmpty { return .invalid([]) }
+  return .ok(to: fields[0].addresses, cc: fields[1].addresses, bcc: fields[2].addresses)
+}
+
+/// A send (`messagePayload`): the recipients, the subject, the body's parts, the reply's headers, the files, the draft it was
+/// composed from (the API removes it once the message has left) and, for a scheduled send, when.
+public func sendPayload(
+  to: [String],
+  cc: [String],
+  bcc: [String],
+  subject: String,
+  body: String,
+  headers: ReplyHeaders?,
+  attachments: [ComposeAttachment],
+  draftId: String?,
+  scheduledAt: Date? = none,
+) -> JSONValue {
+  var fields: [String: JSONValue] = ["to": addressList(to), "subject": String.encode(subject)]
+  if !cc.isEmpty { fields["cc"] = addressList(cc) }
+  if !bcc.isEmpty { fields["bcc"] = addressList(bcc) }
+  let parts = bodyParts(body)
+  if let text = parts.text { fields["text"] = String.encode(text) }
+  if let html = parts.html { fields["html"] = String.encode(html) }
+  headerFields(headers, &fields)
+  if !attachments.isEmpty { fields["attachments"] = filesField(attachments) }
+  if let id = draftId { fields["draftId"] = String.encode(id) }
+  if let at = scheduledAt { fields["scheduledAt"] = String.encode(at.iso8601) }
+  return jsonObject(fields)
+}
+
+// ─── The send key ─────────────────────────────────────────────────
+
+/// One key per compose session, never per Send press: the API derives the `Message-Id` from it and dedupes on it, so a second
+/// press, a retry after a timeout or a restored compose delivers the message once (`newSendIdempotencyKey`).
+public func newSendIdempotencyKey() -> String { "inbox-send-\(SecureRandom.hex(byteCount: 16))" }
+
+/// The message the API already filed under a session's key (`AlreadySent`): its row in Sent, its `Message-ID`, where its delivery
+/// stands (`scheduled`, `sending`, `retrying`, `sent`, `failed`, `cancelled`, `unknown`) and, scheduled, when it leaves.
+public struct AlreadySent: Equatable {
+  public let id: String?
+  public let messageId: String?
+  public let deliveryState: String
+  public let scheduledAt: String?
+}
+
+let SENT_DELIVERY_STATES: [String] = [
+  "scheduled",
+  "sending",
+  "retrying",
+  "sent",
+  "failed",
+  "cancelled",
+  "unknown",
+]
+
+/// A send the API refused because the key already sent a different message (`422`, `details.reason: idempotency_key_reused`,
+/// `alreadySentUnderKey`); none for any other error.
+public func alreadySentUnderKey(_ status: Int, _ body: String) -> AlreadySent? {
+  if status != 422 { return none }
+  guard let json = try? JSON.parse(body), let root = json.object else { return none }
+  let details = root["details"]?.object ?? root["data"]?.object?["details"]?.object
+  guard let d = details, d["reason"]?.string == "idempotency_key_reused" else { return none }
+  let raw = d["deliveryState"]?.string ?? ""
+  let state = SENT_DELIVERY_STATES.contains(raw) ? raw : "unknown"
+  let nonEmpty = { (v: JSONValue?) -> String? in
+    guard let s = v?.string, !s.isEmpty else { return none }
+    return s
+  }
+  return AlreadySent(
+    id: nonEmpty(d["id"]),
+    messageId: nonEmpty(d["messageId"]),
+    deliveryState: state,
+    scheduledAt: state == "scheduled" ? nonEmpty(d["scheduledAt"]) : none,
+  )
+}
+
+/// A save the API refused with 409 (`draftConflictKind`): `gone` when the draft no longer exists (sent or deleted: `currentRevision:
+/// null`), `changed` when another device saved it at a newer revision; none for any other error.
+public enum DraftConflict: Equatable {
+  case gone
+  case changed
+}
+
+public func draftConflictKind(_ status: Int, _ body: String) -> DraftConflict? {
+  if status != 409 { return none }
+  let root = (try? JSON.parse(body))?.object
+  let details = root?["details"]?.object ?? root?["data"]?.object?["details"]?.object
+  if let d = details, d.keys.contains("currentRevision"), d["currentRevision"]?.number == none {
+    return .gone
+  }
+  return .changed
+}
+
+// ─── The body the person wrote ────────────────────────────────────
+
+/// The body split into what the person wrote and the signature this composer put under it, while that is still intact at its end.
+public func splitSignature(_ content: String, _ signature: String?) -> (String, String) {
+  if let block = signature, !block.isEmpty, content.hasSuffix(block) {
+    return (content.utf16.slice(0, content.utf16.count - block.utf16.count), block)
+  }
+  return (content, "")
+}
+
+/// The body as text, without the signature this composer put at its end (`writtenText`).
+public func writtenText(_ body: String, _ signature: String?) -> String {
+  let text = editorContentToText(body).trimmed()
+  guard let block = signature else { return text }
+  let signatureText = editorContentToText(block).trimmed()
+  if !signatureText.isEmpty && text.hasSuffix(signatureText) {
+    return text.utf16.slice(0, text.utf16.count - signatureText.utf16.count).trimmed()
+  }
+  return text
+}
+
+// ─── Local recovery ───────────────────────────────────────────────
+
+/// The longest body a recovery snapshot keeps.
+let MAX_RECOVERY_BODY_LENGTH = 250000
+
+/// A recovery snapshot and when it was written (`ComposeRecoveryRecord`).
+public struct ComposeRecoveryRecord: Codable, Equatable {
+  public let snapshot: ComposeSnapshot
+  /// Milliseconds since 1970.
+  public let savedAt: Double
+}
+
+/// The store the snapshots live in: the device's, never the server's.
+let composeRecoveryStore = KeyValueStore(name: "inbox-compose-recovery-v1")
+
+/// The key of a session's snapshot (`composeRecoveryStorageKey`): the account and the session's identity (`new`, `reply:<id>`,
+/// `forward:<id>`, `draft:<id>`).
+public func composeRecoveryKey(_ account: String, _ identity: String) -> String {
+  "\(account):\(percentEncoded(identity))"
+}
+
+/// A stored snapshot read back; none for one that is missing, unreadable or too long.
+public func readComposeRecovery(_ raw: String?) -> ComposeRecoveryRecord? {
+  guard let text = raw, let record = try? JSON.decode(ComposeRecoveryRecord.self, from: text) else {
+    return none
+  }
+  if record.snapshot.body.utf16.count > MAX_RECOVERY_BODY_LENGTH { return none }
+  return record
+}
+
+public func loadComposeRecovery(_ key: String) -> ComposeRecoveryRecord? {
+  readComposeRecovery(composeRecoveryStore.string(key))
+}
+
+/// Writes the snapshot; best effort, never in the way of composing or sending.
+public func saveComposeRecovery(_ key: String, _ snapshot: ComposeSnapshot) {
+  if snapshot.body.utf16.count > MAX_RECOVERY_BODY_LENGTH { return }
+  let record = ComposeRecoveryRecord(
+    snapshot: snapshot,
+    savedAt: Date.now.timeIntervalSince1970 * 1000,
+  )
+  composeRecoveryStore.set(JSON.encode(ComposeRecoveryRecord.self, record), for: key)
+}
+
+public func clearComposeRecovery(_ key: String) { composeRecoveryStore.remove(key) }
+
+// ─── Edit as new ──────────────────────────────────────────────────
+
+/// A message that was not delivered, as a new draft (`draftFromMessage`): every recipient with their name, Bcc, the body's parts, the
+/// threading and the files, which route params could not carry.
+public func draftFromMessage(_ message: Message) -> JSONValue {
+  let people = {
+    list: [EmailAddress] in
+    Array
+    .encode(list) {
+      a in
+      a.name.isEmpty ? jsonObject(["address": String.encode(a.address)]) : jsonObject(
+        ["name": String.encode(a.name), "address": String.encode(a.address)],
+      )
+    }
+  }
+  var fields: [String: JSONValue] = [
+    "to": people(message.to),
+    "cc": people(message.cc),
+    "bcc": people(message.bcc),
+    "subject": String.encode(message.subject),
+  ]
+  if let text = message.text, !text.isEmpty { fields["text"] = String.encode(text) }
+  if let html = message.html, !html.isEmpty { fields["html"] = String.encode(html) }
+  if let parent = message.inReplyTo, !parent.isEmpty { fields["inReplyTo"] = String.encode(parent) }
+  if !message.references.isEmpty {
+    fields["references"] = Array.encode(message.references) { r in String.encode(r) }
+  }
+  if !message.attachments.isEmpty {
+    fields["attachments"] = Array.encode(message.attachments) { a in
+      var file: [String: JSONValue] = [
+        "fileId": String.encode(a.fileId),
+        "isInline": Bool.encode(a.isInline),
+      ]
+      if let cid = a.contentId, !cid.isEmpty { file["contentId"] = String.encode(cid) }
+      return jsonObject(file)
+    }
+  }
+  return jsonObject(fields)
+}

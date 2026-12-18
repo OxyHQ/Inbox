@@ -1,0 +1,268 @@
+// AI help in the composer (the Expo app's `components/AiComposeToolbar.tsx` and `hooks/mutations/useAiCompose.ts`): Draft (from a prompt,
+// in a tone, streamed into a preview), Polish, Shorter, a tone, and a subject line suggested from the body. It reads and rewrites the
+// person's OWN text only (plain text, the signature left out), and a result lands only on the body it was asked about: when the person
+// kept typing (the body's revision moved, or an input method is composing), the result is dropped and the toast says their text was
+// kept. A rewrite replaces formatting with plain text, so Undo puts the body back as it was.
+
+import Compose
+import EmailApi
+import MailReads
+
+/// The composer's AI actions (see the top of this file).
+struct AiComposeToolbar: View {
+  let session: ComposeSession
+  let editor: RichTextController
+
+  @State private var busy: Bool = false
+  @State private var drafting: Bool = false
+  @State private var toning: Bool = false
+  @State private var prompt: String = ""
+  @State private var tone: String = "professional"
+  @State private var preview: String? = none
+  @State private var subject: String? = none
+  /// Which request is the current one: a newer one makes an older one's answer stale.
+  @State private var sequence: Int = 0
+
+  func keptEdits() { toast(String(localized: "ai.toast.keptYourEdits")) }
+
+  /// The answer replaces the person's text, when the body is still the one asked about; Undo puts it back.
+  func apply(_ text: String, _ revision: Int) {
+    if session.bodyRevisionNow != revision || editor.isComposing {
+      keptEdits()
+      return
+    }
+    let before = session.html
+    session.replaceOwnText(text)
+    let applied = session.bodyRevisionNow
+    toast(
+      String(localized: "ai.toast.applied"),
+      action: String(localized: "common.undo"),
+      onAction: {
+        if session.bodyRevisionNow != applied || editor.isComposing {
+          keptEdits()
+          return
+        }
+        session.updateBody(before)
+      },
+    )
+  }
+
+  /// A rewrite of the person's own text (`rewrite`).
+  func rewrite(_ request: (String) -> JSONValue) {
+    let text = session.ownText
+    if text.isEmpty { return }
+    let revision = session.bodyRevisionNow
+    let mine = sequence + 1
+    sequence = mine
+    busy = true
+    Task {
+      do {
+        let result = try await mailApi().compose(request(text))
+        busy = false
+        if mine == sequence { apply(result, revision) }
+      } catch {
+        busy = false
+        if !isCancelled(error) { toast.error(String(localized: "ai.toast.failed")) }
+      }
+    }
+  }
+
+  func draft() {
+    let asked = prompt.trimmed()
+    if asked.isEmpty { return }
+    drafting = false
+    let revision = session.bodyRevisionNow
+    let mine = sequence + 1
+    sequence = mine
+    busy = true
+    preview = ""
+    Task {
+      do {
+        let text = try await mailApi().streamDraft(
+          asked,
+          tone: tone,
+          onText: { partial in if mine == sequence { preview = partial } },
+        )
+        busy = false
+        preview = none
+        if mine == sequence { apply(text, revision) }
+      } catch {
+        busy = false
+        preview = none
+        if !isCancelled(error) { toast.error(String(localized: "ai.toast.failed")) }
+      }
+    }
+  }
+
+  func suggestSubject() {
+    let text = session.ownText
+    if text.isEmpty || !session.subject.trimmed().isEmpty || editor.isComposing { return }
+    let mine = sequence + 1
+    sequence = mine
+    busy = true
+    subject = none
+    Task {
+      do {
+        let result = try await mailApi().compose(
+          jsonObject(["operation": String.encode("suggest_subject"), "body": String.encode(text)]),
+        )
+        busy = false
+        if mine == sequence { subject = result.trimmed() }
+      } catch {
+        busy = false
+        if !isCancelled(error) { toast.error(String(localized: "ai.toast.failed")) }
+      }
+    }
+  }
+
+  /// The suggested subject, applied only while the subject is still empty.
+  func applySubject(_ text: String) {
+    if !session.subject.trimmed().isEmpty || editor.isComposing {
+      toast(String(localized: "ai.toast.subjectSuggestionStale"))
+      return
+    }
+    session.setSubject(text)
+    subject = none
+  }
+
+  func toneName(_ value: String) -> String { String(localized: "ai.tones.\(value)") }
+
+  var body: some View {
+    let hasBody = !session.ownText.isEmpty
+    VStack(alignment: .leading, spacing: .xs) {
+      HStack(alignment: .center, spacing: .xs) {
+        Button(Icon(.sparkle), Text(String(localized: "ai.toolbar.draft")))
+        .style(.subtle)
+        .size(.compact)
+        .disabled(busy)
+        .onPress {
+          prompt = ""
+          drafting = true
+        }
+        Button(Text(String(localized: "ai.toolbar.polish")))
+        .style(.subtle)
+        .size(.compact)
+        .disabled(busy || !hasBody)
+        .onPress {
+          rewrite {
+            text in
+            jsonObject(["operation": String.encode("polish"), "text": String.encode(text)])
+          }
+        }
+        Button(Text(String(localized: "ai.toolbar.shorter")))
+        .style(.subtle)
+        .size(.compact)
+        .disabled(busy || !hasBody)
+        .onPress {
+          rewrite {
+            text in
+            jsonObject(
+              [
+                "operation": String.encode("adjust_length"),
+                "text": String.encode(text),
+                "direction": String.encode("shorter"),
+              ],
+            )
+          }
+        }
+        Button(Text(toneName(tone)))
+        .style(.subtle)
+        .size(.compact)
+        .disabled(busy)
+        .onPress { toning = true }
+        if hasBody && session.subject.trimmed().isEmpty {
+          Button(Text(String(localized: "ai.toolbar.suggestSubject")))
+          .style(.subtle)
+          .size(.compact)
+          .disabled(busy)
+          .onPress { suggestSubject() }
+        }
+      }
+      .wrap()
+      if let draftSoFar = preview, !draftSoFar.isEmpty {
+        VStack(alignment: .leading, spacing: .xxs) {
+          Text(String(localized: "ai.draftDialog.preview"))
+          .font(.caption1)
+          .foregroundStyle(.secondaryText)
+          Text(draftSoFar).font(.body).selectable()
+        }
+        .liveRegion(.polite)
+      }
+      if let suggested = subject {
+        VStack(alignment: .leading, spacing: .xxs) {
+          Text(String(localized: "ai.subjectSuggestion.title"))
+          .font(.caption1)
+          .foregroundStyle(.secondaryText)
+          Text(suggested).font(.body).selectable()
+          HStack(alignment: .center, spacing: .xs) {
+            Button(Text(String(localized: "ai.subjectSuggestion.apply")))
+            .style(.subtle)
+            .size(.compact)
+            .onPress { applySubject(suggested) }
+            Button(Text(String(localized: "ai.subjectSuggestion.dismiss")))
+            .style(.plain)
+            .size(.compact)
+            .onPress {
+              sequence += 1
+              subject = none
+            }
+          }
+        }
+      }
+    }
+    .dialog(
+      $drafting,
+      Dialog(
+        VStack(alignment: .stretch, spacing: .md) {
+          TextField($prompt, String(localized: "ai.draftDialog.label"))
+          .placeholder(String(localized: "ai.draftDialog.placeholder"))
+          .multiline()
+          .autoFocus()
+          HStack(alignment: .center, spacing: .sm) {
+            for value in COMPOSE_TONES {
+              Button(Text(toneName(value)))
+              .style(.subtle)
+              .pressed(tone == value)
+              .onPress { tone = value }
+              .id(value)
+            }
+          }
+          .wrap()
+          Button(Text(String(localized: "ai.toolbar.draft")))
+          .style(.solid)
+          .disabled(prompt.trimmed().isEmpty || busy)
+          .onPress { draft() }
+        },
+      )
+        .title(String(localized: "ai.draftDialog.title"))
+        .message(String(localized: "ai.draftDialog.description")),
+    )
+    .dialog(
+      $toning,
+      Dialog(
+        VStack(alignment: .stretch, spacing: .sm) {
+          for value in COMPOSE_TONES {
+            Button(Text(toneName(value)))
+            .style(.subtle)
+            .pressed(tone == value)
+            .onPress {
+              toning = false
+              tone = value
+              rewrite {
+                text in
+                jsonObject(
+                  [
+                    "operation": String.encode("change_tone"),
+                    "text": String.encode(text),
+                    "tone": String.encode(value),
+                  ],
+                )
+              }
+            }
+            .id(value)
+          }
+        },
+      ).title(String(localized: "ai.toneMenu.title")),
+    )
+  }
+}

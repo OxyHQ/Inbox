@@ -1,0 +1,97 @@
+// The conversation's side of replying (the Expo app's `MessageDetail`): the reply open under the messages, the conversation's draft
+// finished in the composer (Edit draft) when no reply is open, and a message's reply menu.
+
+import Compose
+import EmailApi
+import MailActions
+import MailAi
+import MailReads
+
+/// Opens a draft in the composer (`handleEditDraft`, `messageRoute`).
+public func editDraft(_ draft: Message) {
+  push(href: "/compose?draftId=\(percentEncoded(draft.id))")
+}
+
+/// Edit draft: a draft is the person's own unsent message, finished in the composer.
+public struct EditDraftButton: View {
+  let draft: Message
+  /// The glyph alone (a message's own corner), or with its words (under the body, at the conversation's foot).
+  var iconOnly: Bool = false
+
+  public var body: some View {
+    if iconOnly {
+      Button(Icon(.draft))
+      .style(.outline)
+      .tint(.neutral)
+      .label(String(localized: "message.actions.editDraft"))
+      .onPress { editDraft(draft) }
+    } else {
+      Button(Icon(.draft), Text(String(localized: "message.actions.editDraft")))
+      .onPress { editDraft(draft) }
+    }
+  }
+}
+
+/// A message's More menu: Reply, Reply all and Forward to it.
+public struct ReplyMenu: View {
+  let message: Message
+  let reply: ReplyComposer
+
+  public var body: some View {
+    Menu(
+      Button(Icon(.more))
+        .style(.outline)
+        .tint(.neutral)
+        .label(String(localized: "message.actions.more")),
+    ) {
+      Item(String(localized: "message.actions.reply"))
+      .icon(.replyLine)
+      .onPress { reply.open(.reply, targetId: message.id) }
+      Item(String(localized: "message.actions.replyAll"))
+      .icon(.group)
+      .onPress { reply.open(.replyAll, targetId: message.id) }
+      Item(String(localized: "message.actions.forward"))
+      .icon(.shareForward)
+      .onPress { reply.open(.forward, targetId: message.id) }
+    }
+    .menuStyle(.dropdown)
+    .label(String(localized: "message.actions.more"))
+  }
+}
+
+/// Under the conversation's messages: the reply open, or the conversation's newest draft to finish (Edit draft).
+public struct ConversationReply: View {
+  let reply: ReplyComposer
+  let thread: [Message]
+  let opened: Message
+
+  public var body: some View {
+    if let kind = reply.kind {
+      let target = replyTarget(thread, opened, reply.targetId)
+      InlineReply(
+        message: target,
+        kind: kind,
+        onClose: { reply.close() },
+        lead: {
+          session in
+          SmartReplyChips(message: target, onSelectReply: { text in session.insertText(text) })
+          .id(target.id)
+        },
+      )
+      .id("\(kind):\(target.id)")
+    } else if let draft = threadDraft(thread) {
+      HStack(alignment: .center, spacing: .none) { EditDraftButton(draft: draft) }.justify(.end)
+    }
+  }
+}
+
+/// Edit as new (`useEditAsNew`): a message that was not delivered saved as a new draft and opened in the composer.
+public func editAsNew(_ message: Message) {
+  Task {
+    do {
+      let draft = try await mailApi().saveDraft(draftFromMessage(message))
+      invalidateMailViews()
+      push(href: "/compose?draftId=\(percentEncoded(draft.id))")
+    } catch { toast.error(String(localized: "delivery.editAsNewError")) }
+  }
+}

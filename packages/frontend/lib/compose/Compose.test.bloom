@@ -1,0 +1,270 @@
+import Compose
+import EmailApi
+
+/// A message read from the wire as the API sends it, with the parts a test names (`JSON` for each value given).
+func wire(
+  messageId: String = "<m@x>",
+  references: String = "[]",
+  inReplyTo: String = "null",
+  text: String = "null",
+  html: String = "null",
+  attachments: String = "[]",
+) -> Message {
+  let json = """
+  {"_id":"m","id":"m","mailboxId":"x","messageId":"\(messageId)","threadId":"t","from":{"name":"Ann","address":"ann@x.example"},
+   "to":[],"cc":[],"bcc":[],"subject":"Hi","attachments":\(attachments),
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":\(inReplyTo),"references":\(references),"snoozedUntil":null,"scheduledAt":null,
+   "date":"2026-12-14T09:00:00Z","receivedAt":"2026-12-14T09:00:00Z","createdAt":"2026-12-14T09:00:00Z",
+   "updatedAt":"2026-12-14T09:00:00Z","draftRevision":1,"text":\(text),"html":\(html)}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+func quoted(_ s: String) -> String { JSON.encode(String.self, s) }
+
+// ─── The body (compose-body.test.ts) ──────────────────────────────
+
+test("plain text keeps its line breaks and is escaped into the editor") {
+  #expect(
+    textToEditorContent("Hi <b>you</b>\nBye & thanks") ==
+      "Hi &lt;b&gt;you&lt;/b&gt;<br>Bye &amp; thanks",
+  )
+  #expect(signatureBlock("Jane\nOxy") == "<br><br>--<br>Jane<br>Oxy")
+}
+
+test("text appends on a new line, or replaces a blank body") {
+  #expect(appendTextToBody("", "Hello") == "Hello")
+  #expect(appendTextToBody("<div>Hi</div>", "Hello") == "<div>Hi</div><br>Hello")
+}
+
+test("a body that holds only the signature is blank") {
+  let signature = signatureBlock("Jane")
+  #expect(isBodyBlank(signature, signature))
+  #expect(isBodyBlank("   ", none))
+  #expect(!isBodyBlank("Hello\(signature)", signature))
+}
+
+test("a reply quotes the original's text in an escaped cite blockquote") {
+  let message = wire(text: quoted("<img src=x onerror=alert(1)>\nline"))
+  #expect(
+    quotedReply(message, "On Mon, Ann wrote:") ==
+      "<br><br><div>On Mon, Ann wrote:</div><blockquote type=\"cite\">&lt;img src=x onerror=alert(1)&gt;<br>line</blockquote>",
+  )
+}
+
+test("mail sent as HTML alone is quoted and forwarded from its HTML as text") {
+  let htmlOnly = wire(html: quoted("<p>Hi Ann</p><p>The <b>plan</b> is ready.</p>"))
+  #expect(
+    quotedReply(htmlOnly, "On Mon, Ann wrote:") ==
+      "<br><br><div>On Mon, Ann wrote:</div><blockquote type=\"cite\">Hi Ann<br><br>The plan is ready.</blockquote>",
+  )
+  #expect(
+    forwardedBody(wire(html: quoted("<img src=x onerror=alert(1)>&lt;b&gt;")), "") == "&lt;b&gt;",
+  )
+}
+
+test("a forward carries the files the reader lists, not the inline pictures of its HTML") {
+  let files = """
+  [{"fileId":"f1","name":"plan.pdf","contentType":"application/pdf","size":2048,"contentId":null,"isInline":false},
+   {"fileId":"logo","name":"logo.png","contentType":"image/png","size":10,"contentId":"<logo@x>","isInline":true}]
+  """
+  #expect(
+    forwardedAttachments(wire(html: quoted("<img src=\"cid:logo@x\">"), attachments: files)).map {
+      $0.fileId
+    } ==
+      ["f1"],
+  )
+  #expect(forwardedAttachments(wire(attachments: files)).map { $0.fileId } == ["f1", "logo"])
+}
+
+test("a draft opens its html part, else its text") {
+  #expect(draftToEditorContent(wire(text: quoted("Hi"), html: quoted("<p>Hi</p>"))) == "<p>Hi</p>")
+  #expect(draftToEditorContent(wire(text: quoted("a\nb"))) == "a<br>b")
+}
+
+test("what is sent: text and html, none for an empty body, preformatted text kept") {
+  #expect(bodyParts("") == BodyParts(text: none, html: none))
+  let html = "<pre>first  \n\n\n  second\t\nthird</pre>"
+  #expect(bodyParts(html) == BodyParts(text: "first  \n\n\n  second\t\nthird", html: html))
+  #expect(
+    bodyParts("<ol start=\"5\"><li>Fifth</li><li>Sixth</li></ol>").text == "5. Fifth\n6. Sixth",
+  )
+}
+
+test("a file's size reads as its chip shows it") {
+  #expect(formatAttachmentSize(512) == "512 B")
+  #expect(formatAttachmentSize(2048) == "2 KB")
+  #expect(formatAttachmentSize(1572864) == "1.5 MB")
+}
+
+// ─── Recipients (compose-helpers.test.ts) ─────────────────────────
+
+test("valid recipients are kept and every invalid entry reported") {
+  #expect(
+    parseComposeRecipients("alice@example.com, not-an-email, bob@example.org") ==
+      ParsedRecipients(
+        addresses: ["alice@example.com", "bob@example.org"],
+        invalid: ["not-an-email"],
+      ),
+  )
+  #expect(isValidRecipientEmail("  ann@oxy.so "))
+  #expect(!isValidRecipientEmail("bob@example"))
+  #expect(!isValidRecipientEmail(".a@b.co"))
+  #expect(!isValidRecipientEmail("a..b@c.co"))
+  #expect(!isValidRecipientEmail(""))
+}
+
+test("a send is refused for a missing or bad address, never sent to fewer people") {
+  #expect(checkRecipients(to: " ", cc: "", bcc: "") == RecipientCheck.missing)
+  #expect(checkRecipients(to: "a@x.co", cc: "nope", bcc: "") == RecipientCheck.invalid(["nope"]))
+  #expect(
+    checkRecipients(to: "a@x.co, b@x.co", cc: "", bcc: "c@x.co") ==
+      RecipientCheck.ok(to: ["a@x.co", "b@x.co"], cc: [], bcc: ["c@x.co"]),
+  )
+}
+
+test("the field keeps the unfinished address in its value") {
+  let (addresses, query) = splitRecipientInput("a@x.co, b@x.co, ca")
+  #expect(addresses == ["a@x.co", "b@x.co"])
+  #expect(query == " ca")
+  #expect(joinRecipientInput(addresses, " ca") == "a@x.co, b@x.co, ca")
+  #expect(addressListKey("A@x.co; b@x.co\n") == addressListKey("a@x.co, b@x.co"))
+}
+
+test("a draft save leaves out empty recipient lists and never the parent's row id") {
+  let payload = draftPayload(
+    ComposeSnapshot(to: "a@x.co", subject: "Hi", body: "Hello", replyTo: "message-1"),
+    existingDraftId: none,
+    expectedRevision: none,
+    headers: none,
+  )
+  let text = JSON.stringify(payload)
+  #expect(payload.object?["cc"] == none)
+  #expect(payload.object?["inReplyTo"] == none)
+  #expect(!text.contains("message-1"))
+  #expect(payload.object?["text"]?.string == "Hello")
+  let again = draftPayload(
+    ComposeSnapshot(to: "a@x.co"),
+    existingDraftId: "d1",
+    expectedRevision: 3,
+    headers: ReplyHeaders(inReplyTo: "<p@x>", references: ["<p@x>"]),
+  )
+  #expect(again.object?["existingDraftId"]?.string == "d1")
+  #expect(again.object?["expectedRevision"]?.int == 3)
+  #expect(again.object?["inReplyTo"]?.string == "<p@x>")
+}
+
+// ─── Reply headers (reply-headers.test.ts) ────────────────────────
+
+test("a reply names the RFC Message-Id and extends the chain") {
+  #expect(
+    buildReplyHeaders(
+      wire(messageId: "<parent@amazon.com>", references: "[\"<root@amazon.com>\"]"),
+    ) ==
+      ReplyHeaders(
+        inReplyTo: "<parent@amazon.com>",
+        references: ["<root@amazon.com>", "<parent@amazon.com>"],
+      ),
+  )
+  #expect(buildReplyHeaders(wire(messageId: "<p@x>")).references == ["<p@x>"])
+  #expect(
+    buildReplyHeaders(wire(messageId: "<p@x>", references: "[\"<r@x>\",\"<p@x>\"]")).references ==
+      ["<r@x>", "<p@x>"],
+  )
+}
+
+test("a Message-Id without brackets is repaired; a row id or garbage is never sent") {
+  #expect(
+    buildReplyHeaders(wire(messageId: "abc@mailer.example")) ==
+      ReplyHeaders(inReplyTo: "<abc@mailer.example>", references: ["<abc@mailer.example>"]),
+  )
+  let headers = buildReplyHeaders(
+    wire(
+      messageId: "01a0821a-7395-7e43-bdb4-fa5166ea32d1",
+      references: "[\"<01a0821a-7395-7e43-bdb4-fa5166ea32d1>\",\"garbage with spaces\",\"<root@amazon.com>\"]",
+    ),
+  )
+  #expect(headers.inReplyTo == none)
+  #expect(headers.references == ["<root@amazon.com>"])
+}
+
+test("a reply draft keeps its own headers; a draft that is no reply has none") {
+  #expect(
+    draftReplyHeaders(wire(references: "[\"<r@x>\"]", inReplyTo: "\"<p@x>\"")) ==
+      ReplyHeaders(inReplyTo: "<p@x>", references: ["<r@x>"]),
+  )
+  #expect(draftReplyHeaders(wire()) == none)
+}
+
+// ─── The send key (send-key-reused.test.ts) ───────────────────────
+
+test("a key that already sent another message is read from the 422") {
+  let body = "{\"details\":{\"reason\":\"idempotency_key_reused\",\"id\":\"s1\",\"messageId\":\"<s@x>\",\"deliveryState\":\"scheduled\",\"scheduledAt\":\"2026-12-20T09:00:00Z\"}}"
+  #expect(
+    alreadySentUnderKey(422, body) ==
+      AlreadySent(
+        id: "s1",
+        messageId: "<s@x>",
+        deliveryState: "scheduled",
+        scheduledAt: "2026-12-20T09:00:00Z",
+      ),
+  )
+  #expect(
+    alreadySentUnderKey(
+      422,
+      "{\"details\":{\"reason\":\"idempotency_key_reused\",\"deliveryState\":\"odd\"}}",
+    )?.deliveryState ==
+      "unknown",
+  )
+  #expect(alreadySentUnderKey(400, body) == none)
+  #expect(alreadySentUnderKey(422, "{\"details\":{\"reason\":\"other\"}}") == none)
+  #expect(newSendIdempotencyKey() != newSendIdempotencyKey())
+  #expect(newSendIdempotencyKey().hasPrefix("inbox-send-"))
+}
+
+test("a refused save says whether the draft is gone or changed") {
+  #expect(draftConflictKind(409, "{\"details\":{\"currentRevision\":null}}") == DraftConflict.gone)
+  #expect(draftConflictKind(409, "{\"details\":{\"currentRevision\":4}}") == DraftConflict.changed)
+  #expect(draftConflictKind(500, "") == none)
+}
+
+// ─── The signature and recovery ───────────────────────────────────
+
+test("the person's words are the body without the signature the composer put there") {
+  let signature = signatureBlock("Jane")
+  let (own, kept) = splitSignature("Hello\(signature)", signature)
+  #expect(own == "Hello")
+  #expect(kept == signature)
+  #expect(writtenText("Hello\(signature)", signature) == "Hello")
+  #expect(writtenText(signature, signature) == "")
+}
+
+test("recovery records are scoped, round-trip with the send key, and refuse what is malformed") {
+  #expect(composeRecoveryKey("user-a", "new") != composeRecoveryKey("user-b", "new"))
+  #expect(composeRecoveryKey("user-a", "new") != composeRecoveryKey("user-a", "reply:1"))
+  let key = composeRecoveryKey("user-a", "reply:1")
+  saveComposeRecovery(
+    key,
+    ComposeSnapshot(to: "a@x.co", body: "Hi", idempotencyKey: "inbox-send-session-1"),
+  )
+  #expect(loadComposeRecovery(key)?.snapshot.idempotencyKey == "inbox-send-session-1")
+  #expect(loadComposeRecovery(key)?.snapshot.to == "a@x.co")
+  clearComposeRecovery(key)
+  #expect(loadComposeRecovery(key) == none)
+  #expect(readComposeRecovery("{\"snapshot\":{\"to\":1}}") == none)
+  #expect(readComposeRecovery("not json") == none)
+}
+
+test("edit as new keeps every recipient, Bcc, the threading and the files") {
+  let files = "[{\"fileId\":\"f1\",\"name\":\"a.png\",\"contentType\":\"image/png\",\"size\":1,\"contentId\":\"<c@x>\",\"isInline\":true}]"
+  let draft = draftFromMessage(
+    wire(references: "[\"<r@x>\"]", inReplyTo: "\"<p@x>\"", text: quoted("Hi"), attachments: files),
+  )
+  #expect(draft.object?["subject"]?.string == "Hi")
+  #expect(draft.object?["inReplyTo"]?.string == "<p@x>")
+  #expect(draft.object?["references"]?.array?.count == 1)
+  #expect(draft.object?["bcc"]?.array?.count == 0)
+  #expect(draft.object?["attachments"]?.array?[0].object?["contentId"]?.string == "<c@x>")
+  #expect(draft.object?["html"] == none)
+}

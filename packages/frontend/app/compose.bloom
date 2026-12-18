@@ -1,0 +1,26 @@
+import MailCompose
+
+/// The composer (`/compose`), with the Expo app's address: a draft reopened (`draftId`), a reply (`replyTo`, its `to`, `cc` and
+/// `subject`), a forward (`forward`), or a new message, which a link may start with `to`, `cc`, `subject` and `body`. Beside the list from
+/// `lg`, in its place below it.
+struct ComposeRoute: View {
+  let draftId: String?
+  let replyTo: String?
+  let forward: String?
+  let to: String?
+  let cc: String?
+  let subject: String?
+  @query("body") let text: String?
+
+  var body: some View {
+    ComposeScreen(
+      draftId: draftId,
+      replyTo: replyTo,
+      forward: forward,
+      to: to,
+      cc: cc,
+      subject: subject,
+      initialBody: text,
+    )
+  }
+}

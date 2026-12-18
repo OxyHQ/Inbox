@@ -1,0 +1,43 @@
+// The composer's template button (the Expo app's `components/TemplatePicker.tsx`): with no templates it is not drawn; pressed, a dialog
+// lists them (the name, the first two lines of the body) and the one chosen goes into the message.
+
+import EmailApi
+import MailReads
+
+/// The template button and its list.
+public struct TemplatePicker: View {
+  let onSelect: (EmailTemplate) -> Void
+  @State private var open: Bool = false
+  @Query(key: templatesKey(), enabled: mailReadable()) private var templates: [EmailTemplate] = {
+    signal in
+    try await mailApi().listTemplates(cancellation: signal)
+  }
+
+  public var body: some View {
+    if let list = templates.value, !list.isEmpty {
+      Button(Icon(.draft))
+      .style(.outline)
+      .tint(.neutral)
+      .label(String(localized: "templates.insert"))
+      .help(String(localized: "templates.insert"))
+      .onPress { open = true }
+      .dialog(
+        $open,
+        Dialog(
+          VStack(alignment: .stretch, spacing: .xs) {
+            for template in list {
+              ListItem(template.name)
+              .supporting(template.body.replacingOccurrences(of: "\n", with: " "))
+              .supportingLines(2)
+              .onPress {
+                onSelect(template)
+                open = false
+              }
+              .id(template.id)
+            }
+          },
+        ).title(String(localized: "templates.insert")),
+      )
+    }
+  }
+}

@@ -1,0 +1,115 @@
+import Compose
+import EmailApi
+import MailCompose
+
+/// A message of a conversation read from the wire, with what a test names.
+func entry(
+  _ id: String,
+  messageId: String,
+  draft: Bool = false,
+  inReplyTo: String? = none,
+) -> Message {
+  let reply = inReplyTo.map { r in "\"\(r)\"" } ?? "null"
+  let json = """
+  {"_id":"\(id)","id":"\(id)","mailboxId":"x","messageId":"\(messageId)","threadId":"t","from":{"name":"Ann","address":"ann@x.example"},
+   "to":[],"cc":[],"bcc":[],"subject":"Hi","attachments":[],
+   "flags":{"seen":true,"starred":false,"answered":false,"forwarded":false,"draft":\(draft),"pinned":false},
+   "labels":[],"highlights":[],"size":1,"inReplyTo":\(reply),"references":[],"snoozedUntil":null,"scheduledAt":null,
+   "date":"2026-12-14T09:00:00Z","receivedAt":"2026-12-14T09:00:00Z","createdAt":"2026-12-14T09:00:00Z",
+   "updatedAt":"2026-12-14T09:00:00Z","draftRevision":1}
+  """
+  return (try? JSON.decode(Message.self, from: json)) ?? fatal("fixture")
+}
+
+let first = entry("a", messageId: "<a@x>")
+let second = entry("b", messageId: "<b@x>")
+let mine = entry("d", messageId: "<d@x>", draft: true, inReplyTo: "<b@x>")
+
+test("a reply answers the message named, else the opened one, never an unsent draft") {
+  let thread = [first, second, mine]
+  #expect(replyTarget(thread, second, "a").id == "a")
+  #expect(replyTarget(thread, second, none).id == "b")
+  #expect(replyTarget(thread, mine, none).id == "b")
+}
+
+test("a reply whose draft is saved reopens that draft") {
+  let thread = [first, second, mine]
+  #expect(existingReplyDraft(thread, second)?.id == "d")
+  #expect(existingReplyDraft(thread, first) == none)
+  #expect(threadDraft(thread)?.id == "d")
+  #expect(threadDraft([first, second]) == none)
+}
+
+test("what the person is told about a version already sent under the key") {
+  let failed = AlreadySent(id: "s", messageId: none, deliveryState: "failed", scheduledAt: none)
+  #expect(
+    alreadySentNotice(failed, closed: true) ==
+      String(localized: "compose.alreadySent.versionFailed"),
+  )
+  let sent = AlreadySent(id: "s", messageId: none, deliveryState: "sent", scheduledAt: none)
+  #expect(
+    alreadySentNotice(sent, closed: true) == String(localized: "compose.alreadySent.closedSent"),
+  )
+  #expect(
+    alreadySentNotice(sent, closed: false) == String(localized: "compose.alreadySent.versionSent"),
+  )
+}
+
+// ─── The session (compose-session.test.ts) ────────────────────────
+
+test("a session starts with nothing unsaved: a reply's own fields and the signature are not writing") {
+  let session = ComposeSession(
+    identity: "reply:m",
+    initial: ComposeInitial(to: "ann@x.example", subject: "Re: Hi"),
+    replyTo: "m",
+  )
+  #expect(!(await session.hasContent))
+  #expect(!(await session.hasUnsavedWork))
+  await session.insertSignature("Jane")
+  #expect(await session.html == signatureBlock("Jane"))
+  #expect(!(await session.hasContent))
+  #expect(!(await session.hasUnsavedWork))
+  await session.setTo("ann@x.example, ")
+  #expect(!(await session.hasContent))
+}
+
+test("what is typed is writing; the signature stays under it") {
+  let session = ComposeSession(identity: "new")
+  await session.insertSignature("Jane")
+  await session.insertText("Hello")
+  #expect(await session.html == "Hello\(signatureBlock("Jane"))")
+  #expect(await session.hasContent)
+  #expect(await session.hasUnsavedWork)
+  #expect(await session.ownText == "Hello")
+  await session.replaceOwnText("Hi there")
+  #expect(await session.html == "Hi there\(signatureBlock("Jane"))")
+}
+
+test("a template goes on a new line after what is written") {
+  let session = ComposeSession(identity: "new", initial: ComposeInitial(body: "Hi"))
+  await session.insertText("Thanks")
+  #expect(await session.html == "Hi<br>Thanks")
+}
+
+test("a file attached twice is one chip, and removing it is an edit") {
+  let session = ComposeSession(identity: "new")
+  let file = ComposeAttachment(
+    fileId: "f1",
+    name: "a.pdf",
+    contentType: "application/pdf",
+    size: 10,
+  )
+  await session.addFiles([file, file])
+  #expect(await session.attachments.count == 1)
+  #expect(await session.hasContent)
+  await session.removeAttachment("f1")
+  #expect(await session.attachments.isEmpty)
+  #expect(!(await session.hasContent))
+}
+
+test("a reply waiting for its parent's headers cannot be sent") {
+  let session = ComposeSession(identity: "reply:m", replyTo: "m", awaitingReplyHeaders: true)
+  #expect(await session.sendDisabled)
+  await session.setAwaitingReplyHeaders(false)
+  #expect(!(await session.sendDisabled))
+}

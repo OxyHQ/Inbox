@@ -133,14 +133,14 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 
 ### What is live now
 
-| Surface                               | Today                                                    | Deployed by                                                                          |
-| ------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                     | `main`'s `deploy.yml`                                                                |
-| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)          | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                            |
-| inbo.sh, inbox.oxy.so (Bloom)         | prepared, off: Worker `inbox-web-production`             | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`   |
-| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`           | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                       |
-| Android (Bloom)                       | 1.3.0 (1003000) on Play's internal track, before step 1   | `main`'s `android-internal-bloom.yml` (#407: the signed build of `bloom`, internal/none only) |
-| Android (Bloom), after the merge      | prepared, off: automatic releases wait for `vars.BLOOM_ANDROID_RELEASES` | `bloom`'s `android-release.yml`, run only from `main`                      |
+| Surface                               | Today                                                                    | Deployed by                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                                     | `main`'s `deploy.yml`                                                                         |
+| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)                          | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                                     |
+| inbo.sh, inbox.oxy.so (Bloom)         | prepared, off: Worker `inbox-web-production`                             | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`            |
+| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`                           | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                                |
+| Android (Bloom)                       | 1.3.0 (1003000) on Play's internal track, before step 1                  | `main`'s `android-internal-bloom.yml` (#407: the signed build of `bloom`, internal/none only) |
+| Android (Bloom), after the merge      | prepared, off: automatic releases wait for `vars.BLOOM_ANDROID_RELEASES` | `bloom`'s `android-release.yml`, run only from `main`                                         |
 
 ### Before step 1
 
@@ -173,9 +173,9 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
      seconds. The measured value goes here after the cutover: inbo.sh \_\_ s, inbox.oxy.so \_\_ s.
    - Then `deploy/web/verify.sh inbo.sh` (the page and its entry, the CSP, crawler files, a mailbox route, a 404, `/` indexable and
      the rest `noindex, follow`) and a deep link on inbox.oxy.so answered with a 301 to the same path and query on inbo.sh.
-   The detach runs only in that job, only from `main`, only behind `vars.BLOOM_WEB_DEPLOY` and before the deploy
-   (`.github/scripts/check-frontend-worker-targets.mjs`, tested). A later release finds both hosts on `inbox-web-production` and
-   detaches nothing.
+     The detach runs only in that job, only from `main`, only behind `vars.BLOOM_WEB_DEPLOY` and before the deploy
+     (`.github/scripts/check-frontend-worker-targets.mjs`, tested). A later release finds both hosts on `inbox-web-production` and
+     detaches nothing.
 3. **Returning browsers**: the Bloom build serves a `/sw.js` that replaces the Expo service worker, empties its caches, unregisters it
    and reloads from the network; the page registers nothing. The Expo theme choice (`inbox_theme_preference`) is read once and handed to
    Bloom's appearance (Inbox #366). Check on the Pixel's Chrome after one visit: no service worker, Cache Storage empty.

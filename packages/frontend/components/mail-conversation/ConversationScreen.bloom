@@ -29,6 +29,7 @@ import Quotes
 import Reply
 import Session
 import ShellKit
+import ToolbarActions
 import Thread
 
 /// The full date an open message says (`formatFullDate`): "Mon, Dec 14, 2026, 9:41 AM".
@@ -527,9 +528,10 @@ struct UnreadableEntry: View {
   }
 }
 
-/// The conversation's toolbar (`MessageDetail`'s `PageHeader`; its Back is the router's, by Bloom's toolbar contract): Move to a folder
-/// and Label; Archive (Move to Inbox in Archive), Snooze, Report spam, Delete, Star and Mark as unread; Pin, a reminder, Print and Download .eml
-/// under More.
+/// The conversation's toolbar (`MessageDetail`'s `PageHeader` and `HeaderActions`; its Back is the router's, by Bloom's toolbar contract):
+/// Move to a folder and Label first, never folded; Reply, Reply all and Forward; Archive (Move to Inbox in Archive), Snooze, Report spam,
+/// Delete, Star and Mark as unread; Pin, a reminder, Print and Download .eml always under More. As the room narrows the commands fold into
+/// More (BloomUI's `ToolbarActions`): the later ones first, Archive and Reply last.
 struct ConversationToolbar: View {
   let opened: Message
   let folder: [Message]
@@ -547,84 +549,120 @@ struct ConversationToolbar: View {
   /// The newest message sent or received, which the toolbar's replies answer; none when there is only a draft.
   let replyable: Message?
 
-  var body: some View {
+  /// Saves the opened message's source as a `.eml` file (`handleDownloadEml`).
+  func downloadEml() {
+    Task {
+      do {
+        let _ = try await mailApi().downloadSource(opened.id, subject: opened.subject)
+      } catch {
+        toast.error(String(localized: "message.toast.downloadFailed"))
+      }
+    }
+  }
+
+  /// The commands (`HeaderActions`' `actions`), in their order: the replies (Reply keeps its place longest), the conversation's moves
+  /// and marks (Archive next), and what is always under More.
+  func commands() -> [ToolbarAction] {
     let archived = isArchived(folder, mailboxes)
-    TopToolbar("")
-      .toolbar(
-        HStack(alignment: .center, spacing: .xs) {
-          if let target = replyable {
-            ButtonGroup {
-              Button(Icon(.replyLine)).label(String(localized: "message.actions.reply")).onPress { reply.open(.reply, targetId: target.id) }
-              Button(Icon(.group)).label(String(localized: "message.actions.replyAll")).onPress { reply.open(.replyAll, targetId: target.id) }
-              Button(Icon(.shareForward)).label(String(localized: "message.actions.forward")).onPress { reply.open(.forward, targetId: target.id) }
-            }
-          }
-          ButtonGroup {
-            Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
-              for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {
-                Item(folderName(mailbox)).icon(.folder).onPress {
-                  onLeave(folder)
-                  moveTo(folder, mailbox.id)
-                }
-              }
-            }
-            Menu(Button(Icon(.priceTag3)).label(String(localized: "message.actions.label"))) {
-              if labels.isEmpty { Item(String(localized: "message.labelPicker.empty")).disabled(true) }
-              for label in labels {
-                Item(label.name).icon(.priceTag3).checked(opened.labels.contains(label.name)).keepOpen().onPress { toggleLabel(opened, label.name) }
-              }
-            }
-          }
-          ButtonGroup {
-            Button(Icon(archived ? .inbox : .archive))
-              .label(String(localized: archived ? "message.actions.moveToInbox" : "message.actions.archive"))
-              .onPress {
-                if specialMailbox(mailboxes, SPECIAL_ARCHIVE) == none {
-                  toast.error(String(localized: "inbox.toast.archiveUnavailable"))
-                } else {
-                  onLeave(folder)
-                  archive(folder, mailboxes)
-                }
-              }
-            Button(Icon(.time)).label(String(localized: "message.actions.snooze")).onPress { onSnooze() }
-            Button(Icon(.spam)).label(String(localized: "message.actions.reportSpam")).onPress {
-              if let spam = specialMailbox(mailboxes, SPECIAL_SPAM) {
-                onLeave(folder)
-                moveTo(folder, spam.id, .spam)
-              } else {
-                toast.error(String(localized: "message.toast.spamUnavailable"))
-              }
-            }
-            Button(Icon(.deleteBin)).label(String(localized: "message.actions.delete")).onPress {
-              onLeave(folder)
-              deleteConversation(folder, mailboxes)
-            }
-            Button(Icon(opened.flags.starred ? .starFill : .star))
-              .label(String(localized: opened.flags.starred ? "message.actions.unstar" : "message.actions.star"))
-              .pressed(opened.flags.starred)
-              .onPress { setStarred(opened.id, !opened.flags.starred) }
-            Button(Icon(.mail)).label(String(localized: "message.actions.markUnread")).onPress {
-              setRead([opened], false)
-              if !Viewport.shared.wide { dismiss() }
-            }
-          }
-          Menu(Button(Icon(.more)).label(String(localized: "message.actions.more"))) {
-            Item(String(localized: opened.flags.pinned ? "message.actions.unpin" : "message.actions.pin"))
-              .icon(opened.flags.pinned ? .unpin : .pushpin)
-              .onPress { setPinned(opened.id, !opened.flags.pinned) }
-            Item(String(localized: "reminder.create.title")).icon(.calendar).onPress { onRemind() }
-            Item(String(localized: "message.actions.print")).icon(.printer).onPress { onPrint() }
-            Item(String(localized: "message.actions.downloadEml")).icon(.download).onPress {
-              Task {
-                do {
-                  let _ = try await mailApi().downloadSource(opened.id, subject: opened.subject)
-                } catch {
-                  toast.error(String(localized: "message.toast.downloadFailed"))
-                }
-              }
-            }
+    let target = replyable
+    return [
+      ToolbarAction(
+        id: "reply", label: String(localized: "message.actions.reply"), icon: .replyLine, group: "reply", priority: 100,
+        visible: target != none, onPress: { if let t = target { reply.open(.reply, targetId: t.id) } },
+      ),
+      ToolbarAction(
+        id: "reply-all", label: String(localized: "message.actions.replyAll"), icon: .group, group: "reply",
+        visible: target != none, onPress: { if let t = target { reply.open(.replyAll, targetId: t.id) } },
+      ),
+      ToolbarAction(
+        id: "forward", label: String(localized: "message.actions.forward"), icon: .shareForward, group: "reply",
+        visible: target != none, onPress: { if let t = target { reply.open(.forward, targetId: t.id) } },
+      ),
+      ToolbarAction(
+        id: "archive",
+        label: String(localized: archived ? "message.actions.moveToInbox" : "message.actions.archive"),
+        icon: archived ? .inbox : .archive,
+        group: "mail",
+        priority: 90,
+        onPress: {
+          if specialMailbox(mailboxes, SPECIAL_ARCHIVE) == none {
+            toast.error(String(localized: "inbox.toast.archiveUnavailable"))
+          } else {
+            onLeave(folder)
+            archive(folder, mailboxes)
           }
         },
+      ),
+      ToolbarAction(id: "snooze", label: String(localized: "message.actions.snooze"), icon: .time, group: "mail", onPress: { onSnooze() }),
+      ToolbarAction(id: "spam", label: String(localized: "message.actions.reportSpam"), icon: .spam, group: "mail", onPress: {
+        if let spam = specialMailbox(mailboxes, SPECIAL_SPAM) {
+          onLeave(folder)
+          moveTo(folder, spam.id, .spam)
+        } else {
+          toast.error(String(localized: "message.toast.spamUnavailable"))
+        }
+      }),
+      ToolbarAction(id: "delete", label: String(localized: "message.actions.delete"), icon: .deleteBin, group: "mail", onPress: {
+        onLeave(folder)
+        deleteConversation(folder, mailboxes)
+      }),
+      ToolbarAction(
+        id: "star",
+        label: String(localized: opened.flags.starred ? "message.actions.unstar" : "message.actions.star"),
+        icon: opened.flags.starred ? .starFill : .star,
+        group: "mail",
+        selected: opened.flags.starred,
+        onPress: { setStarred(opened.id, !opened.flags.starred) },
+      ),
+      ToolbarAction(id: "unread", label: String(localized: "message.actions.markUnread"), icon: .mail, group: "mail", onPress: {
+        setRead([opened], false)
+        if !Viewport.shared.wide { dismiss() }
+      }),
+      ToolbarAction(
+        id: "pin",
+        label: String(localized: opened.flags.pinned ? "message.actions.unpin" : "message.actions.pin"),
+        icon: opened.flags.pinned ? .unpin : .pushpin,
+        group: "more",
+        overflow: .always,
+        onPress: { setPinned(opened.id, !opened.flags.pinned) },
+      ),
+      ToolbarAction(
+        id: "reminder", label: String(localized: "reminder.create.title"), icon: .calendar, group: "more", overflow: .always,
+        onPress: { onRemind() },
+      ),
+      ToolbarAction(
+        id: "print", label: String(localized: "message.actions.print"), icon: .printer, group: "more", overflow: .always,
+        onPress: { onPrint() },
+      ),
+      ToolbarAction(id: "download", label: String(localized: "message.actions.downloadEml"), group: "more", overflow: .always, onPress: { downloadEml() }),
+    ]
+  }
+
+  var body: some View {
+    TopToolbar("")
+      .toolbar(
+        ToolbarActions(
+          actions: commands(),
+          overflowLabel: String(localized: "message.actions.more"),
+          persistent: {
+            ButtonGroup {
+              Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
+                for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {
+                  Item(folderName(mailbox)).icon(.folder).onPress {
+                    onLeave(folder)
+                    moveTo(folder, mailbox.id)
+                  }
+                }
+              }
+              Menu(Button(Icon(.priceTag3)).label(String(localized: "message.actions.label"))) {
+                if labels.isEmpty { Item(String(localized: "message.labelPicker.empty")).disabled(true) }
+                for label in labels {
+                  Item(label.name).icon(.priceTag3).checked(opened.labels.contains(label.name)).keepOpen().onPress { toggleLabel(opened, label.name) }
+                }
+              }
+            }
+          },
+        ),
       )
       .inPage()
   }

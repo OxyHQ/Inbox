@@ -106,7 +106,7 @@ struct DailyBriefCard: View {
           if hasItems {
             for item in brief.value?.items ?? [] {
               if let drawn = listRow(item) {
-                VStack(alignment: .leading, spacing: .none) { drawn }.id(item.messageId)
+                drawn.id(item.messageId)
               } else {
                 MailRow(data: briefRowData(item, now: Date.now), strings: rowStrings(), onPress: { if mailReadable() { onOpen(item.messageId) } })
                   .id(item.messageId)

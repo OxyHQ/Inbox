@@ -1,8 +1,9 @@
 // The search's filters (the Expo app's `SearchFiltersBar`): the Filters button with how many are on, the quick chips (Has attachment,
 // Unread, Starred), then a chip per other filter in force, each pressed to edit and closed to remove it. The Filters dialog edits a
-// draft of them all (From, To, Subject, the folder, the read state, the label, attachments and starred) and Search applies it. A draft
-// belongs to the account it was opened for: once another is in front it cannot be applied.
+// draft of them all (From, To, Subject, the folder, the read state, the date range, the label, attachments and starred) and Search
+// applies it. A draft belongs to the account it was opened for: once another is in front it cannot be applied.
 
+import Calendars
 import EmailApi
 import MailSearch
 import Mailbox
@@ -59,6 +60,26 @@ func removingFilter(_ filters: SearchOptions, _ id: String) -> SearchOptions {
     next.dateBefore = none
   }
   if id == "dateBefore" { next.dateBefore = none }
+  return next
+}
+
+/// The filters' dates as the calendar's range (`filtersDateRange`): none unless both ends are set and read.
+func draftRange(_ filters: SearchOptions) -> DateRange? {
+  guard let range = filtersDateRange(filters) else { return none }
+  return DateRange(start: range.0, end: range.1)
+}
+
+/// The filters with a range of days chosen (`dateRangeFilters`): from the start of its first day to the end of its last, or none.
+func withRange(_ filters: SearchOptions, _ range: DateRange?) -> SearchOptions {
+  var next = filters
+  if let chosen = range {
+    let (after, before) = dateRangeFilters(start: chosen.start, end: chosen.end)
+    next.dateAfter = after
+    next.dateBefore = before
+  } else {
+    next.dateAfter = none
+    next.dateBefore = none
+  }
   return next
 }
 
@@ -159,6 +180,16 @@ public struct SearchFiltersBar: View {
           Option("read", String(localized: "search.ui.read"))
         }
         .label(String(localized: "search.ui.readState"))
+      }
+      VStack(alignment: .leading, spacing: .sm) {
+        Text(String(localized: "search.ui.dateRange")).font(.body2).weight(.medium)
+        DateRangePicker(
+          selection: Binding(get: draftRange(value), set: { range in edit { d in withRange(d, range) } }),
+          locale: locale.identifier,
+          placeholder: String(localized: "search.ui.dateRange"),
+          label: String(localized: "search.ui.dateRange"),
+        )
+        .testID("search-date-range")
       }
       TextField(Binding(get: value.label ?? "", set: { text in edit { d in
             var n = d

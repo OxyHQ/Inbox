@@ -21,6 +21,8 @@ function run(change = () => {}) {
   for (const file of ['wrangler.toml', 'wrangler.production.toml']) {
     cpSync(join(root, 'deploy/web', file), join(dir, 'deploy/web', file));
   }
+  mkdirSync(join(dir, 'packages/frontend'), { recursive: true });
+  cpSync(join(root, 'packages/frontend/bloom.json'), join(dir, 'packages/frontend/bloom.json'));
   change(dir);
   execFileSync('git', ['init', '-q'], { cwd: dir });
   execFileSync('git', ['add', '-A'], { cwd: dir });
@@ -47,7 +49,10 @@ describe('check-frontend-worker-targets', () => {
   it('passes the repository as it is', () => {
     const result = run();
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /inbox-web, inbox-web-production → beta\.inbo\.sh, inbo\.sh/);
+    assert.match(
+      result.stdout,
+      /inbox-web, inbox-web-production → beta\.inbo\.sh, inbo\.sh, inbox\.oxy\.so/,
+    );
   });
 
   it("fails a config that names the Expo app's Worker", () => {
@@ -129,6 +134,106 @@ describe('check-frontend-worker-targets', () => {
         ),
       ),
       /deploy-web-beta\.yml: deploys/,
+    );
+  });
+
+  it('fails a production config that gives up the old host (the Expo Worker would have to stay)', () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          'deploy/web/wrangler.production.toml',
+          'pattern = "inbox.oxy.so"',
+          'pattern = "x.inbo.sh"',
+        ),
+      ),
+      /routes are/,
+    );
+  });
+
+  it('fails a beta that claims the old host', () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          'deploy/web/wrangler.toml',
+          'pattern = "beta.inbo.sh"',
+          'pattern = "inbox.oxy.so"',
+        ),
+      ),
+      /routes are|a hostname belongs to one Worker/,
+    );
+  });
+
+  it('fails the move of the hosts anywhere but the production job', () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          '.github/workflows/deploy-web-beta.yml',
+          '      - name: Deploy the Worker',
+          '      - run: node deploy/web/move-domains.mjs detach\n      - name: Deploy the Worker',
+        ),
+      ),
+      /deploy-web-beta\.yml: moves custom domains/,
+    );
+  });
+
+  it('fails a detach after the deploy that claims the hosts', () => {
+    fails(
+      run((dir) => {
+        const file = join(dir, '.github/workflows/deploy-web.yml');
+        const text = readFileSync(file, 'utf8');
+        const step = text.slice(
+          text.indexOf('      - name: Detach inbo.sh'),
+          text.indexOf('      - name: Deploy the Worker'),
+        );
+        writeFileSync(
+          file,
+          text
+            .replace(step, '')
+            .replace(
+              '      - name: The new Worker answers both hosts',
+              `${step}      - name: The new Worker answers both hosts`,
+            ),
+        );
+      }),
+      /detached before the job's `wrangler deploy`/,
+    );
+  });
+
+  it('fails a production job that no longer waits for the gate', () => {
+    fails(
+      run((dir) => edit(dir, '.github/workflows/deploy-web.yml', '    needs: gate\n', '')),
+      /not held to main and to the gate job/,
+    );
+  });
+
+  it("fails bloom.json without the old host's redirect", () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          'packages/frontend/bloom.json',
+          '"hostRedirects": { "inbox.oxy.so": "inbo.sh" },',
+          '',
+        ),
+      ),
+      /web\.hostRedirects/,
+    );
+  });
+
+  it('fails an Android release that runs automatically without its switch', () => {
+    fails(
+      run((dir) =>
+        edit(
+          dir,
+          '.github/workflows/android-release.yml',
+          " && (github.event_name == 'workflow_dispatch' || vars.BLOOM_ANDROID_RELEASES == 'true')",
+          '',
+        ),
+      ),
+      /BLOOM_ANDROID_RELEASES/,
     );
   });
 

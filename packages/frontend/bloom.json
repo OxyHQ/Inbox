@@ -52,6 +52,9 @@
     "platforms": { "android": 26, "ios": 17, "web": true },
   },
   "web": {
+    // Inbosh's old host: the production Worker answers it with a 301 to the same path and query on inbo.sh (the Expo Worker's
+    // 308 before the cutover), so no Expo Worker is kept for it (docs/bloom-app.md, "The cutover plan").
+    "hostRedirects": { "inbox.oxy.so": "inbo.sh" },
     // Only the public home page is for search engines; the rest is the mail app (main's worker/index.js): every page but `/`
     // answers `X-Robots-Tag: noindex, follow` (Bloom's `web.noindex`).
     "noindex": ["/[...rest]"],

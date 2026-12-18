@@ -219,6 +219,26 @@ describe("the app's pages (main: worker/index.js)", () => {
   });
 });
 
+describe("the old host, inbox.oxy.so (main: worker/index.js, now bloom.json's web.hostRedirects)", () => {
+  it('answers every address with a permanent redirect to the same path and query on inbo.sh', async () => {
+    for (const path of ['/', '/conversation/x?build=1', '/sent', '/robots.txt', '/nope/nothing']) {
+      const response = await ask(path, { host: 'inbox.oxy.so' });
+      assert.equal(response.status, 301, path);
+      assert.equal(response.headers.get('location'), `https://inbo.sh${path}`, path);
+    }
+  });
+
+  it('keeps the method of anything but a read (308)', async () => {
+    const response = await ask('/conversation/x', { host: 'inbox.oxy.so', method: 'POST' });
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('location'), 'https://inbo.sh/conversation/x');
+  });
+
+  it('inbo.sh itself is never redirected', async () => {
+    assert.equal((await ask('/sent')).status, 200);
+  });
+});
+
 describe("the Expo app's service worker is retired (main: utils/registerServiceWorker.ts, public/sw.js)", () => {
   const script = readFileSync(join(web, 'sw.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
 

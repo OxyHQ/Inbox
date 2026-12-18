@@ -8,9 +8,10 @@ name: Deploy Web (Bloom)
 # PREPARED, NOT ACTIVE. GitHub starts a `workflow_run` workflow only from the file on the DEFAULT branch, and a manual run is
 # held to `main` below, so on `bloom` this file never runs. Once `bloom` is merged into `main` (which retires the Expo app's
 # deploy.yml), the repository variable `vars.BLOOM_WEB_DEPLOY` is the switch: nothing releases until it is `true`. Setting it
-# is the cutover: this Worker takes the custom domain `inbo.sh` from `oxy-inbox`, the Expo web app's Worker, which keeps
-# `inbox.oxy.so` and its 308 to inbo.sh. Rollback: `vars.BLOOM_WEB_DEPLOY` to `false`, then redeploy `oxy-inbox` from main's
-# last Expo commit (its config claims `inbo.sh` back).
+# is the cutover: this job detaches `inbo.sh` and `inbox.oxy.so` from `oxy-inbox`, the Expo web app's Worker, through Cloudflare's
+# Workers custom domains API (deploy/web/move-domains.mjs), deploys this Worker claiming both, and measures the downtime. The app
+# answers `inbox.oxy.so` with a 301 to inbo.sh (bloom.json's `web.hostRedirects`), so no Expo Worker is kept. Rollback, while
+# `oxy-inbox` still exists: `vars.BLOOM_WEB_DEPLOY` to `false`, then both hosts attached back to `oxy-inbox` (docs/bloom-app.md).
 #
 # The gate is main's deploy.yml's: after CI succeeded on a push to main for the exact commit it releases (`workflow_run`), only
 # when no newer main commit is being released, and only when something that reaches the web app changed since the commit
@@ -232,6 +233,17 @@ jobs:
       - name: Test the built Worker
         working-directory: Inbox
         run: node --test deploy/web/site.test.mjs
+      # The hosts move EXPLICITLY (never wrangler's implicit move of a domain another Worker holds): each host of
+      # wrangler.production.toml that the Expo Worker `oxy-inbox` holds is detached from it through Cloudflare's Workers custom
+      # domains API, right before the deploy claims it; a host held by any other Worker stops the release before anything is
+      # detached. A later release finds them on `inbox-web-production` already and detaches nothing.
+      - name: Detach inbo.sh and inbox.oxy.so from the Expo Worker
+        working-directory: Inbox
+        run: node deploy/web/move-domains.mjs detach
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MOVE_STATE: ${{ runner.temp }}/move-domains.json
       - name: Deploy the Worker
         working-directory: ${{ runner.temp }}
         run: |
@@ -242,22 +254,20 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
-      - name: inbo.sh is serving this build
+      # Each host answered by the new Worker (inbo.sh: this release's /release.txt; inbox.oxy.so: its 301 to inbo.sh), polled
+      # once a second, and the downtime from the detach to the first answer written to the job summary.
+      - name: The new Worker answers both hosts, and the downtime
+        working-directory: Inbox
+        run: node deploy/web/move-domains.mjs wait
+        env:
+          MOVE_STATE: ${{ runner.temp }}/move-domains.json
+      - name: inbo.sh is this build, as a reader and a crawler get it
         working-directory: Inbox/deploy/web
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 18); do
-            live="$(curl --silent --max-time 20 "https://inbo.sh/release.txt?build=$RELEASE_SHA" | tr -d '[:space:]' || true)"
-            [[ "$live" == "$RELEASE_SHA" ]] && break
-            if [[ "$attempt" -eq 18 ]]; then echo "::error::https://inbo.sh/release.txt is '${live:0:40}', not $RELEASE_SHA"; exit 1; fi
-            sleep 10
-          done
           ./verify.sh inbo.sh
-          echo "Deployed to https://inbo.sh" >>"$GITHUB_STEP_SUMMARY"
-      # The old host stays the Expo Worker's redirect; it reports and never fails the release.
-      - name: The old host still redirects to inbo.sh (informational)
-        continue-on-error: true
-        run: |
-          headers=$(curl -sSI --max-time 20 "https://inbox.oxy.so/conversation/x?build=${RELEASE_SHA}" | tr -d '\r')
-          echo "$headers" | head -3
-          echo "$headers" | grep -qiE '^location: https://inbo\.sh/conversation/x\?build='
+          # The old host: a deep link keeps its path and query on inbo.sh.
+          moved="$(curl -sS -o /dev/null --max-time 20 -w '%{http_code} %{redirect_url}' "https://inbox.oxy.so/conversation/x?build=$RELEASE_SHA")"
+          echo "inbox.oxy.so/conversation/x -> $moved"
+          [[ "$moved" == "301 https://inbo.sh/conversation/x?build=$RELEASE_SHA" ]] || { echo "::error::inbox.oxy.so answered '$moved'"; exit 1; }
+          echo "Deployed to https://inbo.sh (and https://inbox.oxy.so → inbo.sh)" >>"$GITHUB_STEP_SUMMARY"

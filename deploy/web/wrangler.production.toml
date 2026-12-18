@@ -1,14 +1,15 @@
-# The Bloom web app on https://inbo.sh, released by `deploy-web.yml` from `main` only, and only while the repository variable
-# `BLOOM_WEB_DEPLOY` is `true` (the cutover's one switch). The beta, `beta.inbo.sh`, is another Worker (`inbox-web`,
-# `wrangler.toml` beside this one), which every push to `bloom` deploys: two names, so a push to `bloom` can never reach
-# inbo.sh, whatever custom domains a Worker keeps.
+# The Bloom web app on https://inbo.sh and its old host https://inbox.oxy.so (which the app's Worker answers with a 301 to
+# inbo.sh, path and query kept: bloom.json's `web.hostRedirects`), released by `deploy-web.yml` from `main` only, and only while
+# the repository variable `BLOOM_WEB_DEPLOY` is `true` (the cutover's one switch). The beta, `beta.inbo.sh`, is another Worker
+# (`inbox-web`, `wrangler.toml` beside this one), which every push to `bloom` deploys: two names, so a push to `bloom` can never
+# reach inbo.sh, whatever custom domains a Worker keeps.
 #
-# PREPARED, NOT ACTIVE. `inbo.sh` is a custom domain of `oxy-inbox` (the Expo web app, `packages/frontend/wrangler.toml` on
-# `main`) until the cutover; this Worker takes it then. `inbox.oxy.so` is NOT here: Bloom's Worker has no host redirect, so
-# `inbox.oxy.so` stays a custom domain of `oxy-inbox`, whose Worker answers it with a 308 to inbo.sh (path and query kept).
-# Rollback: redeploy `oxy-inbox` from main's last Expo commit (its config claims `inbo.sh` back).
+# PREPARED, NOT ACTIVE. Both hosts are custom domains of `oxy-inbox` (the Expo web app, `packages/frontend/wrangler.toml` on
+# `main`) until the cutover. The release moves them EXPLICITLY, never through wrangler's implicit move: deploy/web/move-domains.mjs
+# detaches them from `oxy-inbox` through Cloudflare's Workers custom domains API, `wrangler deploy` claims them here, and the job
+# measures the downtime (docs/bloom-app.md, "The cutover plan"). Rollback while `oxy-inbox` still exists: both hosts back to it.
 #
-# `.github/scripts/check-frontend-worker-targets.mjs` fails CI if the name or the route changes.
+# `.github/scripts/check-frontend-worker-targets.mjs` fails CI if the name or the routes change.
 name = "inbox-web-production"
 main = "../../packages/frontend/.bloom/dist/web-worker/index.js"
 compatibility_date = "2026-09-09"
@@ -24,4 +25,8 @@ not_found_handling = "none"
 
 [[routes]]
 pattern = "inbo.sh"
+custom_domain = true
+
+[[routes]]
+pattern = "inbox.oxy.so"
 custom_domain = true

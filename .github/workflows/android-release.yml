@@ -16,9 +16,12 @@ name: Android release
 # or a dispatch starts it. The `plan` job (oxy's .github/scripts/plan-android-beta.mjs, on a hosted runner) releases a push or
 # the cron only when the last `android-native-v*` release went out 24 hours ago or more, and only when the app's paths changed
 # since that tag or Bloom or oxy moved on the paths the app reads since the commits that release was built with. A dispatch is
-# the urgent path: it releases at once. An automatic run never makes the first release: with no tag yet it stops, and that one
-# is dispatched by hand at the cutover, to Play's internal testing track (the dispatch's default), to be checked on a phone
-# before `promote-version-code` releases that same build on production.
+# the urgent path: it releases at once.
+#
+# The first release is not made here: `android-internal-bloom.yml` (on `main`, before the cutover) puts the signed build of `bloom`
+# on Play's internal track (1.3.0, versionCode 1003000, tag `android-native-v1.3.0`), the owner checks it on his Pixel, and after
+# the merge a dispatch with `promote-version-code: 1003000` releases that exact build on production: no rebuild. Until then
+# automatic runs (push, cron) wait for the repository variable `BLOOM_ANDROID_RELEASES`, set to `true` after the promotion.
 #
 # Tracks: an automatic run releases on production (every user, at once). A dispatch names its track: `internal` (the default),
 # `production`, or `none` (build and archive on seldon only). `promote-version-code` builds nothing and releases a versionCode
@@ -79,7 +82,9 @@ concurrency:
 jobs:
   plan:
     name: Plan
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.halt && !inputs.promote-version-code }}
+    # A push or the cron releases only once `vars.BLOOM_ANDROID_RELEASES` is `true`, set after the cutover's promotion: the build
+    # the owner tested is the one promoted, and nothing rebuilds it after the merge. A dispatch (the urgent path) needs no switch.
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.halt && !inputs.promote-version-code && (github.event_name == 'workflow_dispatch' || vars.BLOOM_ANDROID_RELEASES == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:

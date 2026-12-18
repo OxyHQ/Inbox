@@ -133,18 +133,21 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 
 ### What is live now
 
-| Surface                               | Today                                                    | Deployed by                                                                          |
-| ------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                     | `main`'s `deploy.yml`                                                                |
-| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)          | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                            |
-| inbo.sh (Bloom)                       | prepared, off: Worker `inbox-web-production`             | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`   |
-| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`           | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                       |
-| Android (Bloom)                       | prepared, off: 1.3.0 (1003000), tags `android-native-v*` | `bloom`'s `android-release.yml`, which oxy's reusable workflow runs only from `main` |
+| Surface                               | Today                                                                    | Deployed by                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| inbo.sh, inbox.oxy.so (308 → inbo.sh) | the Expo web app, Worker `oxy-inbox`                                     | `main`'s `deploy.yml`                                                                         |
+| beta.inbo.sh                          | the Bloom web app, Worker `inbox-web` (noindex)                          | `bloom`'s `deploy-web-beta.yml`, on every push to `bloom`                                     |
+| inbo.sh, inbox.oxy.so (Bloom)         | prepared, off: Worker `inbox-web-production`                             | `deploy-web.yml`, only from `main` and only with `vars.BLOOM_WEB_DEPLOY == 'true'`            |
+| Android `sh.inbo.app`                 | Expo 1.2.0 (1002000), OTA channel `production`                           | `main`'s `android-release.yml` (Expo) and `publish-update.yml`                                |
+| Android (Bloom)                       | 1.3.0 (1003000) on Play's internal track, before step 1                  | `main`'s `android-internal-bloom.yml` (#407: the signed build of `bloom`, internal/none only) |
+| Android (Bloom), after the merge      | prepared, off: automatic releases wait for `vars.BLOOM_ANDROID_RELEASES` | `bloom`'s `android-release.yml`, run only from `main`                                         |
 
 ### Before step 1
 
 1. Every row of the parity matrix is **done**, and the owner has used beta.inbo.sh signed in, on the Pixel and a desktop.
-2. Android: the owner has run a build of the Bloom app on the Pixel, including the upgrade over Expo 1.2.0 with the session kept.
+2. Android: `android-internal-bloom.yml` (on `main`, #407) has put the signed build of `bloom` on Play's internal track: 1.3.0,
+   versionCode 1003000, tag `android-native-v1.3.0`. The owner has installed it from internal testing over Expo 1.2.0 on the Pixel,
+   session kept. That build is the one step 4 promotes: nothing is rebuilt after the merge.
 3. The beta deploy is green on the commit to merge (`/release.txt` on beta.inbo.sh names it).
 4. No pull request targets `bloom` any more (merging `bloom` deletes it: "delete branch on merge" is on and `bloom` is unprotected,
    so any PR still based on it would be closed). `bloom` is tagged `archive/bloom` first.
@@ -154,31 +157,45 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 
 1. **Merge `bloom` into `main`**: one PR, every check green, merged with the gh CLI (a bot merge starts no deploy). Conflicts resolve
    to `bloom`'s side: `packages/frontend` is the Bloom app, `deploy.yml` and `publish-update.yml` are gone, `android-release.yml` is the
-   Bloom one. Effect: `oxy-inbox` is not touched and keeps serving E on inbo.sh; `deploy-web.yml` is skipped (the switch is off);
-   `android-release.yml` stops at its plan (no `android-native` tag yet, so an automatic run never makes the first release); no OTA is
-   published any more, so Expo 1.2.0 keeps its last bundle. In the same PR or right after: `bloom-pin.yml` and the Gemies pin job move
+   Bloom one. Effect: `oxy-inbox` is not touched and keeps serving E on inbo.sh and its 308 on inbox.oxy.so; `deploy-web.yml` is
+   skipped (the switch is off); `android-release.yml` builds nothing (its automatic runs wait for `vars.BLOOM_ANDROID_RELEASES`, the
+   guard holds it); no OTA is published any more, so Expo 1.2.0 keeps its last bundle. In the same PR or right after: `bloom-pin.yml` and the Gemies pin job move
    their pull requests to `main` (`base: main`).
-2. **Web**: set the repository variable `BLOOM_WEB_DEPLOY=true`, then dispatch `deploy-web.yml` on `main`. It checks, tests, builds and
-   deploys `inbox-web-production` with the custom domain `inbo.sh`, which moves from `oxy-inbox`. Not verified: how `wrangler deploy`
-   treats a custom domain attached to another Worker; if it fails on that, remove `inbo.sh` from `oxy-inbox`'s domains in Cloudflare and
-   dispatch again at once (inbo.sh is down for those minutes). `inbox.oxy.so` stays on `oxy-inbox` with its 308. The job's own gate:
-   `/release.txt` = the main commit, and `deploy/web/verify.sh inbo.sh` (the page and its entry, the CSP, crawler files, a mailbox
-   route, a 404, `/` indexable and the rest `noindex`).
+2. **Web**: set the repository variable `BLOOM_WEB_DEPLOY=true`, then dispatch `deploy-web.yml` on `main`. After the checks, tests,
+   build and the built Worker's tests, its production job moves both hosts **explicitly**, never through wrangler's implicit move:
+   - `deploy/web/move-domains.mjs detach`: Cloudflare's Workers custom domains API (`GET /accounts/{id}/workers/domains?hostname=…`,
+     then `DELETE …/workers/domains/{domain_id}`) detaches `inbo.sh` and `inbox.oxy.so` from `oxy-inbox`, and only from it: a host
+     held by any other Worker stops the release before anything is detached. The hosts come from `wrangler.production.toml`.
+   - `wrangler deploy` of `inbox-web-production`, whose config claims both hosts as custom domains (Cloudflare writes their records).
+   - `move-domains.mjs wait`: polls each host once a second until the new Worker answers it (inbo.sh: this release's
+     `/release.txt`; inbox.oxy.so: the app's 301 to inbo.sh, `web.hostRedirects`), and writes each host's **downtime** (seconds from
+     the detach to the first answer) to the run's summary. Expected: one `wrangler deploy` plus the custom domains' activation, tens of
+     seconds. The measured value goes here after the cutover: inbo.sh \_\_ s, inbox.oxy.so \_\_ s.
+   - Then `deploy/web/verify.sh inbo.sh` (the page and its entry, the CSP, crawler files, a mailbox route, a 404, `/` indexable and
+     the rest `noindex, follow`) and a deep link on inbox.oxy.so answered with a 301 to the same path and query on inbo.sh.
+     The detach runs only in that job, only from `main`, only behind `vars.BLOOM_WEB_DEPLOY` and before the deploy
+     (`.github/scripts/check-frontend-worker-targets.mjs`, tested). A later release finds both hosts on `inbox-web-production` and
+     detaches nothing.
 3. **Returning browsers**: the Bloom build serves a `/sw.js` that replaces the Expo service worker, empties its caches, unregisters it
    and reloads from the network; the page registers nothing. The Expo theme choice (`inbox_theme_preference`) is read once and handed to
    Bloom's appearance (Inbox #366). Check on the Pixel's Chrome after one visit: no service worker, Cache Storage empty.
-4. **Android**: dispatch `android-release.yml` on `main` with `native-track: internal` → 1.3.0 (1003000) on Play's internal track, tag
-   `android-native-v1.3.0`. The owner installs it over 1.2.0 from internal testing. If good, dispatch with `promote-version-code: 1003000`
-   → production. Automatic releases (at most one a day) start 24 h after the last one: promote within that day.
+4. **Android**: dispatch `android-release.yml` on `main` with `promote-version-code: 1003000`: the exact build the owner tested on the
+   internal track (before step 1) goes to production as it is, no rebuild. Then set `BLOOM_ANDROID_RELEASES=true`: automatic releases
+   (at most one a day, 1.3.1 onwards) start from there.
 5. **Clean-up, after a few days**: oxy: `https://beta.inbo.sh` out of Inbosh's `webOrigins` and `redirectUris` (the redirect URI to
    `retiredRedirectUris`), then the scoped seed. Retire the beta: `deploy-web-beta.yml`, `deploy/web/wrangler.toml` and its guard entry go,
-   and the Worker `inbox-web` is deleted. `oxy-inbox` stays for `inbox.oxy.so`'s 308 (and as the web rollback until then). Remove the
+   and the Worker `inbox-web` is deleted. After the rollback window (two weeks with no rollback), the Worker `oxy-inbox` is deleted in
+   Cloudflare: no Expo Worker is kept (inbox.oxy.so is the Bloom Worker's redirect). Remove the
    one-time Expo theme read after a few months. Bind the Firebase credential to `inbosh-api` when the email backend moves there.
 
 ### Rollback
 
-- **Web**: attach `inbo.sh` back to `oxy-inbox` in Cloudflare (no build: `oxy-inbox` still serves E), then `BLOOM_WEB_DEPLOY=false`.
-  The Expo page registers its own `/sw.js` again. Sign-in is unaffected (same application, same origin).
+- **Web, while `oxy-inbox` still exists** (until the clean-up deletes it): first `BLOOM_WEB_DEPLOY=false`, so no release claims the
+  hosts again; then in Cloudflare (Workers → `inbox-web-production` → Domains, or the API: `DELETE …/workers/domains/{id}` and
+  `PUT /accounts/{id}/workers/domains` with `service: "oxy-inbox"`) detach `inbo.sh` and `inbox.oxy.so` from the Bloom Worker and
+  attach both back to `oxy-inbox`. No build: `oxy-inbox` still serves E and its 308. The Expo page registers its own `/sw.js` again.
+  Sign-in is unaffected (same application, same origin). After `oxy-inbox` is deleted, a rollback is a redeploy of main's last Expo
+  commit's Worker, which is why the clean-up waits two weeks.
 - **Android**: dispatch `android-release.yml` with `halt: true` (Play stops offering the newest release; installs stay). A versionCode
   cannot go back below 1003000: the fix is a new version, which is why step 4 goes through the internal track first.
 - **Step 1 alone** changes nothing a person sees; a revert PR on `main` restores the Expo workflows.

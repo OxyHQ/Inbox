@@ -5,10 +5,10 @@ import AskAlia
 import ChatKit
 import GemieChat
 
-/// Alia's conversation: the same one her sheet holds (`AskAlia.shared`), its composer's draft shared with it.
+/// Alia's conversation: the same one her sheet holds (`AskAlia.shared`); its composer keeps that conversation's own draft (Gemies #477).
 struct AliaPanelBody: View {
   var body: some View {
-    AliaChat(draft: Binding(get: AskAlia.shared.draft, set: { text in AskAlia.shared.setDraft(text) }))
+    AliaChat()
     .task(id: AskAlia.shared.account) { await AskAlia.shared.loadCurrent() }
   }
 }

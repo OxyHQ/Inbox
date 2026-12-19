@@ -1,0 +1,31 @@
+# Inbosh's signed-in smoke on an emulator (oxy's .github/workflows/android-smoke.yml, docs/engineering/build-and-deploy.md): from
+# the gate to Oxy's sign-in, Oxy's test account signs in (the smoke does that part), walks the main screens by their links
+# (`inbox://`, bloom.json's scheme) and signs out from the account settings. Any crash or ANR of the app fails it.
+
+sign-in-from:
+tap Sign in with Oxy
+
+screens:
+shot inbox
+open inbox://sent
+shot sent
+open inbox://drafts
+shot drafts
+open inbox://starred
+shot starred
+open inbox://search
+shot search
+open inbox://subscriptions
+shot subscriptions
+open inbox://settings
+shot settings
+open inbox://compose
+shot compose
+back
+shot back-from-compose
+
+sign-out:
+open inbox://settings/account
+tap Sign out           # the row
+tap Sign out           # the confirmation
+see Sign in with Oxy

@@ -108,3 +108,5 @@ jobs:
       release-notes: >-
         [{"language":"en-US","text":"The new Inbosh, built on Bloom: faster, with a fresh design and the same inbox."},
         {"language":"es-ES","text":"El nuevo Inbosh, hecho con Bloom: más rápido, con un diseño nuevo y la misma bandeja."}]
+    secrets:
+      OXY_TEST_ACCOUNT_PASSWORD: ${{ secrets.OXY_TEST_ACCOUNT_PASSWORD }}

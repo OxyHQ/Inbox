@@ -1,0 +1,44 @@
+name: Android smoke (bloom)
+
+# The signed-in smoke (oxy's android-smoke.yml) of a Bloom build that a run of android-internal-bloom.yml keeps as its artifact
+# (`sh.inbo.app-<version>`, three days): on a fresh emulator Oxy's test account signs in, walks the main screens that `bloom`'s
+# packages/frontend/android-smoke.steps declares and signs out, and any crash or ANR of the app fails it, with screenshots and
+# logcat kept as this run's artifact. Dispatched by hand, on a build already made; the release itself runs the same smoke
+# before a build goes to Play.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The android-internal-bloom.yml run whose build is tested.
+        type: string
+        required: true
+      artifact:
+        description: That run's artifact (`sh.inbo.app-<version>`).
+        type: string
+        required: true
+      oxy-ref:
+        description: The oxy line the smoke's steps are read from; a branch only while it is reviewed.
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Signed-in smoke
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+    uses: OxyHQ/oxy/.github/workflows/android-smoke.yml@main
+    with:
+      artifact: ${{ inputs.artifact }}
+      run-id: ${{ inputs.run-id }}
+      package: sh.inbo.app
+      steps: packages/frontend/android-smoke.steps
+      ref: bloom
+      oxy-ref: ${{ inputs.oxy-ref }}
+    secrets:
+      OXY_TEST_ACCOUNT_PASSWORD: ${{ secrets.OXY_TEST_ACCOUNT_PASSWORD }}

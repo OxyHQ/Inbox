@@ -430,7 +430,8 @@
     "composeFab": "撰写新邮件",
     "composeFabLabel": "撰写",
     "deleteForeverDialog": {
-      "description": "将永久删除所选邮件，无法撤销。"
+      "description": "将永久删除所选邮件，无法撤销。",
+      "mixed": "只有已在废纸篓中的邮件会被永久删除。其余邮件将移到废纸篓。"
     },
     "emptyAllCaught": "你已经处理完所有邮件。",
     "emptyByView": {

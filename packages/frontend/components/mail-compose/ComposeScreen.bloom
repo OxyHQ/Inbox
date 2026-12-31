@@ -7,6 +7,7 @@ import Compose
 import EmailApi
 import Illustrations
 import MailReads
+import MailSelection
 import Reply
 
 /// Where a reply's threading headers stand (`ReplyParentState`).
@@ -63,6 +64,20 @@ func forwardTrailer(_ message: Message) -> String {
   return forwardedBody(message, header)
 }
 
+/// A deep link into a draft has no previous page. The settled compose screen
+/// routes the same close control through its unsaved draft prompt.
+private func leaveComposer() {
+  if canDismiss() { dismiss() } else { replace(href: ListState.shared.folder) }
+}
+
+private func composeHeader(_ title: String, onClose: () -> Void) -> View {
+  TopToolbar(title)
+    .presentation(.floating)
+    .navigationBarBackButtonHidden()
+    .toolbarLeading(Button(icon: .close, label: String(localized: "common.close")).onPress { onClose() })
+    .inPage()
+}
+
 /// The compose screen (`/compose`), with the Expo app's address: `draftId`, `replyTo`, `forward`, `to`, `cc`, `subject`, `body`.
 public struct ComposeScreen: View {
   let draftId: String?
@@ -95,12 +110,12 @@ public struct ComposeScreen: View {
       } else {
         EmptyState(title)
         .illustration(NotFoundIllustration(size: 120.0))
-        .action(Button(String(localized: "common.close")).onPress { dismiss() })
+        .action(Button(String(localized: "common.close")).onPress { leaveComposer() })
       }
     }
     .frame(width: .full, height: .full)
     .justify(.center)
-    .topToolbar(TopToolbar(String(localized: "compose.titleCompose")))
+    .topToolbar(composeHeader(String(localized: "compose.titleCompose"), onClose: { leaveComposer() }))
   }
 
   public var body: some View {
@@ -112,7 +127,7 @@ public struct ComposeScreen: View {
           retry: true,
         )
       } else {
-        ComposeSkeleton().topToolbar(TopToolbar(String(localized: "compose.titleCompose")))
+        ComposeSkeleton().topToolbar(composeHeader(String(localized: "compose.titleCompose"), onClose: { leaveComposer() }))
       }
     } else if let draft = source.value, draftId != none, !draft.flags.draft {
       // Sent or moved out of Drafts since the link to it was made.
@@ -184,6 +199,8 @@ struct ComposeSessionScreen: View {
     return String(localized: "compose.titleCompose")
   }
 
+  func close() { closeComposer(session, .full, prompt: { savePrompt = true }) }
+
   var body: some View {
     let status = parentStatus()
     MailComposer(
@@ -197,10 +214,10 @@ struct ComposeSessionScreen: View {
       savePrompt: $savePrompt,
     )
     .frame(width: .full, height: .full)
-    .topToolbar(TopToolbar(title()))
-    .onBack { closeComposer(session, .full, prompt: { savePrompt = true }) }
+    .topToolbar(composeHeader(title(), onClose: { close() }))
+    .onBack { close() }
     .task(id: parent.value?.id ?? "") {
-      session.onFinished = { dismiss() }
+      session.onFinished = { leaveComposer() }
       if status != .notReply {
         session.awaitingReplyHeaders = parent.value == none
         if let p = parent.value { session.replyHeaders = buildReplyHeaders(p) }

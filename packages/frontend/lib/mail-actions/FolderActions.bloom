@@ -5,40 +5,16 @@ import EmailApi
 import MailReads
 
 /// Empties Trash or Spam for good (`emptyMailbox`).
-public func emptyMailbox(_ mailboxId: String) {
-  Task {
-    do {
-      try await mailApi().emptyMailbox(mailboxId)
-      toast.success(String(localized: "ui.mutations.emptied"))
-    } catch {
-      toast.error(String(localized: "ui.mutations.emptyFailed"))
-    }
-    invalidateMailViews()
-  }
+func emptyMailbox(_ mailboxId: String) {
+  writeMail({ api in try await api.emptyMailbox(mailboxId) }, failure: "ui.mutations.emptyFailed", success: "ui.mutations.emptied")
 }
 
 /// Marks a whole folder read (`markMailboxRead`).
 public func markMailboxRead(_ mailboxId: String) {
-  Task {
-    do {
-      try await mailApi().markMailboxRead(mailboxId)
-      toast.success(String(localized: "ui.mutations.allRead"))
-    } catch {
-      toast.error(String(localized: "ui.mutations.readFailed"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.markMailboxRead(mailboxId) }, failure: "ui.mutations.readFailed", success: "ui.mutations.allRead")
 }
 
 /// Moves a whole folder into another (`moveMailbox`): Archive, back to the Inbox, Trash, for "every message of the folder".
 public func moveMailbox(_ fromMailboxId: String, to toMailboxId: String) {
-  Task {
-    do {
-      try await mailApi().moveMailbox(fromMailboxId, to: toMailboxId)
-      toast.success(String(localized: "ui.mutations.folderMoved"))
-    } catch {
-      toast.error(String(localized: "ui.mutations.moveFailed"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.moveMailbox(fromMailboxId, to: toMailboxId) }, failure: "ui.mutations.moveFailed", success: "ui.mutations.folderMoved")
 }

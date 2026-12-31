@@ -430,7 +430,8 @@
     "composeFab": "Compose new email",
     "composeFabLabel": "Compose",
     "deleteForeverDialog": {
-      "description": "Permanently deletes the selected messages. This can't be undone."
+      "description": "Permanently deletes the selected messages. This can't be undone.",
+      "mixed": "Only messages already in Trash will be permanently deleted. The others will move to Trash."
     },
     "emptyAllCaught": "You're all caught up.",
     "emptyByView": {

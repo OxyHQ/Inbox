@@ -549,6 +549,10 @@ public final class ComposeSession {
     sent = true
     sending = true
     await saveBeforeSend()
+    if !owned {
+      abandon()
+      return
+    }
     if discarded {
       sending = false
       return
@@ -634,6 +638,10 @@ public final class ComposeSession {
     sent = true
     sending = true
     await saveBeforeSend()
+    if !owned {
+      abandon()
+      return
+    }
     if discarded {
       sending = false
       return
@@ -739,16 +747,12 @@ public final class ComposeSession {
     sending = false
     clearComposeRecovery(recoveryKey)
     await settleSaves()
-    guard let id = draftId else { return }
+    guard owned, let id = draftId else { return }
     do {
       try await mailApi().deleteMessage(id, permanent: true)
-      invalidateMailViews()
+      if owned { invalidateMailViews() }
     } catch {
-      if owned {
-        toast.error(String(localized: "common.notSaved"))
-      } else {
-        toast.error(String(localized: "ui.mutations.messageSessionUnavailable"))
-      }
+      if owned { toast.error(String(localized: "common.notSaved")) }
     }
   }
 

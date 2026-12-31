@@ -36,7 +36,7 @@ struct DisplayToggle {
 }
 
 struct InboxPrefsSettings: View {
-  @Query(key: savedSearchesKey(), enabled: mailReadable())
+  @Query(key: savedSearchesKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var savedSearches: [SavedSearch] = { signal in try await mailApi().listSavedSearches(cancellation: signal) }
   @State private var deleting = false
 

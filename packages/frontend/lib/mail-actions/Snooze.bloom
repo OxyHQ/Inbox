@@ -9,37 +9,21 @@ public func snooze(_ conversation: [Message], until: Date) {
   if conversation.isEmpty { return }
   let snapshot = removeFromLists(conversation)
   let ids = conversation.map { m in m.id }
-  Task {
-    do {
-      for id in ids { try await mailApi().snoozeMessage(id, until: until) }
+  writeMail(
+    { api in for id in ids { try await api.snoozeMessage(id, until: until) } },
+    failure: "ui.mutations.partialMessagesFailed",
+    onSuccess: {
       toast(String(localized: "ui.mutations.snoozed"), action: String(localized: "common.undo"), onAction: {
+        guard snapshot.owner.current else { return }
         snapshot.restore()
-        Task {
-          do {
-            for id in ids { try await mailApi().unsnoozeMessage(id) }
-          } catch {
-            toast.error(String(localized: "ui.mutations.partialMessagesFailed"))
-          }
-          invalidateMailViews()
-        }
+        writeMail({ api in for id in ids { try await api.unsnoozeMessage(id) } }, failure: "ui.mutations.partialMessagesFailed")
       })
-    } catch {
-      snapshot.restore()
-      toast.error(String(localized: "ui.mutations.partialMessagesFailed"))
-    }
-    invalidateMailViews()
-  }
+    },
+    onFailure: { snapshot.restore() },
+  )
 }
 
 /// Brings a snoozed message back now (`unsnooze`).
 public func unsnooze(_ messageId: String) {
-  Task {
-    do {
-      try await mailApi().unsnoozeMessage(messageId)
-      toast.success(String(localized: "ui.mutations.unsnoozed"))
-    } catch {
-      toast.error(String(localized: "ui.mutations.unsnoozeFailed"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.unsnoozeMessage(messageId) }, failure: "ui.mutations.unsnoozeFailed", success: "ui.mutations.unsnoozed")
 }

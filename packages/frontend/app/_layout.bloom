@@ -1,8 +1,7 @@
-// The app's root view (a top `_layout` without `content`, as Expo's root layout): Oxy's sign-in dialog once for the whole app, and
-// BloomUI's `AppShell` around the mail workspace (the Expo app's `MailboxShell`): the sidebar (docked from `lg`, the reveal drawer
-// below it), the list panel beside the stack of app/'s screens (BloomUI's `AppShellPanels`: side by side from `lg`, one at a time
-// below it), and the compact window's bottom bar. What the whole app does once: the Oxy session's cold boot and the theme.
+// Authentication, preferences, push and account boundaries live above the
+// workspace. Each route owns its content, not a second application shell.
 
+import AppShell
 import DevicePush
 import InboxAlia
 import InboxPreferences
@@ -25,11 +24,14 @@ struct RootLayout: View {
 
   var body: some View {
     // The stack is built once and only moved between layouts, so a draft or a scroll position outlives a width change.
-    let stack = NavigationStack(root: Route.inbox) { route in RouteScreen(route: route) }
+    let stack = NavigationStack(root: Route.inbox, destinations: [Route.search]) { route in
+      PerAccount { RouteScreen(route: route) }
+    }
     // Oxy's sign-in dialog, once for the whole app: every "Sign in" opens it (`Session.signIn()`).
-    // On the web, `/` is the public home page for anyone signed out (`HomeLanding`).
+    // A cold web entry resolves its path only once the stack is mounted.
+    // Even the public home page must be a route of that stack.
     OxyAccountSheet(account: session.account) {
-      if landingShown(pathname) { HomeLanding() } else { InboxShell(stack: stack) }
+      if landingShown(pathname) { stack } else { InboxShell(stack: stack) }
       // The settings (`InboxSettingsProvider`): a dialog over the mail on the web, opened by `inboxSettings`; nothing on Android,
       // where they are the stack's screens (`app/settings/[[page]].bloom`).
       SettingsDialog(
@@ -92,6 +94,8 @@ struct RootLayout: View {
       await Task.cancellation
     }
     // The account's own colour (`useAccountColor`), else Inbosh's blue: set once here, inherited by everything.
+    .environment(adaptiveControls, true)
+    .environment(adaptiveGalleries, true)
     .colorPreset(session.colorPreset)
     // Light, dark or the system's, as the person chose in Settings → Appearance (kept on this device).
     .colorScope(appearance.scheme)

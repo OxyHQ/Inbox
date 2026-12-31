@@ -6,10 +6,12 @@
 import EmailApi
 import Session
 
-/// The mail API as the signed-in person.
+/// Bind once, including every page, batch and retry of the same operation.
+/// Bloom cancels a scoped client before it can send as a different account.
 @MainActor
 public func mailApi() -> EmailApi {
-  EmailApi(client: { Session.shared.oxyClient() })
+  let client = Session.shared.oxyClient().scoped()
+  return EmailApi(client: { client })
 }
 
 /// The keys (`emailKeys`), each with the account's id.
@@ -20,6 +22,11 @@ public func mailKey(_ parts: [String]) -> QueryKey {
   key.append(String.encode(Session.shared.accountId ?? ""))
   return key
 }
+
+/// A reader, a search and the sidebar share this account's directory. A
+/// layout change can mount all three. Live events and mutations invalidate
+/// the affected keys immediately. Message pages use their own freshness.
+public let MAIL_DIRECTORY_STALE = Duration.seconds(30)
 
 /// The folders (`emailKeys.mailboxes.list`).
 @MainActor
@@ -36,11 +43,11 @@ public func mailReadable() -> Bool { Session.shared.signedIn && Session.shared.a
 /// The folders (`useMailboxes`).
 @MainActor
 public func mailboxesQuery() -> QuerySpec<[Mailbox]> {
-  QuerySpec(key: mailboxesKey(), enabled: mailReadable()) { signal in try await mailApi().listMailboxes(cancellation: signal) }
+  QuerySpec(key: mailboxesKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE) { signal in try await mailApi().listMailboxes(cancellation: signal) }
 }
 
 /// The labels (`useLabels`).
 @MainActor
 public func labelsQuery() -> QuerySpec<[MailLabel]> {
-  QuerySpec(key: labelsKey(), enabled: mailReadable()) { signal in try await mailApi().listLabels(cancellation: signal) }
+  QuerySpec(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE) { signal in try await mailApi().listLabels(cancellation: signal) }
 }

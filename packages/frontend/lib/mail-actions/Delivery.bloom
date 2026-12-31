@@ -6,13 +6,5 @@ import MailReads
 
 /// Tries a message whose delivery failed again.
 public func retryDelivery(_ messageId: String) {
-  Task {
-    do {
-      try await mailApi().retryDelivery(messageId)
-      toast.success(String(localized: "delivery.retryStarted"))
-    } catch {
-      toast.error(String(localized: "delivery.retryError"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.retryDelivery(messageId) }, failure: "delivery.retryError", success: "delivery.retryStarted")
 }

@@ -11,6 +11,7 @@ import MailActions
 import MailReads
 import Mailbox
 import Session
+import ShellKit
 import SettingsDialog
 import SubscriptionRules
 
@@ -193,10 +194,12 @@ struct SubscriptionsBody: View {
   }
 
   func toolbar() -> View {
-    // A destination of the menu: the shell's menu button leads it (AppShell `menuButton`), no Back (Bloom's toolbar contract: the two
-    // are two ways out).
     TopToolbar(String(localized: "drawer.subscriptions"))
+      .titleAlign(.start)
+      .titleReveal(.always)
+      .presentation(.floating)
       .navigationBarBackButtonHidden()
+      .toolbarLeading { MailMenuButton() }
       .inPage()
       .testID("subscriptions-header")
   }

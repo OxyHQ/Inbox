@@ -430,7 +430,8 @@
     "composeFab": "Escrever novo email",
     "composeFabLabel": "Escrever",
     "deleteForeverDialog": {
-      "description": "Exclui permanentemente as mensagens selecionadas. Não é possível desfazer."
+      "description": "Exclui permanentemente as mensagens selecionadas. Não é possível desfazer.",
+      "mixed": "Apenas as mensagens que já estão na lixeira serão excluídas permanentemente. As demais serão movidas para a lixeira."
     },
     "emptyAllCaught": "Estás em dia.",
     "emptyByView": {

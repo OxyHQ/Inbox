@@ -6,6 +6,7 @@
 // beside the list to the next conversation of it. A message's HTML is drawn by Bloom's `HTMLContent` once `sanitizeHTML` made it safe:
 // nothing in it runs, and its pictures load only through Oxy's proxy.
 
+import AppShell
 import EmailApi
 import Delivery
 import Illustrations
@@ -21,6 +22,7 @@ import MailActions
 import MailList
 import MailPrint
 import MailReads
+import MailSelection
 import MailSheets
 import MailSignals
 import Mailboxes
@@ -140,9 +142,9 @@ public struct ConversationScreen: View {
     let (messages, unreadable) = try await mailApi().getThread(messageId, cancellation: signal)
     return threadEntries(messages, unreadable)
   }
-  @Query(key: mailboxesKey(), enabled: mailReadable())
+  @Query(key: mailboxesKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
-  @Query(key: labelsKey(), enabled: mailReadable())
+  @Query(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   @State private var expanded: Set<String> = []
   @State private var markedRead: Bool = false
@@ -150,44 +152,41 @@ public struct ConversationScreen: View {
   @State private var snoozing: Bool = false
   /// The reminder sheet is open, for the opened message.
   @State private var reminding: Bool = false
+  @State private var pendingDeletion: MailDeletion? = none
   /// The reply open under the conversation (`InlineReply`).
   @State private var reply = ReplyComposer()
   @Environment(\.pathname) private var pathname
 
-  /// Leaves the conversation once an action takes it out of its folder (`useLeaveOpenConversation`): below `lg` back to the list; beside
-  /// it, to the next conversation the list holds (the one before it at the end), else the folder alone.
+  /// Keep the same list in front when an action removes the opened message.
   func leave(_ removed: [Message]) {
-    if !Viewport.shared.wide {
-      dismiss()
+    if !threadSplit() || mailDestination(pathname).searching {
+      leaveConversation(pathname)
       return
     }
-    let ids = Set(removed.map { m in m.id })
-    guard let source = listSource(pathname, mailboxes.value ?? []) else {
-      replace(href: "/")
+    let path = ListState.shared.listPath(pathname)
+    guard let source = listSource(path, mailboxes.value ?? []) else {
+      leaveConversation(pathname)
       return
     }
     let held: Paged<MessagePage>? = QueryCache.shared.get(mailKey(["messages", sourceKey(source)]))
-    let rows = groupThreads(uniqueMessages(held?.pages ?? []))
-    let holds = { (group: ThreadGroup, set: Set<String>) in set.contains(group.row.id) || group.members.contains(where: { m in set.contains(m.id) }) }
-    let index = rows.firstIndex(where: { g in holds(g, [messageId]) }) ?? -1
-    var next: ThreadGroup? = none
-    if index >= 0 {
-      var i = index + 1
-      while next == none && i < rows.count {
-        if !holds(rows[i], ids) { next = rows[i] }
-        i += 1
-      }
-      i = index - 1
-      while next == none && i >= 0 {
-        if !holds(rows[i], ids) { next = rows[i] }
-        i -= 1
-      }
-    }
+    let messages = uniqueMessages(held?.pages ?? [])
+    let rows = InboxPreferences.shared.prefs.conversationView ? groupThreads(messages) : singleRows(messages)
+    let next = rowAfterRemoving(rows, current: messageId, removed: Set(removed.map { m in m.id }))
+    ListState.shared.setCursor(next?.row.id)
     if let row = next, !row.row.flags.draft {
       replace(href: "/conversation/\(percentEncoded(row.row.id))")
     } else {
-      replace(href: folderHref(pathname))
+      leaveConversation(pathname)
     }
+  }
+
+  func deleteMail(_ folder: [Message], confirming pending: MailDeletion? = none) {
+    let action = MailDeletion(.reader(messageId), source: pathname, messages: folder, mailboxes: mailboxes.value ?? [])
+    action.run(
+      confirming: pending,
+      ask: { request in pendingDeletion = request },
+      before: { removed in leave(removed) },
+    )
   }
 
   /// Prints the opened message (`handlePrint`): the reader's HTML (its inline pictures resolved, made safe with the reader's policy), its
@@ -236,13 +235,13 @@ public struct ConversationScreen: View {
           )
           // The AI extraction's card (a flight, an order…) and the key data the server found in the message.
           if let card = messageCard(opened.card) {
-            MessageCardView(card: card).padding(.horizontal, .lg)
+            MessageCardView(card: card)
           }
           if !opened.highlights.isEmpty {
             Highlights(highlights: opened.highlights)
           }
           if let stale = staleThread(all, ownIdentity(), now: Date.now) {
-            StaleThreadBanner(stale: stale, onReply: { reply.open(.reply) }).padding(.horizontal, .lg).id(messageId)
+            StaleThreadBanner(stale: stale, onReply: { reply.open(.reply) }).id(messageId)
           }
           VStack(alignment: .leading, spacing: .md) {
             for entry in thread.value ?? [.message(opened)] {
@@ -266,12 +265,13 @@ public struct ConversationScreen: View {
               }
             }
           }
-          .padding(.horizontal, .md)
-          ConversationReply(reply: reply, thread: all, opened: opened).padding(.horizontal, .md)
+          ConversationReply(reply: reply, thread: all, opened: opened)
         }
-        .padding(.top, .md)
-        .padding(.bottom, "2xl")
-        .frame(width: .full)
+        .padding(.horizontal, Viewport.shared.fits(600.0) ? .xxl : .lg)
+        .padding(.top, .lg)
+        .padding(.bottom, .xxxl)
+        .frame(width: .full, maxWidth: readingWidth)
+        .alignSelf(.center)
       }
       .topToolbar(
         ConversationToolbar(
@@ -280,6 +280,7 @@ public struct ConversationScreen: View {
           mailboxes: mailboxes.value ?? [],
           labels: labels.value ?? [],
           onLeave: { removed in leave(removed) },
+          onDelete: { deleteMail(folder) },
           onSnooze: { snoozing = true },
           onRemind: { reminding = true },
           onPrint: { printConversation(opened) },
@@ -315,6 +316,11 @@ public struct ConversationScreen: View {
         reply.opened = opened
       }
       .frame(width: .full, height: .full)
+      MailDeleteDialog(
+        pending: pendingDeletion,
+        onConfirm: { request in deleteMail(folder, confirming: request) },
+        onDismiss: { pendingDeletion = none },
+      )
     } else if message.isFailed {
       VStack(alignment: .center, spacing: .none) {
         EmptyState(String(localized: "ui.message.loadError"))
@@ -324,15 +330,36 @@ public struct ConversationScreen: View {
       }
       .justify(.center)
       .frame(width: .full, height: .full)
-      .topToolbar(TopToolbar("").inPage())
+      .topToolbar(conversationHeader())
     } else {
-      ConversationSkeleton().topToolbar(TopToolbar("").inPage())
+      ConversationSkeleton().topToolbar(conversationHeader())
     }
   }
 }
 
-/// The address of the list the conversation was opened from: its folder's, else the Inbox.
-func folderHref(_ pathname: String) -> String { pathname.hasPrefix("/search") ? "/search" : "/" }
+private let readingWidth = 680.0
+
+private func leaveConversation(_ path: String) {
+  if canDismiss() { dismiss() } else { replace(href: mailDestination(path).searching ? "/search" : ListState.shared.folder) }
+}
+
+private struct ReaderBackButton: View {
+  @Environment(\.pathname) private var pathname
+
+  var body: some View {
+    Button(icon: threadSplit() ? .close : .arrowLeftS, label: String(localized: "common.back"))
+      .onPress { leaveConversation(pathname) }
+  }
+}
+
+private func conversationHeader(_ actions: View? = none) -> View {
+  TopToolbar("")
+    .presentation(.floating)
+    .navigationBarBackButtonHidden()
+    .toolbarLeading(ReaderBackButton())
+    .toolbar { if let actions { actions } }
+    .inPage()
+}
 
 /// The conversation while it is read: the subject's line and three collapsed messages, Bloom's skeleton, never a spinner.
 struct ConversationSkeleton: View {
@@ -341,9 +368,10 @@ struct ConversationSkeleton: View {
       Skeleton("box").frame(width: "60%", height: "28").corner(.xsPlus)
       ListSkeleton(count: 3)
     }
-    .padding(.horizontal, .lg)
-    .padding(.top, .md)
-    .frame(width: .full, height: .full)
+    .padding(.horizontal, Viewport.shared.fits(600.0) ? .xxl : .lg)
+    .padding(.top, .lg)
+    .frame(width: .full, height: .full, maxWidth: readingWidth)
+    .alignSelf(.center)
   }
 }
 
@@ -361,13 +389,13 @@ struct ThreadOverview: View {
   let messageCount: Int
 
   var body: some View {
-    VStack(alignment: .leading, spacing: .lg) {
+    VStack(alignment: .leading, spacing: .md) {
+      Text(subject).font(.title2).weight(.bold).foregroundStyle(.foreground).headingLevel(1)
       HStack(alignment: .center, spacing: .sm) {
         Chip(String(localized: "ui.message.conversationMessages", count: count))
         if let tone = sentiment { SentimentIndicator(sentiment: tone, large: true) }
       }
       .wrap()
-      Text(subject).font(.title2).weight(.medium).foregroundStyle(.foreground).headingLevel(1).frame(maxWidth: "672")
       if !labels.isEmpty {
         HStack(alignment: .center, spacing: .sm) {
           for name in labels {
@@ -378,8 +406,6 @@ struct ThreadOverview: View {
       }
       ThreadSummary(messageId: messageId, messageCount: messageCount).id(messageId)
     }
-    .padding(.horizontal, .lg)
-    .padding(.bottom, .lg)
   }
 }
 
@@ -533,11 +559,13 @@ struct UnreadableEntry: View {
 /// Delete, Star and Mark as unread; Pin, a reminder, Print and Download .eml always under More. As the room narrows the commands fold into
 /// More (BloomUI's `ToolbarActions`): the later ones first, Archive and Reply last.
 struct ConversationToolbar: View {
+  @Environment(\.pathname) private var pathname
   let opened: Message
   let folder: [Message]
   let mailboxes: [Mailbox]
   let labels: [MailLabel]
   let onLeave: ([Message]) -> Void
+  let onDelete: () -> Void
   /// Opens the snooze sheet.
   let onSnooze: () -> Void
   /// Opens the reminder sheet.
@@ -602,10 +630,7 @@ struct ConversationToolbar: View {
           toast.error(String(localized: "message.toast.spamUnavailable"))
         }
       }),
-      ToolbarAction(id: "delete", label: String(localized: "message.actions.delete"), icon: .deleteBin, group: "mail", onPress: {
-        onLeave(folder)
-        deleteConversation(folder, mailboxes)
-      }),
+      ToolbarAction(id: "delete", label: String(localized: "message.actions.delete"), icon: .deleteBin, group: "mail", destructive: true, onPress: { onDelete() }),
       ToolbarAction(
         id: "star",
         label: String(localized: opened.flags.starred ? "message.actions.unstar" : "message.actions.star"),
@@ -616,7 +641,7 @@ struct ConversationToolbar: View {
       ),
       ToolbarAction(id: "unread", label: String(localized: "message.actions.markUnread"), icon: .mail, group: "mail", onPress: {
         setRead([opened], false)
-        if !Viewport.shared.wide { dismiss() }
+        if !threadSplit() { leaveConversation(pathname) }
       }),
       ToolbarAction(
         id: "pin",
@@ -639,31 +664,29 @@ struct ConversationToolbar: View {
   }
 
   var body: some View {
-    TopToolbar("")
-      .toolbar(
-        ToolbarActions(
-          actions: commands(),
-          overflowLabel: String(localized: "message.actions.more"),
-          persistent: {
-            ButtonGroup {
-              Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
-                for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {
-                  Item(folderName(mailbox)).icon(.folder).onPress {
-                    onLeave(folder)
-                    moveTo(folder, mailbox.id)
-                  }
-                }
-              }
-              Menu(Button(Icon(.priceTag3)).label(String(localized: "message.actions.label"))) {
-                if labels.isEmpty { Item(String(localized: "message.labelPicker.empty")).disabled(true) }
-                for label in labels {
-                  Item(label.name).icon(.priceTag3).checked(opened.labels.contains(label.name)).keepOpen().onPress { toggleLabel(opened, label.name) }
+    conversationHeader(
+      ToolbarActions(
+        actions: commands(),
+        overflowLabel: String(localized: "message.actions.more"),
+        persistent: {
+          ButtonGroup {
+            Menu(Button(Icon(.folder)).label(String(localized: "ui.drawer.folders"))) {
+              for mailbox in mailboxes.filter({ m in m.id != opened.mailboxId }) {
+                Item(folderName(mailbox)).icon(.folder).onPress {
+                  onLeave(folder)
+                  moveTo(folder, mailbox.id)
                 }
               }
             }
-          },
-        ),
-      )
-      .inPage()
+            Menu(Button(Icon(.priceTag3)).label(String(localized: "message.actions.label"))) {
+              if labels.isEmpty { Item(String(localized: "message.labelPicker.empty")).disabled(true) }
+              for label in labels {
+                Item(label.name).icon(.priceTag3).checked(opened.labels.contains(label.name)).keepOpen().onPress { toggleLabel(opened, label.name) }
+              }
+            }
+          }
+        },
+      ),
+    )
   }
 }

@@ -1,0 +1,22 @@
+import ShellKit
+
+test("the compact bar belongs to a mailbox or search, never their reader") {
+  for path in ["/", "/inbox", "/label/Work", "/sent", "/search-party", "/archive"] {
+    #expect(mailDestination(path) == MailDestination.folder)
+    #expect(mailDestination(path).compactBar)
+  }
+  #expect(mailDestination("/search").compactBar)
+  #expect(mailDestination("/search").searching)
+  #expect(mailDestination("/search/conversation/m1").searching)
+  #expect(!mailDestination("/conversation/m1").searching)
+  for path in ["/conversation/m1", "/search/conversation/m1", "/compose?forward=m1", "/settings", "/settings/general", "/subscriptions"] {
+    #expect(!mailDestination(path).compactBar)
+  }
+}
+
+test("only settings and subscriptions take over the split workspace") {
+  #expect(mailDestination("/settings/account") == MailDestination.standalone)
+  #expect(mailDestination("/subscriptions") == MailDestination.standalone)
+  #expect(mailDestination("/compose?draftId=42") == MailDestination.compose)
+  #expect(mailDestination("/search/conversation/42") == MailDestination.searchReader)
+}

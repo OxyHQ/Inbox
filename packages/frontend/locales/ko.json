@@ -430,7 +430,8 @@
     "composeFab": "새 메일 작성",
     "composeFabLabel": "작성",
     "deleteForeverDialog": {
-      "description": "선택한 메시지를 영구적으로 삭제합니다. 되돌릴 수 없습니다."
+      "description": "선택한 메시지를 영구적으로 삭제합니다. 되돌릴 수 없습니다.",
+      "mixed": "이미 휴지통에 있는 메시지만 영구 삭제됩니다. 나머지 메시지는 휴지통으로 이동합니다."
     },
     "emptyAllCaught": "모두 확인했어요.",
     "emptyByView": {
@@ -711,6 +712,7 @@
     }
   },
   "selection": {
+    "selectAll": "모두 선택",
     "allInFolderSelected": "이 폴더의 메시지 {{count}}개를 모두 선택했습니다.",
     "archive": "보관",
     "clearFolder": "선택 해제",

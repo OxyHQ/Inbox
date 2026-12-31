@@ -1,13 +1,9 @@
-// Search (the Expo app's `SearchList` and `SearchHeader`): the list panel at `/search`, beside the conversation from `lg` and the whole
-// screen below it. Its toolbar is the search field (Back, the menu on a compact window); under it the filters' chips, the saved
-// searches, what is wrong with the search (a date that names no day, a folder that names none), what the AI read the search as, the
-// count, and the results: one row per conversation, the rows the client could not read first. Idle it offers the recent searches;
-// while the first page is read it draws Bloom's skeleton, never a spinner; a failure says so with Try again; no results offers Clear.
-//
-// What is typed and found is the account's search (`SearchSession`), so it outlives the panel's moves between layouts.
-
+// The compact pane owns its search island. The split list puts Search in
+// its header. Both drive the same account-scoped SearchSession and paged query.
+import AppShell
 import EmailApi
 import Illustrations
+import InboxPreferences
 import Mail
 import MailList
 import MailReads
@@ -23,8 +19,8 @@ import ShellKit
 let SEARCH_PAGE_SIZE = 50
 
 /// Leaves search (`useGoBack`): back where the person came from, else the Inbox.
-func leaveSearch() {
-  if canDismiss() { dismiss() } else { push(href: "/") }
+public func leaveSearch() {
+  if canDismiss() { dismiss() } else { replace(href: "/") }
 }
 
 /// The search panel, behind the sign-in.
@@ -34,9 +30,9 @@ public struct SearchListPanel: View {
 
 /// The search of the account in front.
 struct SearchListBody: View {
-  @Query(key: mailboxesKey(), enabled: mailReadable())
+  @Query(key: mailboxesKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
-  @Query(key: labelsKey(), enabled: mailReadable())
+  @Query(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   func session() -> SearchSession { SearchSession.shared }
 
@@ -104,7 +100,7 @@ struct SearchResults: View {
   func open(_ group: ThreadGroup) {
     let message = group.row
     if message.flags.draft {
-      push(href: "/compose?draft=\(percentEncoded(message.id))")
+      push(href: "/compose?draftId=\(percentEncoded(message.id))")
     } else {
       openConversation(message.id)
     }
@@ -121,7 +117,16 @@ struct SearchResults: View {
   func row(_ item: SearchItem, _ active: String?) -> View {
     switch item {
     case let .conversation(group):
-      MailRow(data: rowData(group, locale: "", now: Date.now), strings: rowStrings(), active: active == group.row.id, onPress: { open(group) })
+      ListRows {
+        MailRow(
+          data: rowData(group, locale: "", now: Date.now, showPreviews: InboxPreferences.shared.prefs.showPreviews),
+          strings: rowStrings(),
+          rowKey: group.row.id,
+          active: active == group.row.id,
+          onPress: { open(group) },
+        )
+      }
+      .padding(.vertical, .xs)
     case let .unreadable(entry, _):
       UnreadableRow(row: entry, onOpen: { id in openConversation(id) }).padding(.horizontal, .md).padding(.vertical, .xs)
     }
@@ -149,21 +154,9 @@ struct SearchResults: View {
     .padding(.bottom, .md)
   }
 
-  func header(_ count: Int) -> View {
+  func notices(_ count: Int) -> View {
     let total = pages.pages.first?.pagination.total ?? 0
     VStack(alignment: .leading, spacing: .none) {
-      SearchFiltersBar(
-        filters: plan.shown,
-        mailboxes: mailboxes,
-        onChange: { next in session().changeFilters(next, words: plan.options.q, mailboxes: mailboxes) },
-      )
-      SavedSearchBar(
-        query: session().query,
-        filters: plan.options,
-        enabled: plan.runs && !searching() && !session().parsing
-          && (session().query.trimmed() == session().submittedQuery.trimmed() || session().natural != none),
-        onApply: { saved in session().applySaved(saved) },
-      )
       if plan.invalidDate { notice(String(localized: "search.ui.invalidDate")) }
       if plan.mailboxUnresolved { notice(mailboxNotice) }
       if !session().interpretation.isEmpty || session().parsing { reading() }
@@ -236,16 +229,19 @@ struct SearchResults: View {
   }
 
   func toolbar() -> View {
-    TopToolbar(
-      Search(Binding(get: session().query, set: { text in session().change(text, mailboxes: mailboxes) }))
-        .placeholder(String(localized: "search.placeholder"))
-        .label(String(localized: "search.placeholder"))
-        .onSubmit { session().submit(mailboxes: mailboxes) }
-        .onClearText { session().clear() }
-        .autoFocus(),
-    )
-    .onBack { leaveSearch() }
-    .backLabel(String(localized: "search.goBack"))
+    TopToolbar(String(localized: "tabs.search"))
+    .titleAlign(.start)
+    .titleWeight(.semibold)
+    .titleReveal(.always)
+    .presentation(.floating)
+    .navigationBarBackButtonHidden()
+    .toolbarLeading {
+      if threadSplit() {
+        Button(icon: .close, label: String(localized: "search.goBack")).onPress { leaveSearch() }
+      } else {
+        MailMenuButton()
+      }
+    }
     .inPage()
     .testID("search-screen")
   }
@@ -253,16 +249,48 @@ struct SearchResults: View {
   var body: some View {
     let shown = searching() ? [] : items()
     let active = openId()
-    VirtualList(shown, { entry in row(entry.item, active) })
-      .itemKey { item, _ in item.id }
-      // Where the results were left, per account and per search (`useScrollRestoration`'s key).
-      .restorationKey("search:\(Session.shared.accountId ?? ""):\(JSON.stringify(searchFiltersJSON(plan.options)))")
-      .headerContent(header(shown.count))
-      .headerFitsContent()
-      .emptyState(empty())
-      .footerContent(footer(shown.count))
-      .onEndReached(plan.runs && pages.hasMore && !pages.isLoadingMore ? { Task { try? await pages.loadMore() } } : none, 0.4)
-      .topToolbar(toolbar())
-      .frame(width: .full, height: .full)
+    ThreadViewport {
+      VirtualList(shown, { entry in row(entry.item, active) })
+        .itemKey { item, _ in item.id }
+        // Where the results were left, per account and per search (`useScrollRestoration`'s key).
+        .restorationKey("search:\(Session.shared.accountId ?? ""):\(JSON.stringify(searchFiltersJSON(plan.options)))")
+        // Keep the search control and its focus while a new count or notice
+        // is rendered. Only the notices depend on the result count.
+        .headerContent(
+          VStack(alignment: .leading, spacing: .none) {
+            if threadSplit() {
+              Search(Binding(get: session().query, set: { text in session().change(text, mailboxes: mailboxes) }))
+                .placeholder(String(localized: "search.placeholder"))
+                .label(String(localized: "search.placeholder"))
+                .onSubmit { session().submit(mailboxes: mailboxes) }
+                .onClearText { session().clear() }
+                .autoFocus()
+                .frame(width: .full)
+                .padding(.horizontal, .md)
+                .padding(.vertical, .sm)
+            }
+            SearchFiltersBar(
+              filters: plan.shown,
+              mailboxes: mailboxes,
+              onChange: { next in session().changeFilters(next, words: plan.options.q, mailboxes: mailboxes) },
+            )
+            SavedSearchBar(
+              query: session().query,
+              filters: plan.options,
+              enabled: plan.runs && !searching() && !session().parsing
+                && (session().query.trimmed() == session().submittedQuery.trimmed() || session().natural != none),
+              onApply: { saved in session().applySaved(saved) },
+            )
+            notices(shown.count)
+          }
+        )
+        .headerFitsContent()
+        .emptyState(empty())
+        .footerContent(footer(shown.count))
+        .onEndReached(plan.runs && pages.hasMore && !pages.isLoadingMore ? { Task { try? await pages.loadMore() } } : none, 0.4)
+        .topToolbar(toolbar())
+        .frame(width: .full, height: .full)
+    }
+    .frame(width: .full, height: .full)
   }
 }

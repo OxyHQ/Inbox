@@ -1,0 +1,24 @@
+/// The workspace displays the route once, even when it occupies the entire phone.
+/// A nested reader belongs to the folder or the search it was opened from.
+public enum MailDestination: Equatable {
+  case folder
+  case search
+  case reader
+  case searchReader
+  case compose
+  case standalone
+
+  public var searching: Bool { self == .search || self == .searchReader }
+  public var compactBar: Bool { self == .folder || self == .search }
+}
+
+public func mailDestination(_ path: String) -> MailDestination {
+  let parts = (path.components(separatedBy: "?").first ?? "").components(separatedBy: "/").filter { !$0.isEmpty }
+  switch parts.first ?? "" {
+  case "search": return parts.count > 2 && parts[1] == "conversation" ? .searchReader : .search
+  case "conversation": return .reader
+  case "compose": return .compose
+  case "subscriptions", "settings": return .standalone
+  default: return .folder
+  }
+}

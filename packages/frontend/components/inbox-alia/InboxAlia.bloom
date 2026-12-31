@@ -12,9 +12,6 @@ import ChatKit
 import OxyCore
 import OxyHost
 import Session
-import SettingsDialog
-
-import lazy { AskAliaSheet } from "AskAlia"
 
 /// What Alia is told with each turn: where the person is, and the messages a daily brief's action is about while that action's
 /// conversation is open.
@@ -85,15 +82,7 @@ public func inboxAliaHost() -> AskAliaHost {
 /// sheet ends the action's messages.
 public struct InboxAliaHost: View {
   public var body: some View {
-    VStack {}
-      .sheet(
-        AskAlia.shared.presented,
-        { Deferred { AskAliaSheet() } placeholder: { ListSkeleton() } },
-        { onDismiss: {
-          AskAlia.shared.dismiss()
-          InboxAliaRequest.shared.set([])
-        } },
-      )
+    AskAliaPresentation(onDismiss: { InboxAliaRequest.shared.set([]) })
       .task {
         GemieHost.shared.configure(inboxGemieHost())
         AskAlia.shared.configure(inboxAliaHost())

@@ -1,0 +1,35 @@
+import MailActions
+
+/// The button captures the request that was displayed. It never consults the
+/// live selection to decide what the user confirmed.
+public struct MailDeleteDialog: View {
+  public let pending: MailDeletion?
+  public let onConfirm: (MailDeletion) -> Void
+  public let onDismiss: () -> Void
+
+  public var body: some View {
+    let request = pending
+    let empty = request?.emptyingFolder ?? false
+    let emptyTitle = request?.emptyingSpam == true ? "inbox.emptySpam" : "inbox.emptyTrash"
+    let explanation = request?.mixed == true ? "inbox.deleteForeverDialog.mixed" : "inbox.deleteForeverDialog.description"
+    Dialog()
+      .title(String(localized: empty ? emptyTitle : "selection.deleteForever"))
+      .message(String(localized: empty ? "inbox.emptyDialog.description" : explanation))
+      .buttons([
+        {
+          label: String(localized: "inbox.emptyDialog.confirm"),
+          color: .destructive,
+          // A deferred button would run after dismissal cleared the request.
+          shouldCloseOnPress: false,
+          onPress: {
+            if let action = request {
+              onDismiss()
+              onConfirm(action)
+            }
+          },
+        },
+        { label: String(localized: "common.cancel"), color: .cancel },
+      ])
+      .presented(Binding(get: request != none, set: { on in if !on { onDismiss() } }))
+  }
+}

@@ -1,10 +1,7 @@
-import Illustrations
-import InboxAlia
-import Mailbox
+import Shell
 
-/// A label's messages (`/label/<name>`): the list panel reads the label from the address.
 struct LabelScreen: View {
   let name: String
 
-  var body: some View { InboxAliaPanel() }
+  var body: some View { MailFolderPage() }
 }

@@ -43,10 +43,18 @@ func without(_ page: MessagePage, _ ids: Set<String>) -> MessagePage {
 /// The lists as they were before a move: put back when the move fails or is undone.
 public struct ListSnapshot {
   let values: [(QueryKey, Paged<MessagePage>)]
+  let owner: MailOwner
 
   /// Every list as it was.
-  public func restore() {
-    for (key, value) in values { QueryCache.shared.set(key, value) }
+  public func restore(excluding deleted: Set<String> = []) {
+    guard owner.current else { return }
+    for (key, value) in values {
+      if deleted.isEmpty {
+        QueryCache.shared.set(key, value)
+      } else {
+        QueryCache.shared.set(key, value.mapPages { page in without(page, deleted) })
+      }
+    }
   }
 }
 
@@ -65,7 +73,7 @@ public func removeFromLists(_ conversation: [Message]) -> ListSnapshot {
       QueryCache.shared.set(key, paged.mapPages { page in without(page, ids) })
     }
   }
-  return ListSnapshot(values: values)
+  return ListSnapshot(values: values, owner: MailOwner())
 }
 
 /// Whether a key is one of the person's mail reads that a change makes stale: the lists, the conversations, the search's results, the
@@ -88,32 +96,26 @@ public func specialMailbox(_ mailboxes: [Mailbox], _ specialUse: String) -> Mail
 }
 
 /// Every message back to the folder it came from, one request per folder (`moveBack`).
-func moveBack(_ origins: [(String, String)]) async throws {
+func moveBack(_ api: EmailApi, _ origins: [(String, String)]) async throws {
   var byMailbox: [String: [String]] = [:]
   var order: [String] = []
   for (id, mailboxId) in origins {
     if byMailbox[mailboxId] == none { order.append(mailboxId) }
     byMailbox[mailboxId] = (byMailbox[mailboxId] ?? []) + [id]
   }
-  for mailboxId in order { try await mailApi().bulkMoveMessages(byMailbox[mailboxId] ?? [], mailboxId) }
+  for mailboxId in order { try await api.bulkMoveMessages(byMailbox[mailboxId] ?? [], mailboxId) }
 }
 
 /// The success toast of a move, with Undo when there is a folder to go back to (`toastWithUndo`).
-func toastWithUndo(_ message: String, _ snapshot: ListSnapshot, _ origins: [(String, String)]) {
+func toastWithUndo(_ message: String, _ snapshot: ListSnapshot, _ origins: [(String, String)], deleted: Set<String> = []) {
   if origins.isEmpty {
     toast.success(message)
     return
   }
   toast(message, action: String(localized: "common.undo"), onAction: {
-    snapshot.restore()
-    Task {
-      do {
-        try await moveBack(origins)
-      } catch {
-        toast.error(String(localized: "ui.mutations.undoFailed"))
-      }
-      invalidateMailViews()
-    }
+    guard snapshot.owner.current else { return }
+    snapshot.restore(excluding: deleted)
+    writeMail({ api in try await moveBack(api, origins) }, failure: "ui.mutations.undoFailed")
   })
 }
 
@@ -122,56 +124,36 @@ func toastWithUndo(_ message: String, _ snapshot: ListSnapshot, _ origins: [(Str
 public func setRead(_ conversation: [Message], _ seen: Bool, quiet: Bool = false) {
   let changed = conversation.filter { m in m.flags.seen != seen && !m.flags.draft }
   if changed.isEmpty { return }
-  Task {
-    do {
-      if changed.count == 1 {
-        try await mailApi().updateFlags(changed[0].id, ["seen": seen])
-      } else {
-        try await mailApi().bulkUpdateFlags(changed.map { m in m.id }, ["seen": seen])
-      }
-    } catch {
-      if !quiet { toast.error(String(localized: "ui.mutations.readFailed")) }
+  writeMail({ api in
+    if changed.count == 1 {
+      try await api.updateFlags(changed[0].id, ["seen": seen])
+    } else {
+      try await api.bulkUpdateFlags(changed.map { m in m.id }, ["seen": seen])
     }
-    invalidateMailViews()
-  }
+  }, failure: quiet ? none : "ui.mutations.readFailed")
 }
 
 /// Stars or unstars a message (`useToggleStar`).
 public func setStarred(_ messageId: String, _ starred: Bool) {
-  Task {
-    do {
-      try await mailApi().updateFlags(messageId, ["starred": starred])
-    } catch {
-      toast.error(String(localized: "ui.mutations.starFailed"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.updateFlags(messageId, ["starred": starred]) }, failure: "ui.mutations.starFailed")
 }
 
 /// Pins or unpins a message (`useTogglePin`).
 public func setPinned(_ messageId: String, _ pinned: Bool) {
-  Task {
-    do {
-      try await mailApi().updateFlags(messageId, ["pinned": pinned])
-    } catch {
-      toast.error(String(localized: "ui.mutations.pinFailed"))
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.updateFlags(messageId, ["pinned": pinned]) }, failure: "ui.mutations.pinFailed")
 }
 
 /// Adds or removes one label of a message (`useUpdateMessageLabels`).
 public func toggleLabel(_ message: Message, _ name: String) {
   let has = message.labels.contains(name)
-  Task {
-    do {
-      try await mailApi().updateLabels(message.id, add: has ? [] : [name], remove: has ? [name] : [])
-    } catch {
-      toast.error(String(localized: "ui.mutations.labelsFailed"))
-    }
-    invalidateMailViews()
-    QueryCache.shared.invalidate(where: { key in key.first == String.encode("labels") })
-  }
+  writeMail(
+    { api in try await api.updateLabels(message.id, add: has ? [] : [name], remove: has ? [name] : []) },
+    failure: "ui.mutations.labelsFailed",
+    invalidate: {
+      invalidateMailViews()
+      QueryCache.shared.invalidate(where: { key in key.first == String.encode("labels") })
+    },
+  )
 }
 
 /// Moves a conversation to a folder (`moveTo`): out of the lists at once, back if the server says no, Undo in its toast.
@@ -179,20 +161,18 @@ public func moveTo(_ conversation: [Message], _ mailboxId: String, _ kind: MoveK
   if conversation.isEmpty { return }
   let snapshot = removeFromLists(conversation)
   let origins = conversation.filter { m in m.mailboxId != mailboxId }.map { m in (m.id, m.mailboxId) }
-  Task {
-    do {
+  writeMail(
+    { api in
       if conversation.count == 1 {
-        try await mailApi().moveMessage(conversation[0].id, mailboxId)
+        try await api.moveMessage(conversation[0].id, mailboxId)
       } else {
-        try await mailApi().bulkMoveMessages(conversation.map { m in m.id }, mailboxId)
+        try await api.bulkMoveMessages(conversation.map { m in m.id }, mailboxId)
       }
-      toastWithUndo(moveToast(kind), snapshot, origins)
-    } catch {
-      snapshot.restore()
-      toast.error(String(localized: conversation.count == 1 ? "ui.mutations.archiveFailed" : "ui.mutations.moveFailed"))
-    }
-    invalidateMailViews()
-  }
+    },
+    failure: conversation.count == 1 ? "ui.mutations.archiveFailed" : "ui.mutations.moveFailed",
+    onSuccess: { toastWithUndo(moveToast(kind), snapshot, origins) },
+    onFailure: { snapshot.restore() },
+  )
 }
 
 /// Whether every message of a conversation is in Archive (`isArchived`).
@@ -212,41 +192,4 @@ public func archive(_ conversation: [Message], _ mailboxes: [Mailbox]) {
     return
   }
   moveTo(conversation, box.id, .archive)
-}
-
-/// Deletes a conversation (`deleteConversation`): to Trash, or for good for what is in Trash already (decided per message from where it
-/// is, never from the folder last browsed); Undo brings back what went to Trash.
-public func deleteConversation(_ conversation: [Message], _ mailboxes: [Mailbox]) {
-  if conversation.isEmpty { return }
-  let trash = specialMailbox(mailboxes, SPECIAL_TRASH)
-  let inTrash = conversation.filter { m in trash != none && m.mailboxId == trash?.id }
-  let toTrash = conversation.filter { m in !(trash != none && m.mailboxId == trash?.id) }
-  let snapshot = removeFromLists(conversation)
-  Task {
-    do {
-      if let box = trash {
-        if toTrash.count == 1 {
-          try await mailApi().moveMessage(toTrash[0].id, box.id)
-        } else if !toTrash.isEmpty {
-          try await mailApi().bulkMoveMessages(toTrash.map { m in m.id }, box.id)
-        }
-        if inTrash.count == 1 {
-          try await mailApi().deleteMessage(inTrash[0].id, permanent: true)
-        } else if !inTrash.isEmpty {
-          try await mailApi().bulkDeleteForever(inTrash.map { m in m.id })
-        }
-      } else {
-        for message in conversation { try await mailApi().deleteMessage(message.id) }
-      }
-      if trash == none || toTrash.isEmpty {
-        toast.success(String(localized: toTrash.isEmpty ? "ui.mutations.deletedForever" : "ui.mutations.trashed"))
-      } else {
-        toastWithUndo(String(localized: "ui.mutations.trashed"), snapshot, toTrash.map { m in (m.id, m.mailboxId) })
-      }
-    } catch {
-      snapshot.restore()
-      toast.error(String(localized: "ui.mutations.deleteFailed"))
-    }
-    invalidateMailViews()
-  }
 }

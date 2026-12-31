@@ -1,9 +1,6 @@
-// The mail list: the Expo app's `InboxList`, the list panel beside the conversation from `lg` and the whole screen below it. Its
-// toolbar names the folder and its counts, with Search, Refresh, Mark as read and Compose; under it the folder's conversations, a row
-// each (BloomUI's `MailRow`), the pinned ones first and the rest in date sections; the next page is read as the end comes near. While
-// the first page is read it draws Bloom's skeleton, never a spinner; a failure says so with Try again, and an empty folder says what
-// will be there.
-
+// Mailbox and live search keep their paged VirtualList. ThreadViewport owns
+// the edge of a swipe and MailRow shares the thread reader’s row geometry.
+import AppShell
 import AskAlia
 import EmailApi
 import InboxAlia
@@ -24,6 +21,7 @@ import OxyAccountSheet
 import Session
 import SettingsDialog
 import ShellKit
+import ToolbarActions
 
 
 /// A folder's title in the toolbar (`mailboxTitle`): the folder's name, Starred, or the label's.
@@ -128,20 +126,21 @@ public func rowData(_ group: ThreadGroup, locale: String, now: Date, showPreview
     starred: message.flags.starred,
     hasAttachment: !fileAttachments(message).isEmpty,
     threadCount: group.threadCount,
+    draft: message.flags.draft,
   )
 }
 
 /// The list panel: the folder the address names, once the folders are read.
 public struct MailListPanel: View {
   private let session = Session.shared
-  @Query(key: mailboxesKey(), enabled: mailReadable())
+  @Query(key: mailboxesKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
-  @Query(key: labelsKey(), enabled: mailReadable())
+  @Query(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   @Environment(\.pathname) private var pathname
 
   public var body: some View {
-    let source = listSource(pathname, mailboxes.value ?? [])
+    let source = listSource(ListState.shared.listPath(pathname), mailboxes.value ?? [])
     let title = session.signedIn ? listTitle(source, mailboxes.value ?? [], labels.value ?? []) : String(localized: "drawer.mailboxes.Inbox")
     if !session.signedIn && !session.resolving {
       MailListFrame(title: title, subtitle: none) {
@@ -195,31 +194,68 @@ struct MailListToolbar: View {
   let subtitle: String?
   let actions: Bool
   var onRefresh: () -> Void = {}
-  /// A pull or Refresh is reading the list again: Refresh shows Bloom's busy state (`busy: pulling`).
+  /// Refresh must not start a second request while pulling.
   var refreshing: Bool = false
   var onMarkRead: () -> Void = {}
   /// Trash or Spam with mail in it: "Empty Trash" / "Empty Spam" (`inbox.emptyTrash`), which asks first.
   var emptyLabel: String? = none
   var onEmpty: () -> Void = {}
 
+  func commands() -> [ToolbarAction] {
+    var items = [
+      ToolbarAction(
+        id: "search",
+        label: String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()]),
+        icon: .search,
+        priority: 90,
+        visible: threadSplit(),
+        onPress: { push(href: "/search") },
+      ),
+      ToolbarAction(
+        id: "refresh",
+        label: String(localized: "inbox.refresh"),
+        icon: .refresh,
+        overflow: .always,
+        disabled: refreshing,
+        onPress: { onRefresh() },
+      ),
+      ToolbarAction(
+        id: "read",
+        label: String(localized: "message.actions.markRead"),
+        icon: .mailCheck,
+        overflow: .always,
+        onPress: { onMarkRead() },
+      ),
+    ]
+    if let empty = emptyLabel {
+      items.append(ToolbarAction(
+        id: "empty", label: empty, icon: .deleteBinLine, group: "empty",
+        overflow: .always, destructive: true, onPress: { onEmpty() },
+      ))
+    }
+    return items
+  }
+
   var body: some View {
     TopToolbar(title)
+      .titleAlign(.start)
+      .titleWeight(.semibold)
+      .titleReveal(.always)
+      .presentation(.floating)
+      .navigationBarBackButtonHidden()
       .subtitle(subtitle ?? "")
-      .toolbar(
-        HStack(alignment: .center, spacing: .xs) {
-          if actions {
-            // Alia about the Inbox (`ask`): her likeness and her name, opening her sheet.
-            Button(GemieAvatarIcon(), Text(String(localized: "inbox.askAlia"))).style(.plain).onPress { askAlia() }
-            Button(Icon(.search)).style(.plain).label(String(localized: "inbox.searchInMailbox", args: ["mailbox": title.lowercased()])).onPress { push(href: "/search") }
-            Button(Icon(.refresh)).style(.plain).label(String(localized: "inbox.refresh")).loading(refreshing).onPress { onRefresh() }
-            Button(Icon(.mailCheck)).style(.plain).label(String(localized: "message.actions.markRead")).onPress { onMarkRead() }
-            if let empty = emptyLabel {
-              Button(Icon(.deleteBinLine), Text(empty)).style(.plain).onPress { onEmpty() }
-            }
-            Button(Icon(.edit)).style(.plain).label(String(localized: "inbox.composeFabLabel")).onPress { push(href: "/compose") }
-          }
-        },
-      )
+      .toolbarLeading { MailMenuButton() }
+      .toolbar {
+        if actions {
+          ToolbarActions(
+            actions: commands(),
+            overflowLabel: String(localized: "message.actions.more"),
+            persistent: {
+              AskAliaButton(label: String(localized: "inbox.askAlia"), compact: true)
+            },
+          )
+        }
+      }
       .inPage()
   }
 }
@@ -236,8 +272,7 @@ struct MailListBody: View {
   @Environment(\.pathname) private var pathname
   /// A pull (or Refresh) is reading the list again: its spinner is the pull's, never every background read's (`pulling`).
   @State private var pulling: Bool = false
-  /// "Empty Trash" asks first (`emptyDialog`).
-  @State private var confirmEmpty: Bool = false
+  @State private var pendingDeletion: MailDeletion? = none
   /// The person's reminders, in the Inbox (`useReminders`).
   @Query(key: remindersKey(), enabled: mailReadable() && isInboxSource(source, mailboxes))
   private var reminders: ReminderPage = { signal in try await mailApi().listReminders(cancellation: signal) }
@@ -253,8 +288,6 @@ struct MailListBody: View {
   }
   /// The row whose snooze sheet is open (`snoozeTargetId`).
   @State private var snoozing: String? = none
-  /// "Delete forever" for the rows chosen in Trash or Spam asks first.
-  @State private var confirmDeleteForever: Bool = false
 
   /// The folder the list reads, when it is one (not Starred or a label).
   func folder() -> Mailbox? {
@@ -263,7 +296,7 @@ struct MailListBody: View {
     return none
   }
 
-  /// Trash or Spam (`restoreKind`): the first action puts mail back in the Inbox, and Delete there is for good.
+  /// The first action in Trash and Spam returns mail to the Inbox. Empty removes the whole folder permanently.
   func restoreKind() -> String? {
     let special = folder()?.specialUse ?? ""
     if special == SPECIAL_TRASH { return "trash" }
@@ -290,7 +323,7 @@ struct MailListBody: View {
     if message.flags.draft {
       push(href: "/compose?draftId=\(percentEncoded(message.id))")
     } else {
-      push(href: "/conversation/\(percentEncoded(message.id))")
+      openMailConversation(message.id, from: pathname)
     }
   }
 
@@ -321,29 +354,6 @@ struct MailListBody: View {
   func removing(_ conversation: [Message]) -> [Message] {
     leaveRemovedRows(rows(), conversation, source: source, mailboxes: mailboxes, pathname: pathname)
     return conversation
-  }
-
-  /// What a row's command does (`MessageRow`'s actions and `handleSwipeAction`).
-  func run(_ key: String, _ group: ThreadGroup) {
-    let id = group.row.id
-    switch key {
-    case "select":
-      ListState.shared.choose(id, true, list: listKey())
-    case "archive":
-      archive(removing(conversationOf(id)), mailboxes)
-    case "delete":
-      deleteConversation(removing(conversationOf(id)), mailboxes)
-    case "read":
-      setRead(conversationOf(id), group.unread)
-    case "mark-read":
-      setRead(conversationOf(id), true)
-    case "pin":
-      togglePin(group.row, conversationOf(id), rowPinned: group.pinned)
-    case "snooze":
-      snoozing = id
-    default:
-      break
-    }
   }
 
   /// The rows chosen here.
@@ -389,29 +399,66 @@ struct MailListBody: View {
     ListState.shared.clear()
   }
 
-  /// Deletes the rows chosen: to Trash, or for good what is in Trash already (`deleteSelection`).
-  func deleteSelection() {
-    if specialMailbox(mailboxes, SPECIAL_TRASH) == none {
-      toast.error(String(localized: "inbox.toast.trashUnavailable"))
-      return
+  func deleteMail(_ target: MailDeleteTarget, confirming pending: MailDeletion? = none) {
+    let messages: [Message]
+    switch target {
+    case let .row(id): messages = conversationOf(id)
+    case .selection: messages = chosenConversations()
+    case let .empty(id):
+      guard id == folder()?.id else { return }
+      messages = []
+    case .reader: return
     }
-    deleteConversation(removing(chosenConversations()), mailboxes)
-    ListState.shared.clear()
+    let action = MailDeletion(target, source: listKey(), messages: messages, mailboxes: mailboxes)
+    action.run(
+      confirming: pending,
+      ask: { request in pendingDeletion = request },
+      before: { removed in
+        leaveRemovedRows(rows(), removed, source: source, mailboxes: mailboxes, pathname: pathname)
+        if case .row = target { return }
+        ListState.shared.clear()
+      },
+    )
   }
 
-  /// The selection's Delete (`handleBulkDelete`): in Trash and Spam it is for good, so it asks first; the whole folder of them is
-  /// emptied (after asking), any other whole folder goes to Trash.
+  /// What a row's command does (`MessageRow`'s actions and `handleSwipeAction`).
+  func run(_ key: String, _ group: ThreadGroup) {
+    let id = group.row.id
+    switch key {
+    case "select":
+      ListState.shared.choose(id, true, list: listKey())
+    case "archive":
+      archive(removing(conversationOf(id)), mailboxes)
+    case "delete":
+      deleteMail(.row(id))
+    case "read":
+      setRead(conversationOf(id), group.unread)
+    case "mark-read":
+      setRead(conversationOf(id), true)
+    case "pin":
+      togglePin(group.row, conversationOf(id), rowPinned: group.pinned)
+    case "snooze":
+      snoozing = id
+    default:
+      break
+    }
+  }
+
+  func askToEmpty() {
+    if let box = folder(), restoreKind() != none { deleteMail(.empty(box.id)) }
+  }
+
   func bulkDelete() {
     if wholeFolder() {
       if restoreKind() != none {
-        confirmEmpty = true
+        askToEmpty()
         return
       }
       if !folderMove(SPECIAL_TRASH) { toast.error(String(localized: "inbox.toast.trashUnavailable")) }
       ListState.shared.clear()
       return
     }
-    if restoreKind() != none { confirmDeleteForever = true } else { deleteSelection() }
+    deleteMail(.selection)
   }
 
   /// Star (`handleBulkStar`): stars them all unless every row is starred already.
@@ -481,6 +528,7 @@ struct MailListBody: View {
     return MailRow(
       data: data,
       strings: rowStrings(),
+      rowKey: onOpen == none ? group.row.id : "brief:\(group.row.id)",
       active: active == group.row.id,
       onPress: { if let run = onOpen { run() } else { open(group) } },
       onCheckedChange: { on in ListState.shared.choose(group.row.id, on, list: listKey()) },
@@ -497,21 +545,20 @@ struct MailListBody: View {
   /// A reminder about a message opens its conversation; one of its own opens the sheet that edits it.
   func openReminder(_ reminder: Reminder) {
     if let id = reminder.relatedMessageId, !id.isEmpty {
-      push(href: "/conversation/\(percentEncoded(id))")
+      openMailConversation(id, from: pathname)
     } else {
       editing = reminder
     }
   }
 
-  /// A heading over its rows (`sectionHeader`): its title in small capitals and, when it counts them, how many rows it heads.
   func heading(_ section: ListSection, _ count: Int?) -> View {
     HStack(alignment: .firstTextBaseline, spacing: .xs) {
-      Text(sectionTitle(section)).font(.caption1).weight(.semibold).textCase(.uppercase).tracking(0.5).foregroundStyle(.secondaryText)
-      if let n = count { Text("\(n)").font(.caption2).weight(.medium).foregroundStyle(.tertiaryText) }
+      Text(sectionTitle(section)).font(.headline).weight(.semibold).foreground(.muted)
+      if let n = count { Text("\(n)").font(.body2).foreground(.muted) }
     }
     .padding(.horizontal, .md)
-    .padding(.top, .lg)
-    .padding(.bottom, .sm)
+    .padding(.top, .md)
+    .padding(.bottom, .xs)
     .role(.header)
   }
 
@@ -520,7 +567,7 @@ struct MailListBody: View {
     case let .heading(section, _, count):
       heading(section, count)
     case let .row(group):
-      messageRow(group, active, now)
+      ListRows { messageRow(group, active, now) }.padding(.vertical, .xs)
     case let .reminder(reminder):
       ReminderRow(
         reminder: reminder,
@@ -530,7 +577,7 @@ struct MailListBody: View {
         onDelete: { deleteReminder(reminder._id) },
       )
     case let .unreadable(row, _):
-      UnreadableRow(row: row, onOpen: { id in push(href: "/conversation/\(percentEncoded(id))") })
+      UnreadableRow(row: row, onOpen: { id in openMailConversation(id, from: pathname) })
     }
   }
 
@@ -597,7 +644,7 @@ struct MailListBody: View {
         refreshing: pulling,
         onMarkRead: { markAllRead(messages) },
         emptyLabel: emptyLabel(),
-        onEmpty: { confirmEmpty = true },
+        onEmpty: { askToEmpty() },
       )
     }
   }
@@ -610,7 +657,7 @@ struct MailListBody: View {
     // Nobody in front: the brief's rows rest, as its actions do (`actionsReady`).
     if !mailReadable() { return }
     markBriefOpened(messageId)
-    push(href: "/conversation/\(percentEncoded(messageId))")
+    openMailConversation(messageId, from: pathname)
   }
 
   /// A message the brief names, drawn as the list draws it when the list holds it, with the brief's note (`renderMessage`).
@@ -663,47 +710,39 @@ struct MailListBody: View {
     let briefHolds = !shownAbove.isEmpty
     let active = openConversationId(pathname) ?? ListState.shared.cursor
     Group {
-      ListShortcuts(groups: groups, source: source, mailboxes: mailboxes)
-      VirtualList(lines, { entry in line(entry.item, active, now) })
-        .itemKey { line, _ in line.id }
-        .emptyState(briefHolds ? Group {} : empty())
-        .refreshable({ refreshing: pulling, onRefresh: { pull() } })
-        // Back to where it was in this folder, for this account (`useScrollRestoration`).
-        .restorationKey("mailbox:\(Session.shared.accountId ?? ""):\(sourceKey(source))")
-        .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
-        .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
-        .headerContent(
-          VStack(alignment: .leading, spacing: .none) {
-            banner(groups)
-            // Mail that did not leave, over every list (`UndeliveredBanner`).
-            UndeliveredBanner(mailboxes: mailboxes)
-            if briefVisible() {
-              DailyBriefCard(
-                listRow: { item in briefRow(item, groups, active, now) },
-                onOpen: { id in openBriefItem(id) },
-                onAction: { action in askAlia(prompt: action.prompt, messageIds: action.messageIds) },
-              )
-            }
-          },
-        )
-        .topToolbar(toolbar(groups, messages))
-        .frame(width: .full, height: .full)
-      Dialog()
-        .title(String(localized: restoreKind() == "spam" ? "inbox.emptySpam" : "inbox.emptyTrash"))
-        .message(String(localized: "inbox.emptyDialog.description"))
-        .buttons([
-          { label: String(localized: "inbox.emptyDialog.confirm"), color: .destructive, onPress: { if let box = folder() { emptyMailbox(box.id) }; ListState.shared.clear() } },
-          { label: String(localized: "common.cancel"), color: .cancel },
-        ])
-        .presented(Binding(get: confirmEmpty, set: { on in confirmEmpty = on }))
-      // Delete in Trash and Spam is for good: it asks first.
-      Dialog()
-        .title(String(localized: "selection.deleteForever"))
-        .buttons([
-          { label: String(localized: "inbox.emptyDialog.confirm"), color: .destructive, onPress: { deleteSelection() } },
-          { label: String(localized: "common.cancel"), color: .cancel },
-        ])
-        .presented(Binding(get: confirmDeleteForever, set: { on in confirmDeleteForever = on }))
+      ListShortcuts(groups: groups, source: source, mailboxes: mailboxes, onDelete: { id in deleteMail(.row(id)) })
+      ThreadViewport {
+        VirtualList(lines, { entry in line(entry.item, active, now) })
+          .itemKey { line, _ in line.id }
+          .emptyState(briefHolds ? Group {} : empty())
+          .refreshable({ refreshing: pulling, onRefresh: { pull() } })
+          // Back to where it was in this folder, for this account (`useScrollRestoration`).
+          .restorationKey("mailbox:\(Session.shared.accountId ?? ""):\(sourceKey(source))")
+          .onEndReached(pages.hasMore ? { Task { try? await pages.loadMore() } } : none, 0.3)
+          .footerContent(VStack(spacing: .none) { if pages.isLoadingMore { ListSkeleton(count: 2) } })
+          .headerContent(
+            VStack(alignment: .leading, spacing: .none) {
+              banner(groups)
+              // Mail that did not leave, over every list (`UndeliveredBanner`).
+              UndeliveredBanner(mailboxes: mailboxes)
+              if briefVisible() {
+                DailyBriefCard(
+                  listRow: { item in briefRow(item, groups, active, now) },
+                  onOpen: { id in openBriefItem(id) },
+                  onAction: { action in askAlia(prompt: action.prompt, messageIds: action.messageIds) },
+                )
+              }
+            },
+          )
+          .topToolbar(toolbar(groups, messages))
+          .frame(width: .full, height: .full)
+      }
+      .frame(width: .full, height: .full)
+      MailDeleteDialog(
+        pending: pendingDeletion,
+        onConfirm: { request in deleteMail(request.target, confirming: request) },
+        onDismiss: { pendingDeletion = none },
+      )
     }
     .sheet(
       editing != none,

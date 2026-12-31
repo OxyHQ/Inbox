@@ -430,7 +430,8 @@
     "composeFab": "Scrivi una nuova email",
     "composeFabLabel": "Scrivi",
     "deleteForeverDialog": {
-      "description": "Elimina definitivamente i messaggi selezionati. Non si può annullare."
+      "description": "Elimina definitivamente i messaggi selezionati. Non si può annullare.",
+      "mixed": "Solo i messaggi già nel cestino verranno eliminati definitivamente. Gli altri verranno spostati nel cestino."
     },
     "emptyAllCaught": "Sei in pari.",
     "emptyByView": {

@@ -430,7 +430,8 @@
     "composeFab": "Neue E-Mail verfassen",
     "composeFabLabel": "Verfassen",
     "deleteForeverDialog": {
-      "description": "Löscht die ausgewählten Nachrichten endgültig. Das kann nicht rückgängig gemacht werden."
+      "description": "Löscht die ausgewählten Nachrichten endgültig. Das kann nicht rückgängig gemacht werden.",
+      "mixed": "Nur Nachrichten, die bereits im Papierkorb liegen, werden endgültig gelöscht. Die übrigen werden in den Papierkorb verschoben."
     },
     "emptyAllCaught": "Du bist auf dem aktuellen Stand.",
     "emptyByView": {

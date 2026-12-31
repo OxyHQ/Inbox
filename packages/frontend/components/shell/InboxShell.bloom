@@ -1,26 +1,20 @@
-// The mail workspace (the Expo app's `MailboxShell` and `mailWorkspace.ts`): BloomUI's `AppShell`, its panels framed from `md` with
-// the reveal drawer below `lg`, around the list beside the routed screen (BloomUI's `AppShellPanels`: the list 380 wide, 320 to 480,
-// from `lg`; one panel at a time below it, the conversation and the composer in front of the list); at `/search` the list panel is
-// the search. Subscriptions is a page of the
-// whole width. The compact window's bottom bar holds Inbox, Search and Settings with Compose beside them.
-
+// The same bounded workspace as the other readers. AppShell owns the navigation
+// column. ThreadPanels owns both panes and the single gutter between them.
 import AppShell
 import EmailApi
+import Illustrations
 import InboxSettings
 import MailAttention
-import MailList
 import MailLive
 import MailReads
+import MailSelection
 import Mailbox
+import Routes
 import SearchList
+import SearchSession
 import Session
 import ShellKit
 import Sidebar
-
-/// Whether the address is a screen that takes the list's place below `lg`: a conversation, the composer, Subscriptions.
-public func detailInFront(_ pathname: String) -> Bool {
-  pathname == "/compose" || pathname.hasPrefix("/compose?") || pathname.contains("/conversation/") || pathname == "/subscriptions"
-}
 
 public struct InboxShell: View {
   let stack: View
@@ -29,33 +23,30 @@ public struct InboxShell: View {
   @Environment(\.pathname) private var pathname
 
   public var body: some View {
-    let open = menu.open
-    let collapsed = sidebarState.collapsed
+    let split = threadSplit()
+    let expanded = sidebarWidth(.md, collapsed: false)
+    let folded = sidebarWidth(.md, collapsed: true)
     AppShell(
       style: .docked,
-      presentation: .framed,
+      presentation: .flat,
       scroll: .bounded,
+      independentPanelColors: true,
+      expandedNavWidth: expanded,
+      mainWidth: panelExpansionWidth() - expanded,
+      compactGutter: 0.0,
+      navWidth: sidebarState.collapsed && Viewport.shared.wide ? folded : expanded,
       sidebar: InboxSidebar(form: .docked),
-      main: AppShellPanels(
-        id: "mail",
-        width: 380.0,
-        minWidth: 320.0,
-        maxWidth: 480.0,
-        show: detailInFront(pathname) ? .detail : .list,
-        resizeLabel: String(localized: "inbox.resizePanes"),
-        list: { if pathname.hasPrefix("/search") { SearchListPanel() } else { MailListPanel() } },
-        detail: { stack },
-      ),
-      bar: Session.shared.signedIn ? InboxBottomBar() : none,
       mobileSidebar: InboxSidebar(form: .drawer),
+      rail: InboxSidebar(form: .rail),
+      railWidth: folded,
+      keepRail: split,
+      main: MailWorkspace(stack: stack),
       drawer: .reveal,
-      drawerOpen: Binding(get: open, set: { on in if on { menu.show() } else { menu.hide() } }),
-      navWidth: sidebarWidth(.sm, collapsed: collapsed && !open, hasAction: true),
-      expandedNavWidth: sidebarWidth(.sm, collapsed: false, hasAction: true),
-      // The menu button on every root screen's top toolbar, where the shell has a drawer (Bloom's AppShell, one for every app).
-      menuButton: true,
-      menuLabel: String(localized: "search.openMenu"),
+      drawerOpen: Binding(get: menu.open, set: { on in if on { menu.show() } else { menu.hide() } }),
     )
+    .frame(width: .full, height: .full)
+    .background(.background)
+    .onChange(of: split) { _, wide in if wide { menu.hide() } }
     // The mail's live events on Oxy's one connection, per account (`useInboxSocket`): new mail, counts, changes.
     .task(id: Session.shared.accountId ?? "") {
       guard Session.shared.accountId != none else { return }
@@ -73,8 +64,80 @@ public struct InboxShell: View {
   }
 }
 
-/// The compact window's bottom bar (`InboxBottomBar`): Inbox, Search and Settings, with Compose beside them.
-struct InboxBottomBar: View {
+/// The stack owns Back and stays in the same pane through a resize. On phones
+/// the folder and search destinations display their own list in that pane.
+/// Once the window fits both, the list moves to the resizable leading column.
+private struct MailWorkspace: View {
+  let stack: View
+  @Environment(\.pathname) private var pathname
+
+  var body: some View {
+    let split = threadSplit()
+    let destination = mailDestination(pathname)
+    ThreadPanels(
+      split: split,
+      reading: true,
+      docked: split,
+      hideList: destination == .standalone,
+      resize: PanelResize(
+        id: "mail",
+        width: 380.0,
+        minWidth: 320.0,
+        maxWidth: 480.0,
+        resizeLabel: String(localized: "inbox.resizePanes"),
+      ),
+      list: {
+        PerAccount { if destination.searching { SearchListPanel() } else { MailListPanel() } }
+      },
+      detail: { MailRoutePane(stack: stack) },
+    )
+    .task(id: Session.shared.accountId ?? "") { ListState.shared.visit(pathname) }
+    .onChange(of: pathname) { _, path in ListState.shared.visit(path) }
+  }
+}
+
+/// Folder, label and inbox all use the same destination.
+public struct MailFolderPage: View {
+  public var body: some View {
+    if threadSplit() { MessageDetailEmpty() } else { MailListPanel() }
+  }
+}
+
+/// The bottom bar belongs to the pane, not to an entry in its history. Typing
+/// updates the field and the results without invalidating the shell. Read the
+/// shared query at event time so the field also works before folders arrive.
+private struct MailRoutePane: View {
+  let stack: View
+  @Environment(\.pathname) private var pathname
+
+  func folders() -> [Mailbox] {
+    let boxes: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
+    return boxes ?? []
+  }
+
+  func mode(_ destination: MailDestination) -> BottomToolbarMode {
+    if threadSplit() || !Session.shared.signedIn || !destination.compactBar { return .hidden }
+    if !destination.searching { return .tabs }
+    return BottomToolbarMode.search(
+      String(localized: "search.placeholder"),
+      text: SearchSession.shared.query,
+      onText: { text in SearchSession.shared.change(text, mailboxes: folders()) },
+    )
+    .onSubmit { text in
+      let boxes = folders()
+      if text != SearchSession.shared.query { SearchSession.shared.change(text, mailboxes: boxes) }
+      SearchSession.shared.submit(mailboxes: boxes)
+    }
+    .onClose { leaveSearch() }
+  }
+
+  var body: some View {
+    let destination = mailDestination(pathname)
+    PanelTabs(content: stack, bar: InboxBottomBar(), mode: mode(destination))
+  }
+}
+
+private struct InboxBottomBar: View {
   @Environment(\.pathname) private var pathname
 
   var body: some View {
@@ -85,9 +148,12 @@ struct InboxBottomBar: View {
     ])
     .selection(
       Binding(
-        get: pathname.hasPrefix("/search") ? "search" : "inbox",
-        // Settings is no place of its own: it opens the settings (`openSettings()`), the tab in front staying chosen.
-        set: { id in if id == "search" { push(href: "/search") } else if id == "inbox" { push(href: "/") } else if id == "settings" { openInboxSettings() } },
+        get: mailDestination(pathname).searching ? "search" : "inbox",
+        set: { id in
+          if id == "search" { push(Route.search) }
+          if id == "inbox" { push(Route.inbox) }
+          if id == "settings" { openInboxSettings() }
+        },
       ),
     )
     .action(FAB(Icon(.edit)).label(String(localized: "inbox.composeFab")).onPress { push(href: "/compose") })

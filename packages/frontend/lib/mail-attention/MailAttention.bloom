@@ -7,6 +7,7 @@
 import EmailApi
 import MailList
 import MailReads
+import MailSelection
 import Mailboxes
 
 /// Long enough to outlast a push's lag, short enough to stay small (`CLAIM_TTL_MS`).
@@ -46,7 +47,7 @@ public func isNonListRoute(_ pathname: String) -> Bool {
 public func viewingMailbox(_ pathname: String) -> String? {
   if isNonListRoute(pathname) { return none }
   let held: [Mailbox]? = QueryCache.shared.get(mailboxesKey())
-  guard let src = listSource(pathname, held ?? []) else { return none }
+  guard let src = listSource(ListState.shared.listPath(pathname), held ?? []) else { return none }
   if case let .mailbox(id) = src { return id }
   return none
 }

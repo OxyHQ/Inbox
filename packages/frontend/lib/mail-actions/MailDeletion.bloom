@@ -1,0 +1,124 @@
+// Row swipes, keyboard shortcuts, the selection and the reader all follow the
+// same policy. Only messages already in Trash can be deleted permanently.
+// Emptying a folder is a separate, explicit operation for Trash and Spam.
+import EmailApi
+import Mailboxes
+
+public enum MailDeleteTarget: Equatable {
+  case row(String)
+  case selection
+  case reader(String)
+  case empty(String)
+}
+
+public struct MailDeletion {
+  public let target: MailDeleteTarget
+  let owner: MailOwner
+  let source: String
+  let messages: [Message]
+  let trash: String?
+  let spam: String?
+  let folderCount: Int?
+
+  public init(_ target: MailDeleteTarget, source: String, messages: [Message], mailboxes: [Mailbox]) {
+    self.target = target
+    self.owner = MailOwner()
+    self.source = source
+    self.messages = messages
+    self.trash = specialMailbox(mailboxes, SPECIAL_TRASH)?.id
+    self.spam = specialMailbox(mailboxes, SPECIAL_SPAM)?.id
+    if case let .empty(id) = target {
+      self.folderCount = mailboxes.first(where: { box in box.id == id })?.totalMessages
+    } else {
+      self.folderCount = none
+    }
+  }
+
+  public var emptyingSpam: Bool {
+    if case let .empty(id) = target { return id == spam }
+    return false
+  }
+
+  public var emptyingFolder: Bool {
+    if case .empty = target { return true }
+    return false
+  }
+
+  public var needsConfirmation: Bool {
+    emptyingFolder || messages.contains(where: { m in m.mailboxId == trash })
+  }
+
+  public var mixed: Bool {
+    messages.contains(where: { m in m.mailboxId == trash }) && messages.contains(where: { m in m.mailboxId != trash })
+  }
+
+  /// A live update can move an item, change the members of a thread or make
+  /// a different message represent a selected row while the dialog is up.
+  /// Compare identities and folders, not unrelated changes such as read flags.
+  public func matches(_ pending: MailDeletion) -> Bool {
+    guard owner.current, pending.owner.current, source == pending.source, target == pending.target,
+          trash == pending.trash, spam == pending.spam, folderCount == pending.folderCount,
+          messages.count == pending.messages.count else { return false }
+    var selected: [String: String] = [:]
+    for m in pending.messages { selected[m.id] = m.mailboxId }
+    return selected.count == messages.count && messages.allSatisfy { m in selected[m.id] == m.mailboxId }
+  }
+
+  /// On confirmation the caller reconstructs the target from the current view.
+  /// Resolve the decision before advancing the reader or clearing a selection.
+  public func run(confirming pending: MailDeletion?, ask: (MailDeletion) -> Void, before: ([Message]) -> Void) {
+    guard owner.current else { return }
+    if let previous = pending {
+      guard previous.owner.current else { return }
+      guard matches(previous) else {
+        toast.error(String(localized: "ui.mutations.deleteFailed"))
+        return
+      }
+    } else if needsConfirmation {
+      ask(self)
+      return
+    }
+    if case let .empty(id) = target {
+      guard !id.isEmpty, id == trash || id == spam, folderCount != none else { return }
+      before([])
+      emptyMailbox(id)
+      return
+    }
+    guard !messages.isEmpty else { return }
+    guard let box = trash else {
+      toast.error(String(localized: "inbox.toast.trashUnavailable"))
+      return
+    }
+    before(messages)
+    remove(box)
+  }
+
+  func remove(_ box: String) {
+    let deleted = messages.filter { m in m.mailboxId == box }.map { m in m.id }
+    let moved = messages.filter { m in m.mailboxId != box }
+    let snapshot = removeFromLists(messages)
+    writeMail(
+      { api in
+        if moved.count == 1 {
+          try await api.moveMessage(moved[0].id, box)
+        } else if !moved.isEmpty {
+          try await api.bulkMoveMessages(moved.map { m in m.id }, box)
+        }
+        if deleted.count == 1 {
+          try await api.deleteMessage(deleted[0], permanent: true)
+        } else if !deleted.isEmpty {
+          try await api.bulkDeleteForever(deleted)
+        }
+      },
+      failure: "ui.mutations.deleteFailed",
+      onSuccess: {
+        if moved.isEmpty {
+          toast.success(String(localized: "ui.mutations.deletedForever"))
+        } else {
+          toastWithUndo(String(localized: "ui.mutations.trashed"), snapshot, moved.map { m in (m.id, m.mailboxId) }, deleted: Set(deleted))
+        }
+      },
+      onFailure: { snapshot.restore() },
+    )
+  }
+}

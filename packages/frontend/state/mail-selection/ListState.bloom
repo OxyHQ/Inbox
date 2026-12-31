@@ -2,9 +2,30 @@
 // conversation (a draft, which `j` and `k` choose but do not open), the rows chosen for a bulk action, with whether they stand for
 // the whole folder, and whether the keyboard shortcuts' help is open. One observable store: the list, its toolbar and the keys read it; leaving the folder ends the choosing.
 
+import ShellKit
+
 @Observable
 public final class ListState {
-  public static let shared = ListState()
+  static let scoped = AccountScoped(.whileInFront) { _ in ListState() }
+  public static var shared: ListState { scoped.current }
+
+  /// Readers and composers do not carry the source folder in their URL.
+  /// Only visiting a different folder changes the list beside them.
+  public private(set) var folder: String = "/"
+
+  public func visit(_ path: String) {
+    if mailDestination(path) == .folder && folder != path {
+      folder = path
+      cursor = none
+      clear()
+    }
+  }
+
+  /// A list kept behind another route stays subscribed to its own mailbox.
+  /// Entering Search or Settings must not start reading the Inbox.
+  public func listPath(_ path: String) -> String {
+    mailDestination(path) == .folder ? path : folder
+  }
 
   /// The row `j`/`k` chose when it opened nothing (`selectedMessageId` without a conversation open): a draft's.
   public private(set) var cursor: String? = none
@@ -41,9 +62,9 @@ public final class ListState {
 
   /// Chooses exactly these rows (`selectAll`); none ends the choosing.
   public func chooseAll(_ ids: [String], list: String) {
+    if ids.isEmpty || chosenList != list { wholeFolder = false }
     chosen = Set(ids)
     chosenList = list
-    if ids.isEmpty { wholeFolder = false }
   }
 
   /// Every message of the folder, or only the rows read again.

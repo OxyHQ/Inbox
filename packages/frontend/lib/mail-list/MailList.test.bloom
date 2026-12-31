@@ -1,11 +1,12 @@
 import EmailApi
+import MailActions
 import MailList
 import Mailboxes
 
 /// A message as the API sends it, with what a test changes.
-func wire(_ id: String, thread: String, date: String, seen: Bool = true, pinned: Bool = false, inReplyTo: String = "null") -> String {
+func wire(_ id: String, thread: String, date: String, seen: Bool = true, pinned: Bool = false, inReplyTo: String = "null", mailboxId: String = "m") -> String {
   """
-  {"_id":"\(id)","id":"\(id)","userId":"u","mailboxId":"m","messageId":"<\(id)@x>","threadId":"\(thread)",
+  {"_id":"\(id)","id":"\(id)","userId":"u","mailboxId":"\(mailboxId)","messageId":"<\(id)@x>","threadId":"\(thread)",
    "from":{"name":"","address":"ada@example.com"},"to":[{"name":"Bo","address":"bo@example.com"}],"cc":[],"bcc":[],
    "subject":"Hi","attachments":[{"fileId":"f","name":"a.png","contentType":"image/png","size":10,"contentId":null,"isInline":false}],
    "flags":{"seen":\(seen),"starred":false,"answered":false,"forwarded":false,"draft":false,"pinned":\(pinned)},
@@ -192,4 +193,56 @@ test("a selection moves to the row a reply renamed, drops a conversation no long
   #expect(next == Set(["reply", "b1"]))
   #expect(followSelectedRows(Set(["reply", "b1"]), groups) == none)
   #expect(followSelectedRows(Set(["sent-1"]), groups, kept: Set(["sent-1"])) == none)
+}
+
+// These checks never run the write. A pending action is an exact decision on
+// account, source, message ids and folders, not on row positions or subjects.
+func deletionBoxes(_ count: Int = 2) -> [Mailbox] {
+  [
+    Mailbox(id: "trash", name: "Trash", path: "Trash", specialUse: SPECIAL_TRASH, totalMessages: count, unseenMessages: 0, size: 0),
+    Mailbox(id: "spam", name: "Spam", path: "Spam", specialUse: SPECIAL_SPAM, totalMessages: 2, unseenMessages: 0, size: 0),
+  ]
+}
+
+test("a permanent selection cannot follow an account switch, folder move, new reply or replacement of a message") {
+  AccountScope.shared.follow { "first" }
+  defer { AccountScope.shared.follow { "" } }
+  let date = "2026-12-14T09:00:00Z"
+  let a = wire("a", thread: "t1", date: date, mailboxId: "trash")
+  let b = wire("b", thread: "t1", date: date, mailboxId: "trash")
+  let moved = wire("a", thread: "t1", date: date, mailboxId: "spam")
+  let boxes = deletionBoxes()
+  let selected = parsedList([a]).0
+  let pending = MailDeletion(.selection, source: "starred", messages: selected, mailboxes: boxes)
+  #expect(!selected.isEmpty)
+  #expect(pending.needsConfirmation)
+  #expect(pending.matches(pending))
+  #expect(!MailDeletion(.selection, source: "starred", messages: parsedList([b]).0, mailboxes: boxes).matches(pending))
+  #expect(!MailDeletion(.selection, source: "starred", messages: parsedList([a, b]).0, mailboxes: boxes).matches(pending))
+  #expect(!MailDeletion(.selection, source: "starred", messages: parsedList([moved]).0, mailboxes: boxes).matches(pending))
+  #expect(!MailDeletion(.selection, source: "trash", messages: selected, mailboxes: boxes).matches(pending))
+  #expect(!MailDeletion(.reader("a"), source: "starred", messages: selected, mailboxes: boxes).matches(pending))
+  AccountScope.shared.follow { "second" }
+  #expect(!MailDeletion(.selection, source: "starred", messages: selected, mailboxes: boxes).matches(pending))
+  AccountScope.shared.follow { "" }
+  #expect(!pending.matches(pending))
+}
+
+test("Trash decides permanence even in a mixed label and emptying checks the exact folder and count") {
+  AccountScope.shared.follow { "first" }
+  defer { AccountScope.shared.follow { "" } }
+  let date = "2026-12-14T09:00:00Z"
+  let a = wire("a", thread: "t1", date: date, mailboxId: "trash")
+  let b = wire("b", thread: "t1", date: date, mailboxId: "spam")
+  let boxes = deletionBoxes()
+  #expect(MailDeletion(.row("a"), source: "trash", messages: parsedList([a]).0, mailboxes: boxes).needsConfirmation)
+  #expect(!MailDeletion(.row("b"), source: "spam", messages: parsedList([b]).0, mailboxes: boxes).needsConfirmation)
+  let mixed = MailDeletion(.selection, source: "label", messages: parsedList([a, b]).0, mailboxes: boxes)
+  #expect(mixed.needsConfirmation)
+  #expect(mixed.mixed)
+  #expect(mixed.matches(MailDeletion(.selection, source: "label", messages: parsedList([b, a]).0, mailboxes: boxes)))
+  let empty = MailDeletion(.empty("trash"), source: "trash", messages: [], mailboxes: boxes)
+  #expect(empty.needsConfirmation)
+  #expect(!MailDeletion(.empty("trash"), source: "trash", messages: [], mailboxes: deletionBoxes(3)).matches(empty))
+  #expect(!MailDeletion(.empty("spam"), source: "spam", messages: [], mailboxes: boxes).matches(empty))
 }

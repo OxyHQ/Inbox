@@ -430,7 +430,8 @@
     "composeFab": "新しいメールを作成",
     "composeFabLabel": "作成",
     "deleteForeverDialog": {
-      "description": "選択したメッセージを完全に削除します。元に戻せません。"
+      "description": "選択したメッセージを完全に削除します。元に戻せません。",
+      "mixed": "ゴミ箱にあるメッセージだけが完全に削除されます。ほかのメッセージはゴミ箱に移動します。"
     },
     "emptyAllCaught": "すべて確認済みです。",
     "emptyByView": {

@@ -11,10 +11,11 @@ test("each swipe preference keeps its command on either side; archive is Move to
   #expect(swipeCommand("none", archived: false) == none)
 }
 
-test("the selection keeps the Inbox's actions, offers Restore or Not spam and Delete forever in Trash and Spam, and no Star for the folder") {
+test("the selection advertises irreversible deletion only in Trash or when emptying Spam") {
   #expect(selectionCommands(restore: none, archived: false, wholeFolder: false).map { $0.label } == ["selection.archive", "selection.delete", "selection.star", "selection.markRead"])
   #expect(selectionCommands(restore: "trash", archived: false, wholeFolder: false).map { $0.label } == ["message.actions.restore", "selection.deleteForever", "selection.star", "selection.markRead"])
-  #expect(selectionCommands(restore: "spam", archived: false, wholeFolder: false).map { $0.label } == ["message.actions.notSpam", "selection.deleteForever", "selection.star", "selection.markRead"])
+  #expect(selectionCommands(restore: "spam", archived: false, wholeFolder: false).map { $0.label } == ["message.actions.notSpam", "selection.delete", "selection.star", "selection.markRead"])
+  #expect(selectionCommands(restore: "spam", archived: false, wholeFolder: true).map { $0.label } == ["message.actions.notSpam", "selection.deleteForever", "selection.markRead"])
   #expect(selectionCommands(restore: none, archived: false, wholeFolder: true).map { $0.key } == ["archive", "delete", "read"])
   #expect(selectionCommands(restore: none, archived: true, wholeFolder: false)[0].label == "message.actions.moveToInbox")
 }

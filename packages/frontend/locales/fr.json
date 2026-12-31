@@ -430,7 +430,8 @@
     "composeFab": "Rédiger un nouveau courriel",
     "composeFabLabel": "Rédiger",
     "deleteForeverDialog": {
-      "description": "Supprime définitivement les messages sélectionnés. Cette action est irréversible."
+      "description": "Supprime définitivement les messages sélectionnés. Cette action est irréversible.",
+      "mixed": "Seuls les messages déjà dans la corbeille seront supprimés définitivement. Les autres seront placés dans la corbeille."
     },
     "emptyAllCaught": "Tout est à jour.",
     "emptyByView": {

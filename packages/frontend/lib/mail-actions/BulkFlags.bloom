@@ -7,14 +7,7 @@ import MailReads
 /// Sets `flags` on every message `ids` names; `failure` is the catalog key its toast says when the server says no, none to say nothing.
 public func setFlags(_ ids: [String], _ flags: [String: Bool], failure: String? = "ui.mutations.starFailed") {
   if ids.isEmpty { return }
-  Task {
-    do {
-      try await mailApi().bulkUpdateFlags(ids, flags)
-    } catch {
-      if let key = failure { toast.error(String(localized: key)) }
-    }
-    invalidateMailViews()
-  }
+  writeMail({ api in try await api.bulkUpdateFlags(ids, flags) }, failure: failure)
 }
 
 /// Pins a conversation's row, or unpins the whole conversation (`handlePin`): pin state is the conversation's, as the row shows it, so

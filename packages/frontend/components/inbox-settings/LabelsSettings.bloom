@@ -44,7 +44,7 @@ func labelFailure(_ error: Error, _ name: String, _ fallback: String) -> String 
 }
 
 struct LabelsSettings: View {
-  @Query(key: labelsKey(), enabled: mailReadable())
+  @Query(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
   @State private var newName = ""
   @State private var newColor = LABEL_COLORS[0]

@@ -1,0 +1,40 @@
+// Capture the account and its client at the gesture, before scheduling work.
+// PerAccount cancels view tasks, but a write outlives the row it removes.
+import EmailApi
+import MailReads
+
+struct MailOwner {
+  let key: String
+
+  init() { key = AccountScope.shared.key }
+
+  var current: Bool { !key.isEmpty && key == AccountScope.shared.key }
+}
+
+/// Only the original account may finish a write, restore a snapshot or undo it.
+func writeMail(
+  _ change: (EmailApi) async throws -> Void,
+  failure: String?,
+  success: String? = none,
+  onSuccess: (() -> Void)? = none,
+  onFailure: (() -> Void)? = none,
+  invalidate: () -> Void = { invalidateMailViews() },
+) {
+  let owner = MailOwner()
+  guard owner.current else { return }
+  let api = mailApi()
+  Task {
+    guard owner.current else { return }
+    do {
+      try await change(api)
+      guard owner.current else { return }
+      if let words = success { toast.success(String(localized: words)) }
+      if let done = onSuccess { done() }
+    } catch {
+      guard owner.current else { return }
+      if let restore = onFailure { restore() }
+      if let words = failure { toast.error(String(localized: words)) }
+    }
+    invalidate()
+  }
+}

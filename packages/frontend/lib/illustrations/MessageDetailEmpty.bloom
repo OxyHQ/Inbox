@@ -1,10 +1,9 @@
-// The reader with nothing chosen, beside the list (Mailbox) and under Alia's panel while it loads (InboxAlia): here, with the art, so
-// neither module has to import the other.
+// The same empty reader beside a folder or a search. The mail toolbar opens Alia on demand.
 
 /// The art's square in an empty state (`EmptyStateIllustration`'s 120).
 public let EMPTY_ART = 120.0
 
-/// The reader with nothing chosen (`MessageDetailEmpty`): what a folder's address shows beside its list from `lg`, centred in the
+/// The reader with nothing chosen (`MessageDetailEmpty`): what a folder's address shows beside its list in split view, centred in the
 /// panel.
 public struct MessageDetailEmpty: View {
   public var body: some View {

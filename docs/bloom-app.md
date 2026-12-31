@@ -25,19 +25,87 @@ the original code, module by module.
 
 ## Routes
 
-| Expo Router                                        | Bloom                                      |
-| -------------------------------------------------- | ------------------------------------------ |
-| `(inbox)/index.tsx` `/`                            | `app/index.bloom`                          |
-| `(inbox)/[view].tsx` `/sent`, `/drafts`…           | `app/[folder].bloom` (`view` is a keyword) |
-| `(inbox)/label/[name].tsx`                         | `app/label/[name].bloom`                   |
-| `(inbox)/conversation/[id].tsx`                    | `app/conversation/[id].bloom` (F3, partly) |
-| `(inbox)/compose.tsx`                              | to port (F4)                               |
-| `search/index.tsx`, `search/conversation/[id].tsx` | to port (F5)                               |
-| `subscriptions.tsx`, `settings/*`                  | to port (F6)                               |
-| `+not-found.tsx`                                   | `app/+not-found.bloom`                     |
+| Expo Router                                        | Bloom                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| `(inbox)/index.tsx` `/`                            | `app/index.bloom`                                              |
+| `(inbox)/[view].tsx` `/sent`, `/drafts`…           | `app/[folder].bloom` (`view` is a keyword)                     |
+| `(inbox)/label/[name].tsx`                         | `app/label/[name].bloom`                                       |
+| `(inbox)/conversation/[id].tsx`                    | `app/conversation/[id].bloom`                                  |
+| `(inbox)/compose.tsx`                              | `app/compose.bloom`                                            |
+| `search/index.tsx`, `search/conversation/[id].tsx` | `app/search/index.bloom`, `app/search/conversation/[id].bloom` |
+| `subscriptions.tsx`, `settings/*`                  | `app/subscriptions.bloom`, `app/settings/[[page]].bloom`       |
+| `+not-found.tsx`                                   | `app/+not-found.bloom`                                         |
 
-The list lives in the shell's list panel and reads the folder from the address; the routed screen is the detail beside it from
-`lg`, and takes the list's place below it for a conversation, the composer and Subscriptions (`components/shell/InboxShell.bloom`).
+## Reader layout
+
+`NavigationStack` resolves every address including the public home page. `PerAccount` resets the contents on an account
+switch, keeping the route. `ListState` remembers the folder behind a reader or composer for the current account and clears
+the selection when the user changes folders.
+
+`AppShell` owns the sidebar and `ThreadPanels` owns the folder list and reader. Bloom's `threadSplit()` chooses when
+they fit side by side. `PanelResize` remembers the divider width. A phone keeps the same stack inside `PanelTabs`, which
+switches between inbox tabs and search. Opening a conversation hides the tabs. Search and folders both use `ThreadViewport`
+around their paged `VirtualList` and `MailRow`, so swipe actions and the reading margins have one owner. The empty reader
+keeps Alia available through the toolbar action without loading a second chat.
+
+The frontend pins Bloom in `bloom.pin` and the Gemies SDK in `pins/Gemies.pin`. Use these revisions in a clean checkout.
+The reader declares one set of `ToolbarAction` values with labels, groups, priorities and handlers. Bloom's
+[ToolbarActions](https://github.com/OxyHQ/Bloom/blob/main/docs/toolbar-actions.mdx) measures the available space in the
+current column, accounts for navigation and the overflow button, and moves commands into More. Ordinary commands inherit
+the toolbar material. A destructive command keeps its semantic role in the menu.
+
+The folder uses the compact `AskAliaButton`. `InboxAliaHost` presents the shared sheet once at the root, so a change of
+toolbar or column count keeps an open conversation and draft. Pass localized `GemieSuggestion` values to the host. The
+composer lays them out in its column. Selecting a suggestion prepares a draft for review.
+
+### Checking the reader
+
+Run `bloom check --platform web,android`, `bloom test` and `bloom build web --renderer dom --release` from
+`packages/frontend`. The route tests in `state/shell-kit/MailDestination.test.bloom` cover the compact bar, search
+readers and full-width settings. `state/mail-selection/ListState.test.bloom` checks how opening a message, composing,
+switching folders and starting a fresh account affect the current folder, selection and keyboard cursor.
+
+For a local interaction check, use a separate test account with synthetic messages and keep network requests isolated.
+The DOM checks use these scenarios.
+
+- Open a private conversation URL while signed out. The sign-in screen must appear. The public home page remains at `/`.
+- Open Sent, read a message, resize from desktop to phone and back, then go back. Sent remains selected.
+- On a phone, open Search, type a query and open a result. The same bottom bar changes from tabs to search and then
+  hides in the reader. Going back restores search. On desktop, typing keeps the same search input focused.
+- Enter a draft subject, resize from 1280 to 412, 940 and 1240 points wide and verify the field and its text survive.
+- On a narrow phone, drag from the leading edge. The list should move with the finger, revealing the folders.
+  Back should close the drawer, keeping the previous folder and reading position.
+- Open Ask Alia from a folder. The ambient field should extend behind the cards, quick actions and composer to the
+  sheet edges, including when the keyboard opens. Type several letters, move the caret and clear the draft. The editor
+  should keep focus throughout. Expand the welcome cards and pick one. It should fill the draft without sending.
+- Pick a quick action and resize from 411 to 1160 to 320 and back. Expect one sheet, one
+  editor, the same unsent draft and the same folder on dismissal. Open the sheet again and verify the draft.
+- In the reader, count commands in the toolbar and More at each width. For an ordinary inbox message the same 15 actions
+  should each appear once. Check RTL, larger text, a split pane and a 320-point phone. A different folder can change
+  the set of commands.
+- Deliver the same synthetic `email:new` event twice. One new row should appear immediately. Check unread count,
+  marking a message as read, and a reload. The result should agree without accumulating hidden rows.
+
+### Deletion and account changes
+
+`MailDeletion` applies the same deletion policy to a row, keyboard shortcut, bulk selection or reader. The dialog holds the
+account, source, message IDs and folders the user saw. The action checks those values again before moving the reader or
+writing. `writeMail` captures Bloom's scoped HTTP client before starting asynchronous work. Subsequent requests, completion
+callbacks and Undo all belong to that account. The existing email endpoint expects `permanent=true` as a query parameter.
+The API path contains just the message ID.
+
+`lib/mail-list/MailList.test.bloom` checks confirmation against simulated account changes, incoming replies, folder moves,
+mixed labels and changed folder counts. `state/mail-selection/ListState.test.bloom` checks whole-folder selections.
+The interaction checks outside this repository use a separate build, an in-memory mailbox and intercepted HTTP.
+
+- Open a message in Trash, use Delete and cancel. Check that the reader stays put and there are zero writes. Confirming
+  should issue exactly one permanent delete for that ID. Repeat with the keyboard shortcut and a multi-row selection.
+- Empty Trash, then try again after switching accounts while the dialog is open. The second account must get zero writes.
+- Delete a selection that spans Trash and another folder, then switch accounts between the move and the permanent delete.
+  The second request must be cancelled. Switching after a move must also disable Undo for the other account.
+
+The synthetic setup lives outside the application. The Android build and physical-device checks are separate.
+The reader uses the existing mail API, authentication and live updates.
 
 ## Phases
 
@@ -63,20 +131,20 @@ The list lives in the shell's list panel and reads the folder from the address; 
 | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | Glyphs: inbox, mail open/check, the editor's                                   | Bloom `runtime/icons` (`inbox`, `mailOpen`, `mailCheck`, `formatClear`, `listOrdered`, `strikethrough`, `underline`) |
 | The inbox row                                                                  | BloomUI `Mail` module, `MailRow` (from the kit's `ListMail`)                                                         |
-| Swipe actions, hover actions, a row's checkbox                                 | to add to BloomUI (from the kit's `swipe-row`, `row-actions`)                                                        |
-| The mail thread and message cards, the quote toggle                            | BloomUI `Mail`'s `MailMessage` with its `trimmed` toggle (branch `bloomui-mail-thread`)                              |
+| Swipe actions, hover actions, a row's checkbox                                 | BloomUI `MailRow`, `MailRowSwipe` and `MailRowAction` inside `ThreadViewport`                                        |
+| The mail thread and message cards, the quote toggle                            | BloomUI `MailMessage` and the quote toggle                                                                           |
 | A safe, inline HTML view for a message body                                    | Bloom stdlib `HTML`: `sanitizeHTML`, `SafeHTML`, `HTMLContent` (web shadow root, Android WebView; iOS next)          |
-| A toolbar whose actions fold into More by room (the kit's `HeaderActions`)     | to add to Bloom; the conversation's toolbar shows them all for now                                                   |
-| The rich text editor and its toolbar, the compose surface, the recipient field | to add to BloomUI (from the kit's `note-editor`, `mail-compose`)                                                     |
+| A toolbar whose actions fold into More by room (the kit's `HeaderActions`)     | BloomUI `ToolbarActions` with `ToolbarAction` priorities and an overflow menu                                        |
+| The rich text editor and its toolbar, the compose surface, the recipient field | BloomUI `MailComposeSurface`, `RichTextEditor` and `TagField`                                                        |
 | The app's mark as a themed glyph                                               | Bloom's icon set, `.inbosh` (an `oxy:` drawing, like Mention's mark)                                                 |
 | A label's own colour on a glyph                                                | Bloom ADR 0019 (#2095): the view's `.seed(seedColor(label.color))`, its `.primary` at the theme's contrast, tested   |
-| Push tokens Oxy's registry accepts                                             | the registry takes Expo tokens; Bloom's `Notifications` gives FCM ones (a contract question for oxy)                 |
+| Push tokens Oxy's registry accepts                                             | Oxy accepts FCM tokens alongside Expo tokens (oxy #2745, #2748)                                                      |
 
-## Where it stands (2026-12-17)
+## Integration status (2026-12-31)
 
-- The finish is under way in parallel, one area each: the composer and the inline reply (F4), the lists (F2), the conversation's
-  rest (F3), search and Subscriptions (F5), settings and Ask Alia (F6), the web beta and the Android release (F7), and push (oxy's
-  registry and sender learn FCM tokens, additively; Expo tokens keep working until the cutover).
+- The Bloom reader, folder list, shared toolbar overflow and Ask Alia are wired to the app. Pixel checks with
+  synthetic mail cover narrow screens, both swipe edges and the unsent draft. They exercise the real views with a
+  separate session. The last column below still records owner verification on the signed-in production account.
 - Approved by the coordinator: the beta at `beta.inbo.sh` (Worker `inbox-web`, from every push to `bloom`, its domain declared in
   its wrangler config), the production Worker `inbox-web-production` prepared and switched off, `https://beta.inbo.sh` in Inbosh's
   `webOrigins`/`redirectUris` until the cutover, FCM push in oxy. The cutover itself waits for the parity matrix and a new OK.
@@ -205,7 +273,8 @@ Every step runs in CI or in Cloudflare, Play or GitHub settings, by someone with
 - Cards are not tinted: Bloom draws no tinted cards by design; the stale banner and the delivery notice use `Admonition`.
 - `theme-color` follows the account's colour (Bloom's theme), not the Expo app's fixed greys.
 - Subscriptions shows the shell's menu button and no Back (Bloom's toolbar rule: never both).
-- Delete in Trash and Spam asks first (the Expo dialog was declared but never drawn); Mark as read marks the whole folder on the server.
+- Deleting mail already in Trash and emptying Trash or Spam ask first. Deleting a message in Spam moves it to Trash.
+  Mark as read marks the whole folder on the server.
 - Bundles are not ported: unreachable in the Expo app (`bundleView` was never switched on).
 - No web push, as in the Expo app (oxy sends no Web Push).
 

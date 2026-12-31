@@ -1,8 +1,6 @@
-// The menu (the sidebar, docked from `lg` and the reveal drawer below it): whether the drawer is open, whether the docked sidebar is
-// folded to its rail and whether "More" shows the secondary mailboxes (the Expo app's `useEmailStore`: `sidebarCollapsed`,
-// `moreExpanded`, neither kept between launches). One observable store: the menu button of a screen opens the drawer, the sidebar
-// drawn once over the whole app (components/shell) reads it.
+// The mobile drawer opens independently of the docked sidebar. Bloom owns the temporary menu of a constrained rail.
 
+import AppShell
 import Sidebar
 
 @Observable
@@ -26,3 +24,16 @@ public final class MenuState {
 
 /// The docked sidebar's fold (the Expo app's `sidebarCollapsed`): one model the shell's column and the sidebar both read.
 public let inboxSidebarState = SidebarState(collapsed: false)
+
+/// Only a single-column window has a drawer. The rail owns its own toggle.
+public struct MailMenuButton: View {
+  public var body: some View {
+    if !threadSplit() {
+      SidebarMenuButton(
+        label: String(localized: "search.openMenu"),
+        onPress: { MenuState.shared.show() },
+        drawer: .belowLg,
+      )
+    }
+  }
+}

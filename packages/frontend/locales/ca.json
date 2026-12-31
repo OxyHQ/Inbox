@@ -430,7 +430,8 @@
     "composeFab": "Redacta un correu nou",
     "composeFabLabel": "Redacta",
     "deleteForeverDialog": {
-      "description": "Elimina definitivament els missatges seleccionats. No es pot desfer."
+      "description": "Elimina definitivament els missatges seleccionats. No es pot desfer.",
+      "mixed": "Només se suprimiran definitivament els missatges que ja són a la paperera. La resta es mouran a la paperera."
     },
     "emptyAllCaught": "Estàs al dia.",
     "emptyByView": {

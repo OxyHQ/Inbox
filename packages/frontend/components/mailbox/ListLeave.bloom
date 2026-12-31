@@ -2,6 +2,7 @@
 // conversation out of the list, and when it is the one open beside the list, the reading pane goes to its neighbour first, so the next
 // key acts on a conversation the person sees. Called before the action, while the list still holds the rows.
 
+import AppShell
 import EmailApi
 import MailList
 import MailSelection
@@ -13,6 +14,14 @@ public func openConversationId(_ pathname: String) -> String? {
   return none
 }
 
+/// Switching the reading pane should leave one Back step to the list.
+func openMailConversation(_ id: String, from path: String) {
+  let open = openConversationId(path)
+  if open == id { return }
+  let href = "/conversation/\(percentEncoded(id))"
+  if threadSplit() && open != none { replace(href: href) } else { push(href: href) }
+}
+
 /// Moves off the open (or chosen) conversation when `removed` takes it out of the list: to the next row that stays, the one before it at
 /// the end, else the list alone. A draft is chosen, not opened.
 public func leaveRemovedRows(_ groups: [ThreadGroup], _ removed: [Message], source: MailListSource, mailboxes: [Mailbox], pathname: String) {
@@ -22,8 +31,8 @@ public func leaveRemovedRows(_ groups: [ThreadGroup], _ removed: [Message], sour
   if !ids.contains(current) { return }
   let next = rowAfterRemoving(groups, current: current, removed: ids)
   ListState.shared.setCursor(next?.row.id)
-  // Below `lg` the list is the screen: nothing is open beside it.
-  if open == none || !Viewport.shared.wide { return }
+  // Only the split view has a conversation open beside the list.
+  if open == none || !threadSplit() { return }
   if let row = next, !row.row.flags.draft {
     replace(href: "/conversation/\(percentEncoded(row.row.id))")
   } else {

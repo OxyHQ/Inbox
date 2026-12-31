@@ -19,3 +19,32 @@ test("choosing rows starts afresh in another list, and the whole folder ends wit
   state.setWholeFolder(true)
   #expect(!state.wholeFolder)
 }
+
+test("a reader follows its folder across a resize, but never into another mailbox or account") {
+  let state = ListState()
+  state.visit("/sent")
+  state.choose("m1", true, list: "sent")
+  state.setCursor("m1")
+  state.visit("/conversation/m1")
+  #expect(state.listPath("/conversation/m1") == "/sent")
+  #expect(state.listPath("/compose?replyTo=m1") == "/sent")
+  #expect(state.listPath("/search/conversation/m1") == "/sent")
+  #expect(state.listPath("/search") == "/sent")
+  #expect(state.listPath("/settings") == "/sent")
+  #expect(state.selecting)
+  #expect(state.cursor == "m1")
+  state.visit("/label/Travel")
+  #expect(state.listPath("/conversation/m2") == "/label/Travel")
+  #expect(!state.selecting)
+  #expect(state.cursor == none)
+  #expect(ListState().listPath("/conversation/m2") == "/")
+}
+
+test("a whole-folder selection cannot migrate with a replacement list") {
+  let state = ListState()
+  state.chooseAll(["a"], list: "mailbox:inbox")
+  state.setWholeFolder(true)
+  state.chooseAll(["b"], list: "mailbox:trash")
+  #expect(!state.wholeFolder)
+  #expect(state.rows(in: "mailbox:trash") == Set(["b"]))
+}

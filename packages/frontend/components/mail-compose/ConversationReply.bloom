@@ -87,11 +87,17 @@ public struct ConversationReply: View {
 
 /// Edit as new (`useEditAsNew`): a message that was not delivered saved as a new draft and opened in the composer.
 public func editAsNew(_ message: Message) {
+  let owner = AccountScope.shared.key
+  guard !owner.isEmpty else { return }
+  let api = mailApi()
   Task {
     do {
-      let draft = try await mailApi().saveDraft(draftFromMessage(message))
+      let draft = try await api.saveDraft(draftFromMessage(message))
+      guard AccountScope.shared.key == owner else { return }
       invalidateMailViews()
       push(href: "/compose?draftId=\(percentEncoded(draft.id))")
-    } catch { toast.error(String(localized: "delivery.editAsNewError")) }
+    } catch {
+      if AccountScope.shared.key == owner { toast.error(String(localized: "delivery.editAsNewError")) }
+    }
   }
 }

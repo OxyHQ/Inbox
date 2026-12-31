@@ -53,13 +53,13 @@ public func swipeCommand(_ action: String, archived: Bool) -> RowCommand? {
 }
 
 /// The selection's actions (`SelectionToolbar`): Archive (Restore in Trash, Not spam in Spam, Move to Inbox when all of it is archived),
-/// Delete (for good in Trash and Spam), Star (not for the whole folder, which has no such request), Mark as read.
+/// Delete (for good in Trash, or when emptying Spam), Star (not for the whole folder, which has no such request), Mark as read.
 public func selectionCommands(restore: String?, archived: Bool, wholeFolder: Bool) -> [RowCommand] {
   var first = RowCommand(key: "archive", label: archived ? "message.actions.moveToInbox" : "selection.archive", icon: archived ? .inboxLine : .archiveLine)
   if let kind = restore {
     first = RowCommand(key: "archive", label: kind == "trash" ? "message.actions.restore" : "message.actions.notSpam", icon: .arrowGoBackLine)
   }
-  var out = [first, RowCommand(key: "delete", label: restore != none ? "selection.deleteForever" : "selection.delete", icon: .deleteBinLine, tone: .negative)]
+  var out = [first, RowCommand(key: "delete", label: restore == "trash" || (restore == "spam" && wholeFolder) ? "selection.deleteForever" : "selection.delete", icon: .deleteBinLine, tone: .negative)]
   if !wholeFolder { out.append(RowCommand(key: "star", label: "selection.star", icon: .starLine)) }
   out.append(RowCommand(key: "read", label: "selection.markRead", icon: .mailOpenLine))
   return out

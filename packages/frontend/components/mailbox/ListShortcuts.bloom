@@ -8,6 +8,7 @@ struct ListShortcuts: View {
   let groups: [ThreadGroup]
   let source: MailListSource
   let mailboxes: [Mailbox]
+  let onDelete: (String) -> Void
 
   var body: some View { Group {} }
 }

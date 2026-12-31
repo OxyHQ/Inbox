@@ -37,12 +37,9 @@ public func updateReminder(_ reminderId: String, _ change: ReminderChange) async
 
 /// Deletes a reminder (`useDeleteReminder`).
 public func deleteReminder(_ reminderId: String) {
-  Task {
-    do {
-      try await mailApi().deleteReminder(reminderId)
-    } catch {
-      toast.error(String(localized: "ui.mutations.reminderDeleteFailed"))
-    }
-    invalidateReminders()
-  }
+  writeMail(
+    { api in try await api.deleteReminder(reminderId) },
+    failure: "ui.mutations.reminderDeleteFailed",
+    invalidate: { invalidateReminders() },
+  )
 }

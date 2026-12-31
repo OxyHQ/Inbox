@@ -1,9 +1,10 @@
 // The list's keyboard shortcuts on the web (the Expo app's `useKeyboardShortcuts`, wired in its inbox layout), `?` opening their help
-// (`ShortcutsHelp.bloom`): Gmail's keys over the list as it is on screen, from `lg` (the list beside the conversation), on the lists and
+// (`ShortcutsHelp.bloom`): Gmail's keys over the list as it is on screen, when the list fits beside the conversation, on the lists and
 // a conversation but not under the composer, Search, Subscriptions or Settings. Each key is Bloom's `.keyboardShortcut`: a key typed in
 // a text field is the field's, and while a dialog, a sheet or a menu is open the list's keys wait. `ListShortcuts.bloom` is the native
 // one.
 
+import AppShell
 import EmailApi
 import MailActions
 import MailList
@@ -22,6 +23,7 @@ struct ListShortcuts: View {
   let groups: [ThreadGroup]
   let source: MailListSource
   let mailboxes: [Mailbox]
+  let onDelete: (String) -> Void
   @Environment(\.pathname) private var pathname
 
   /// The row the keys act on: the open conversation's, else the one `j`/`k` chose.
@@ -30,12 +32,12 @@ struct ListShortcuts: View {
     return index >= 0 ? groups[index] : none
   }
 
-  func active() -> Bool { Viewport.shared.wide && shortcutsHere(pathname) && !ListState.shared.shortcutsHelp }
+  func active() -> Bool { threadSplit() && shortcutsHere(pathname) && !ListState.shared.shortcutsHelp }
 
   /// Chooses a row and shows it (`showRow`): a draft is chosen but not opened, as opening it is the composer.
   func show(_ group: ThreadGroup) {
     ListState.shared.setCursor(group.row.id)
-    if !group.row.flags.draft { replace(href: "/conversation/\(percentEncoded(group.row.id))") }
+    if !group.row.flags.draft { openMailConversation(group.row.id, from: pathname) }
   }
 
   func step(_ by: Int) {
@@ -67,8 +69,12 @@ struct ListShortcuts: View {
 
   func remove(_ archiving: Bool) {
     guard active(), let group = current() else { return }
+    if !archiving {
+      onDelete(group.row.id)
+      return
+    }
     leaveRemovedRows(groups, group.members, source: source, mailboxes: mailboxes, pathname: pathname)
-    if archiving { archive(group.members, mailboxes) } else { deleteConversation(group.members, mailboxes) }
+    archive(group.members, mailboxes)
   }
 
   func star() {
@@ -97,7 +103,7 @@ struct ListShortcuts: View {
       Text("").keyboardShortcut("s") { star() }
       Text("").keyboardShortcut("u") { markUnread() }
       Text("").keyboardShortcut("/") { if active() { push(href: "/search") } }
-      Text("").keyboardShortcut("?") { if Viewport.shared.wide && shortcutsHere(pathname) { ListState.shared.showShortcuts() } }
+      Text("").keyboardShortcut("?") { if threadSplit() && shortcutsHere(pathname) { ListState.shared.showShortcuts() } }
     }
     .hidden()
   }

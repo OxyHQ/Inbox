@@ -107,8 +107,8 @@ public struct EmailApi {
     try answerBody(try await client().send(.get, path, query: query, cancellation: cancellation))
   }
 
-  func write(_ method: HTTPMethod, _ path: String, json: JSONValue? = none) async throws -> JSONValue? {
-    try answerBody(try await client().send(method, path, json: json))
+  func write(_ method: HTTPMethod, _ path: String, query: [String: String] = [:], json: JSONValue? = none) async throws -> JSONValue? {
+    try answerBody(try await client().send(method, path, query: query, json: json))
   }
 
   // ─── Mailboxes ──────────────────────────────────────────────────
@@ -206,7 +206,7 @@ public struct EmailApi {
   /// Deletes a message (`DELETE /email/messages/:id`): to Trash, or for good with `permanent`.
   public func deleteMessage(_ messageId: String, permanent: Bool = false) async throws {
     OwnChanges.shared.note([messageId])
-    let _ = try await write(.delete, "email/messages/\(percentEncoded(messageId))\(permanent ? "?permanent=true" : "")")
+    let _ = try await write(.delete, "email/messages/\(percentEncoded(messageId))", query: permanent ? ["permanent": "true"] : [:])
   }
 
   /// Sets flags on many messages (`POST /email/messages/bulk/flags`), `BULK_LIMIT` ids a request, one after another: a batch

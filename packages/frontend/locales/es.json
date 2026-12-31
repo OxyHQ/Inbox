@@ -430,7 +430,8 @@
     "composeFab": "Redactar correo nuevo",
     "composeFabLabel": "Redactar",
     "deleteForeverDialog": {
-      "description": "Elimina definitivamente los mensajes seleccionados. No se puede deshacer."
+      "description": "Elimina definitivamente los mensajes seleccionados. No se puede deshacer.",
+      "mixed": "Solo se eliminarán definitivamente los mensajes que ya están en la papelera. Los demás se moverán a la papelera."
     },
     "emptyAllCaught": "Estás al día.",
     "emptyByView": {

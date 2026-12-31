@@ -2,6 +2,7 @@
 // words and Sign in) in the content's place; while the session is read, nothing (the screen's own skeleton is around it); signed in,
 // the content.
 
+import AppShell
 import Illustrations
 import OxyAccountSheet
 import Session
@@ -22,6 +23,22 @@ public struct PrivateContent: View {
       }
       .frame(width: .full, height: .full)
       .justify(.center)
+    }
+  }
+}
+
+/// No drafts, recipients or conversations in a signed-out route. In split
+/// view the leading list already presents the account's sign-in control.
+public struct MailDetailPage: View {
+  public let content: View
+
+  public var body: some View {
+    if Session.shared.signedIn {
+      content
+    } else if threadSplit() {
+      MessageDetailEmpty()
+    } else {
+      MailListPanel()
     }
   }
 }

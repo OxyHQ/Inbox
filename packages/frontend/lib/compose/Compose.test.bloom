@@ -240,6 +240,21 @@ test("the person's words are the body without the signature the composer put the
   #expect(writtenText(signature, signature) == "")
 }
 
+test("a delayed draft save clears only its own recovery snapshot") {
+  let key = composeRecoveryKey("example-owner", "reply:one")
+  let original = ComposeSnapshot(body: "First", replyTo: "one", idempotencyKey: "a")
+  let edited = ComposeSnapshot(body: "Edited", replyTo: "one", idempotencyKey: "a")
+  let reopened = ComposeSnapshot(body: "Edited", replyTo: "one", idempotencyKey: "b")
+  saveComposeRecovery(key, edited)
+  clearComposeRecovery(key, matching: original)
+  #expect(loadComposeRecovery(key)?.snapshot == edited)
+  saveComposeRecovery(key, reopened)
+  clearComposeRecovery(key, matching: edited)
+  #expect(loadComposeRecovery(key)?.snapshot == reopened)
+  clearComposeRecovery(key, matching: reopened)
+  #expect(loadComposeRecovery(key) == none)
+}
+
 test("recovery records are scoped, round-trip with the send key, and refuse what is malformed") {
   #expect(composeRecoveryKey("user-a", "new") != composeRecoveryKey("user-b", "new"))
   #expect(composeRecoveryKey("user-a", "new") != composeRecoveryKey("user-a", "reply:1"))

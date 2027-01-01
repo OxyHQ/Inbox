@@ -5,5 +5,9 @@ import Mailbox
 struct ConversationRoute: View {
   let id: String
 
-  var body: some View { MailDetailPage { ConversationScreen(messageId: id).id(id) } }
+  var body: some View {
+    MailDetailPage {
+      Keyed(identity: id) { ConversationScreen(messageId: id) }
+    }
+  }
 }

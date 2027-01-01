@@ -68,17 +68,17 @@ public struct ConversationReply: View {
   public var body: some View {
     if let kind = reply.kind {
       let target = replyTarget(thread, opened, reply.targetId)
-      InlineReply(
-        message: target,
-        kind: kind,
-        onClose: { reply.close() },
-        lead: {
-          session in
-          SmartReplyChips(message: target, onSelectReply: { text in session.insertText(text) })
-          .id(target.id)
-        },
-      )
-      .id("\(kind):\(target.id)")
+      Keyed(identity: "\(kind):\(target.id)") {
+        InlineReply(
+          message: target,
+          kind: kind,
+          onClose: { reply.close() },
+          lead: {
+            session in
+            SmartReplyChips(message: target, onSelectReply: { text in session.insertText(text) })
+          },
+        )
+      }
     } else if let draft = threadDraft(thread) {
       HStack(alignment: .center, spacing: .none) { EditDraftButton(draft: draft) }.justify(.end)
     }

@@ -464,7 +464,7 @@ public final class ComposeSession {
       let complete = recipientsAllParse([current.to, current.cc, current.bcc])
       if complete {
         self.savedContentKey = contentKeyOf(current)
-        clearComposeRecovery(self.recoveryKey)
+        clearComposeRecovery(self.recoveryKey, matching: current)
       }
       self.saveState = .saved
       invalidateMailViews()
@@ -814,6 +814,8 @@ public final class ComposeSession {
     if sent || discarded { return }
     if hasUnsavedWork {
       let current = snapshot
+      // Leaving before the debounce fires must also keep an offline reply.
+      if owned { saveComposeRecovery(recoveryKey, current) }
       Task.run { _ in await self.saveToServer(current, beforeSend: false) }
     } else if !hasContent && createdDraft {
       Task.run { _ in await self.deleteServerDraft() }

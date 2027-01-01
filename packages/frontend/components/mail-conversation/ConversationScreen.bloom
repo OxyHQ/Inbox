@@ -146,7 +146,8 @@ public struct ConversationScreen: View {
   private var mailboxes: [Mailbox] = { signal in try await mailApi().listMailboxes(cancellation: signal) }
   @Query(key: labelsKey(), enabled: mailReadable(), staleTime: MAIL_DIRECTORY_STALE)
   private var labels: [MailLabel] = { signal in try await mailApi().listLabels(cancellation: signal) }
-  @State private var expanded: Set<String> = []
+  // An empty set means the reader collapsed every message.
+  @State private var expanded: Set<String> = Set([messageId])
   @State private var markedRead: Bool = false
   /// The snooze sheet is open.
   @State private var snoozing: Bool = false
@@ -223,7 +224,9 @@ public struct ConversationScreen: View {
       let all = threadMessages(thread.value, opened)
       let folder = folderConversation(all, opened)
       ScrollView {
-        VStack(alignment: .leading, spacing: .md) {
+        // The pane is already the reading surface. Only the overview needs
+        // an inset here. MailMessage and the reply card own theirs.
+        VStack(alignment: .stretch, spacing: .md) {
           ThreadOverview(
             subject: opened.subject.isEmpty ? String(localized: "message.detail.noSubject") : opened.subject,
             count: (thread.value ?? []).isEmpty ? 1 : (thread.value ?? []).count,
@@ -233,26 +236,27 @@ public struct ConversationScreen: View {
             messageId: messageId,
             messageCount: all.count,
           )
+          .padding(.horizontal, .lg)
           // The AI extraction's card (a flight, an order…) and the key data the server found in the message.
           if let card = messageCard(opened.card) {
-            MessageCardView(card: card)
+            MessageCardView(card: card).padding(.horizontal, .lg)
           }
           if !opened.highlights.isEmpty {
             Highlights(highlights: opened.highlights)
           }
           if let stale = staleThread(all, ownIdentity(), now: Date.now) {
-            StaleThreadBanner(stale: stale, onReply: { reply.open(.reply) }).id(messageId)
+            StaleThreadBanner(stale: stale, onReply: { reply.open(.reply) })
           }
-          VStack(alignment: .leading, spacing: .md) {
+          VStack(alignment: .stretch, spacing: .md) {
             for entry in thread.value ?? [.message(opened)] {
               switch entry {
               case let .message(m):
                 ConversationMessage(
                   message: m,
                   expanded: Binding(
-                    get: expanded.contains(m.id) || (expanded.isEmpty && m.id == messageId),
+                    get: expanded.contains(m.id),
                     set: { open in
-                      var next = expanded.isEmpty ? Set([messageId]) : expanded
+                      var next = expanded
                       if open { next.insert(m.id) } else { next.remove(m.id) }
                       expanded = next
                     },
@@ -267,12 +271,11 @@ public struct ConversationScreen: View {
           }
           ConversationReply(reply: reply, thread: all, opened: opened)
         }
-        .padding(.horizontal, Viewport.shared.fits(600.0) ? .xxl : .lg)
-        .padding(.top, .lg)
+        .padding(.top, .md)
         .padding(.bottom, .xxxl)
-        .frame(width: .full, maxWidth: readingWidth)
-        .alignSelf(.center)
+        .frame(width: .full)
       }
+      .testID("message-scroll")
       .topToolbar(
         ConversationToolbar(
           opened: opened,
@@ -337,8 +340,6 @@ public struct ConversationScreen: View {
   }
 }
 
-private let readingWidth = 680.0
-
 private func leaveConversation(_ path: String) {
   if canDismiss() { dismiss() } else { replace(href: mailDestination(path).searching ? "/search" : ListState.shared.folder) }
 }
@@ -368,10 +369,9 @@ struct ConversationSkeleton: View {
       Skeleton("box").frame(width: "60%", height: "28").corner(.xsPlus)
       ListSkeleton(count: 3)
     }
-    .padding(.horizontal, Viewport.shared.fits(600.0) ? .xxl : .lg)
-    .padding(.top, .lg)
-    .frame(width: .full, height: .full, maxWidth: readingWidth)
-    .alignSelf(.center)
+    .padding(.horizontal, .lg)
+    .padding(.top, .md)
+    .frame(width: .full, height: .full)
   }
 }
 
@@ -404,7 +404,7 @@ struct ThreadOverview: View {
         }
         .wrap()
       }
-      ThreadSummary(messageId: messageId, messageCount: messageCount).id(messageId)
+      ThreadSummary(messageId: messageId, messageCount: messageCount)
     }
   }
 }
@@ -469,7 +469,8 @@ struct ConversationMessage: View {
         MessageBody(content: words, folded: quote != none)
         // A draft is the person's own unsent message: it is finished and sent, not replied to or forwarded.
         if message.flags.draft { HStack(alignment: .center, spacing: .none) { EditDraftButton(draft: message) } }
-      },
+      }
+      .testID("message-body"),
       trimmed: quote.map { q in MessageBody(content: q, folded: false) },
       attachments: files.isEmpty ? none : AttachmentList(files: files),
       menu: message.flags.draft ? EditDraftButton(draft: message, iconOnly: true) : ReplyMenu(message: message, reply: reply),
@@ -494,9 +495,9 @@ struct MessageBody: View {
     } else {
       switch content {
       case let .html(safe):
-        HTMLContent(content: safe, label: String(localized: "message.detail.emailContent"))
+        HTMLContent(content: safe, label: String(localized: "message.detail.emailContent")).frame(width: .full)
       case let .text(t):
-        Text(t).font(.body).foregroundStyle(.foreground).selectable()
+        Text(t).font(.body).foregroundStyle(.foreground).selectable().frame(width: .full)
       }
     }
   }

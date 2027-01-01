@@ -347,7 +347,11 @@ public func saveComposeRecovery(_ key: String, _ snapshot: ComposeSnapshot) {
   composeRecoveryStore.set(JSON.encode(ComposeRecoveryRecord.self, record), for: key)
 }
 
-public func clearComposeRecovery(_ key: String) { composeRecoveryStore.remove(key) }
+/// A delayed save must not remove edits made after it started, including edits in a reopened composer.
+public func clearComposeRecovery(_ key: String, matching saved: ComposeSnapshot? = none) {
+  if let saved = saved, loadComposeRecovery(key)?.snapshot != saved { return }
+  composeRecoveryStore.remove(key)
+}
 
 // ─── Edit as new ──────────────────────────────────────────────────
 

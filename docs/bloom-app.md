@@ -48,6 +48,15 @@ switches between inbox tabs and search. Opening a conversation hides the tabs. S
 around their paged `VirtualList` and `MailRow`, so swipe actions and the reading margins have one owner. The empty reader
 keeps Alia available through the toolbar action without loading a second chat.
 
+The conversation, its loading state and inline replies fill the pane at its current width. The subject uses the same
+horizontal inset as the body of Bloom's `MailMessage`. Keep this inset off the parent stack so nested messages and HTML
+do not get a second margin. A message starts expanded when its route opens. The reader can then collapse every message.
+
+Use Bloom’s `Keyed` for the open conversation, folder, and composer. The same view can receive another message or a
+different reply target while the navigation stack stays in place. Key the child by its data, never by the screen size,
+so resizing keeps the editor and changing messages starts a fresh reader. On leaving the composer, unsaved work goes
+into the account’s local recovery store immediately. A delayed save can only clear the snapshot that it saved.
+
 The frontend pins Bloom in `bloom.pin` and the Gemies SDK in `pins/Gemies.pin`. Use these revisions in a clean checkout.
 The reader declares one set of `ToolbarAction` values with labels, groups, priorities and handlers. Bloom's
 [ToolbarActions](https://github.com/OxyHQ/Bloom/blob/main/docs/toolbar-actions.mdx) measures the available space in the
@@ -65,8 +74,23 @@ Run `bloom check --platform web,android`, `bloom test` and `bloom build web --re
 readers and full-width settings. `state/mail-selection/ListState.test.bloom` checks how opening a message, composing,
 switching folders and starting a fresh account affect the current folder, selection and keyboard cursor.
 
-For a local interaction check, use a separate test account with synthetic messages and keep network requests isolated.
-The DOM checks use these scenarios.
+For the browser regression, use an isolated loopback build with a synthetic signed-in session and its mail API on
+the same origin. Pass the existing Playwright page to `scripts/check-mail-layout.mjs`. The helper supplies 32 folders,
+90 messages, an HTML message with a wide table and a plain-text message. It checks scrolling in the drawer, sidebar,
+list and reader, as well as toolbar position, tab visibility, content width and collapsing the last open message.
+On desktop it opens an empty reply and selects another message to check that the editor stays with the first.
+It does not launch a browser, sign anyone in or send a message.
+
+```js
+import { assertMailLayout } from './scripts/check-mail-layout.mjs';
+
+await page.setViewportSize({ width: 411, height: 779 });
+await assertMailLayout(page, { baseURL, split: false });
+await page.setViewportSize({ width: 1440, height: 840 });
+await assertMailLayout(page, { baseURL, split: true });
+```
+
+Keep the same network isolation and synthetic account for the remaining interaction checks.
 
 - Open a private conversation URL while signed out. The sign-in screen must appear. The public home page remains at `/`.
 - Open Sent, read a message, resize from desktop to phone and back, then go back. Sent remains selected.

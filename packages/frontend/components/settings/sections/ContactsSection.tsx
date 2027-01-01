@@ -20,7 +20,7 @@ import { Textarea } from '@oxy.so/bloom/textarea';
 import { MULTILINE_CONTROL } from './styles';
 import { toast } from '@oxy.so/bloom/toast';
 import { useMemo, useState } from 'react';
-import { Button as LButton, Embed, HStack, Text, toElement } from '@oxy.so/bloom-language';
+import { View } from 'react-native';
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 type ContactFormBinding = {
   owner: ReturnType<typeof useEmailMutationOwner>;
@@ -222,43 +222,39 @@ export function ContactsSection() {
                 description: contact.company
                   ? `${contact.email} · ${contact.company}`
                   : contact.email,
-                control: toElement(
-                  HStack(
-                    Embed(
-                      <Button
-                        appearance="outline"
-                        tone="neutral"
-                        iconOnly
-                        accessibilityLabel={t('ui.settings.contacts.edit', {
+                control: (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Button
+                      appearance="outline"
+                      tone="neutral"
+                      iconOnly
+                      accessibilityLabel={t('ui.settings.contacts.edit', {
+                        name: contact.name,
+                      })}
+                      icon={<RiEditLine />}
+                      disabled={formUnavailable || accountUnavailable}
+                      onPress={() => startEdit(contact)}
+                    />
+                    <Button
+                      appearance="outline"
+                      tone="neutral"
+                      iconOnly
+                      accessibilityLabel={t('ui.settings.contacts.delete', {
+                        name: contact.name,
+                      })}
+                      icon={<RiDeleteBin6Line />}
+                      onPress={() => {
+                        setPendingDelete({
+                          id: contact._id,
                           name: contact.name,
-                        })}
-                        icon={<RiEditLine />}
-                        disabled={formUnavailable || accountUnavailable}
-                        onPress={() => startEdit(contact)}
-                      />,
-                    ),
-                    Embed(
-                      <Button
-                        appearance="outline"
-                        tone="neutral"
-                        iconOnly
-                        accessibilityLabel={t('ui.settings.contacts.delete', {
-                          name: contact.name,
-                        })}
-                        icon={<RiDeleteBin6Line />}
-                        onPress={() => {
-                          setPendingDelete({
-                            id: contact._id,
-                            name: contact.name,
-                            form,
-                            owner: contactOwner,
-                            mutate: deleteContact.mutate,
-                          });
-                          deleteConfirm.open();
-                        }}
-                      />,
-                    ),
-                  ).spacing('sm'),
+                          form,
+                          owner: contactOwner,
+                          mutate: deleteContact.mutate,
+                        });
+                        deleteConfirm.open();
+                      }}
+                    />
+                  </View>
                 ),
               })),
               ...(hasNextPage
@@ -371,28 +367,25 @@ export function ContactsSection() {
                     ? 'ui.settings.contacts.saveChanges'
                     : 'ui.settings.contacts.addContact',
                 ),
-                control: toElement(
-                  HStack(
-                    LButton(
-                      Text(
-                        t(
-                          editingId
-                            ? 'ui.settings.contacts.saveChanges'
-                            : 'ui.settings.contacts.addContact',
-                        ),
-                      ),
-                    )
-                      .onPress(handleSubmit)
-                      .disabled(!formValid || submitting || formUnavailable)
-                      .loading(submitting),
-                    editingId || formUnavailable
-                      ? LButton(
-                          Text(t(formUnavailable ? 'contacts.form.discard' : 'common.cancel')),
-                        )
-                          .style('subtle')
-                          .onPress(resetForm)
-                      : null,
-                  ).spacing('sm'),
+                control: (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Button
+                      onPress={handleSubmit}
+                      disabled={!formValid || submitting || formUnavailable}
+                      loading={submitting}
+                    >
+                      {t(
+                        editingId
+                          ? 'ui.settings.contacts.saveChanges'
+                          : 'ui.settings.contacts.addContact',
+                      )}
+                    </Button>
+                    {editingId || formUnavailable ? (
+                      <Button appearance="subtle" onPress={resetForm}>
+                        {t(formUnavailable ? 'contacts.form.discard' : 'common.cancel')}
+                      </Button>
+                    ) : null}
+                  </View>
                 ),
               },
             ],

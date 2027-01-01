@@ -20,8 +20,6 @@ import { ScrollView, View, type ViewStyle } from 'react-native';
 
 import { useAiCompose, type ComposeTone } from '@/hooks/mutations/useAiCompose';
 
-import { Embed, HStack, Text as LText, VStack, toElement } from '@oxy.so/bloom-language';
-
 type MaterialCommunityIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 /**
@@ -300,18 +298,14 @@ export function AiComposeToolbar({
           </Button>
         )}
       </View>
-      {isCurrentStream && draftPreview
-        ? toElement(
-            VStack(
-              LText(t('ai.draftDialog.preview')),
-              Embed(
-                <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
-                  <Text selectable>{draftPreview}</Text>
-                </ScrollView>,
-              ),
-            ),
-          )
-        : null}
+      {isCurrentStream && draftPreview ? (
+        <View>
+          <Text>{t('ai.draftDialog.preview')}</Text>
+          <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
+            <Text selectable>{draftPreview}</Text>
+          </ScrollView>
+        </View>
+      ) : null}
       {subjectSuggestion && isOwnerVisible(subjectSuggestion.owner) ? (
         <View>
           <Text>{t('ai.subjectSuggestion.title')}</Text>
@@ -344,24 +338,18 @@ export function AiComposeToolbar({
             multiline
             autoFocus
           />
-          {toElement(
-            HStack(
-              Embed(
-                TONE_OPTIONS.map((tone) => (
-                  <Button
-                    key={tone.value}
-                    appearance="subtle"
-                    pressed={selectedTone === tone.value}
-                    onPress={() => setSelectedTone(tone.value)}
-                  >
-                    {t(`ai.tones.${tone.value}`)}
-                  </Button>
-                )),
-              ),
-            )
-              .wrap()
-              .spacing('sm'),
-          )}
+          <View style={styles.actions}>
+            {TONE_OPTIONS.map((tone) => (
+              <Button
+                key={tone.value}
+                appearance="subtle"
+                pressed={selectedTone === tone.value}
+                onPress={() => setSelectedTone(tone.value)}
+              >
+                {t(`ai.tones.${tone.value}`)}
+              </Button>
+            ))}
+          </View>
           <Button
             onPress={executeDraft}
             disabled={!draftPrompt.trim() || isLoading}
@@ -372,22 +360,18 @@ export function AiComposeToolbar({
         </View>
       </Dialog>
       <Dialog control={toneControl} title={t('ai.toneMenu.title')}>
-        {toElement(
-          VStack(
-            Embed(
-              TONE_OPTIONS.map((tone) => (
-                <Button
-                  key={tone.value}
-                  appearance="subtle"
-                  pressed={selectedTone === tone.value}
-                  onPress={() => handleToneChange(tone.value)}
-                >
-                  {t(`ai.tones.${tone.value}`)}
-                </Button>
-              )),
-            ),
-          ).spacing('sm'),
-        )}
+        <View style={{ gap: 8 }}>
+          {TONE_OPTIONS.map((tone) => (
+            <Button
+              key={tone.value}
+              appearance="subtle"
+              pressed={selectedTone === tone.value}
+              onPress={() => handleToneChange(tone.value)}
+            >
+              {t(`ai.tones.${tone.value}`)}
+            </Button>
+          ))}
+        </View>
       </Dialog>
     </View>
   );

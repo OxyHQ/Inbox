@@ -44,13 +44,14 @@ import { HeaderActions, PageHeader } from '@oxy.so/bloom/page-header';
  */
 
 import { toast } from '@oxy.so/bloom/toast';
+import { Loading } from '@oxy.so/bloom/loading';
 import { useOxy } from '@oxy.so/services/ui/client';
 import * as Print from 'expo-print';
 import { useIsFocused, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
-import { CreateReminderSheet } from '@/components/CreateReminderSheet';
+import { Platform, StyleSheet, View } from 'react-native';
 
+import { CreateReminderSheet } from '@/components/CreateReminderSheet';
 import { useCreateReminder } from '@/hooks/mutations/useReminderMutations';
 import { isCurrentEmailOwner, useEmailMutationOwner } from '@/hooks/mutations/ownedEmailMutation';
 import { HtmlBody } from '@/components/HtmlBody';
@@ -91,16 +92,6 @@ import { emlFilename, saveEmlFile } from '@/utils/saveEml';
 import { OXY_API_URL } from '@/constants/oxy';
 import { buildThreadEntries } from '@/utils/threadEntries';
 import { splitHtmlQuote, splitTextQuote } from '@/utils/messageQuotes';
-import {
-  Button as LButton,
-  Embed,
-  HStack,
-  Icon,
-  Loading as LLoading,
-  Text as LText,
-  VStack,
-  toElement,
-} from '@oxy.so/bloom-language';
 
 function formatFullDate(dateStr: string, locale: string): string {
   const date = new Date(dateStr);
@@ -548,14 +539,9 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
   if (isLoading || (!emailApi && !currentMessage)) {
     return (
       <Screen active={focused} scroll="none" header={standaloneToolbar}>
-        {toElement(
-          VStack(LLoading())
-            .padding('horizontal', '3xl')
-            .align('center')
-            .justify('center')
-            .spacing('sm')
-            .grow(),
-        )}
+        <View style={styles.loadingContainer}>
+          <Loading />
+        </View>
       </Screen>
     );
   }
@@ -565,21 +551,17 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
   // error it used to show offered a retry that parsed the same row again.
   if (error instanceof UnreadableMessageError) {
     const row = error.unreadable;
-    return toElement(
-      VStack(
-        Embed(standaloneToolbar),
-        VStack(
-          Embed(
-            <UnreadableThreadEntry
-              row={{ ...row, _id: row._id ?? messageId }}
-              onRetry={() => void refetch()}
-              onOpenRaw={(id) => void downloadSource(id, row.subject)}
-            />,
-          ),
-        )
-          .flex('1')
-          .justify('center'),
-      ).flex('1'),
+    return (
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: '0%' }}>
+        {standaloneToolbar}
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: '0%', justifyContent: 'center' }}>
+          <UnreadableThreadEntry
+            row={{ ...row, _id: row._id ?? messageId }}
+            onRetry={() => void refetch()}
+            onOpenRaw={(id) => void downloadSource(id, row.subject)}
+          />
+        </View>
+      </View>
     );
   }
 
@@ -705,16 +687,13 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
           ) : parts.quoted ? null : (
             <EmptyState variant="compact" title={t('message.detail.emptyMessage')} />
           )}
-          {msg.flags.draft &&
-            toElement(
-              VStack(
-                LButton(Icon(RiDraftLine), LText(t('message.actions.editDraft'))).onPress(() =>
-                  handleEditDraft(msg),
-                ),
-              )
-                .align('start')
-                .margin('top', 'sm'),
-            )}
+          {msg.flags.draft && (
+            <View style={{ alignItems: 'flex-start', marginTop: tokens.space.sm }}>
+              <Button leadingIcon={RiDraftLine} onPress={() => handleEditDraft(msg)}>
+                {t('message.actions.editDraft')}
+              </Button>
+            </View>
+          )}
         </>
       ),
       trimmed: parts.quoted ? renderBody(parts.quoted) : undefined,
@@ -975,36 +954,25 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
         />
 
         {/* Rich card for structured data (flights, orders, etc.) */}
-        {currentMessage.card &&
-          toElement(
-            VStack(Embed(<CardRenderer card={currentMessage.card} />))
-              .padding('horizontal', 'lg')
-              .margin('bottom', 'md'),
-          )}
+        {currentMessage.card && (
+          <View style={styles.cardSection}>
+            <CardRenderer card={currentMessage.card} />
+          </View>
+        )}
 
         {/* Highlights (key data points) */}
         {currentMessage.highlights && currentMessage.highlights.length > 0 && (
           <Card appearance="outline">
             <CardBody>
-              {currentMessage.highlights.map((h, i) =>
-                toElement(
-                  HStack(
-                    Embed(
-                      <Text style={[styles.highlightLabel, { color: colors.secondaryText }]}>
-                        {h.label}
-                      </Text>,
-                    ),
-                    Embed(
-                      <Text style={[styles.highlightValue, { color: colors.text }]}>
-                        {h.value}
-                      </Text>,
-                    ),
-                  )
-                    .align('center')
-                    .spacing('sm'),
-                  i,
-                ),
-              )}
+              {currentMessage.highlights.map((h, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a read-only list that never reorders; labels can repeat.
+                <View key={i} style={styles.highlightRow}>
+                  <Text style={[styles.highlightLabel, { color: colors.secondaryText }]}>
+                    {h.label}
+                  </Text>
+                  <Text style={[styles.highlightValue, { color: colors.text }]}>{h.value}</Text>
+                </View>
+              ))}
             </CardBody>
           </Card>
         )}
@@ -1022,55 +990,45 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
             strings={threadStrings}
           />
         ) : (
-          toElement(
-            VStack(
-              Embed(
-                threadEntries.map((entry) =>
-                  entry.kind === 'unreadable' ? (
-                    <UnreadableThreadEntry
-                      key={entry.key}
-                      row={entry.row}
-                      onRetry={() => void refetchThread()}
-                      onOpenRaw={handleOpenRaw}
-                    />
-                  ) : (
-                    <MailMessage
-                      key={entry.message._id}
-                      {...toThreadMessage(entry.message)}
-                      expanded={expandedMessages.has(entry.message._id)}
-                      onExpandedChange={() => toggleMessageExpanded(entry.message._id)}
-                      strings={threadStrings}
-                    />
-                  ),
-                ),
+          <View style={{ gap: tokens.space.md }}>
+            {threadEntries.map((entry) =>
+              entry.kind === 'unreadable' ? (
+                <UnreadableThreadEntry
+                  key={entry.key}
+                  row={entry.row}
+                  onRetry={() => void refetchThread()}
+                  onOpenRaw={handleOpenRaw}
+                />
+              ) : (
+                <MailMessage
+                  key={entry.message._id}
+                  {...toThreadMessage(entry.message)}
+                  expanded={expandedMessages.has(entry.message._id)}
+                  onExpandedChange={() => toggleMessageExpanded(entry.message._id)}
+                  strings={threadStrings}
+                />
               ),
-            ).spacing('md'),
-          )
+            )}
+          </View>
         )}
 
         {/* Inline reply - appears at bottom of thread, inside scroll area */}
-        {replyMode &&
-          toElement(
-            VStack(
-              Embed(
-                <InlineReply
-                  key={`${replyMode}:${replyTargetId ?? currentMessage._id}`}
-                  message={
-                    (replyTargetId
-                      ? sortedThread.find((m) => m._id === replyTargetId)
-                      : undefined) ??
-                    (currentMessage.flags.draft ? replyableMessage : currentMessage) ??
-                    currentMessage
-                  }
-                  mode={replyMode}
-                  onClose={handleCloseReply}
-                />,
-              ),
-            )
-              .frame({ width: 'full' })
-              .margin('top', 'md'),
-          )}
+        {replyMode && (
+          <View style={[styles.inlineReplyWrapper, { marginTop: tokens.space.md }]}>
+            <InlineReply
+              key={`${replyMode}:${replyTargetId ?? currentMessage._id}`}
+              message={
+                (replyTargetId ? sortedThread.find((m) => m._id === replyTargetId) : undefined) ??
+                (currentMessage.flags.draft ? replyableMessage : currentMessage) ??
+                currentMessage
+              }
+              mode={replyMode}
+              onClose={handleCloseReply}
+            />
+          </View>
+        )}
       </ScreenScrollView>
+
       <CreateReminderSheet
         key={reminderTarget?.key ?? 'closed-reminder'}
         visible={reminderTarget?.id === currentMessage._id}
@@ -1085,6 +1043,7 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
             : undefined
         }
       />
+
       {/* Snooze sheet */}
       <SnoozeSheet
         visible={snoozeVisible}
@@ -1099,20 +1058,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 8,
+  },
   body: {
     flex: 1,
   },
-
+  cardSection: {
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  highlightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   highlightLabel: {
     fontSize: 12,
     fontWeight: '500',
     minWidth: 80,
   },
-
   highlightValue: {
     fontSize: 13,
     fontWeight: '600',
     flex: 1,
+  },
+  inlineReplyWrapper: {
+    width: '100%',
   },
 });

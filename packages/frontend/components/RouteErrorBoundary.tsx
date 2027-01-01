@@ -11,23 +11,21 @@
 
 import { EmptyState } from '@oxy.so/bloom/empty-state';
 import type { ErrorBoundaryProps } from 'expo-router';
-import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
+import { View } from 'react-native';
 
+import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { useTranslation } from '@/lib/i18n';
-import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
 
 export function RouteErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
-  return toElement(
-    VStack(
-      Embed(
-        <EmptyState
-          illustration={<EmptyStateIllustration name="loadError" />}
-          title={t('ui.error.title')}
-          description={__DEV__ ? error.message : t('ui.error.description')}
-          action={{ label: t('common.retry'), onPress: () => void retry() }}
-        />,
-      ),
-    ).flex('1'),
+  return (
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: '0%' }}>
+      <EmptyState
+        illustration={<EmptyStateIllustration name="loadError" />}
+        title={t('ui.error.title')}
+        description={__DEV__ ? error.message : t('ui.error.description')}
+        action={{ label: t('common.retry'), onPress: () => void retry() }}
+      />
+    </View>
   );
 }

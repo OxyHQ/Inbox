@@ -5,11 +5,11 @@
  * Triggered by pressing `?` (Shift+/) anywhere outside an input.
  */
 
+import { type TextStyle, View } from 'react-native';
 import { Kbd } from '@oxy.so/bloom/kbd';
 import { Dialog, type DialogControlProps } from '@oxy.so/bloom/dialog';
+import { Text } from '@oxy.so/bloom/typography';
 import { useTranslation } from '@/lib/i18n';
-
-import { Embed, HStack, Text as LText, VStack, toElement } from '@oxy.so/bloom-language';
 
 interface ShortcutRow {
   key: string;
@@ -44,20 +44,16 @@ export function KeyboardShortcutsHelp({ control }: KeyboardShortcutsHelpProps) {
       title={t('shortcuts.title')}
       actions={[{ label: t('shortcuts.close'), color: 'cancel' }]}
     >
-      {toElement(
-        VStack(
-          Embed(
-            shortcuts.map((row) =>
-              toElement(
-                HStack(Embed(<Kbd>{row.key}</Kbd>), LText(row.action).grow())
-                  .align('center')
-                  .spacing('md'),
-                row.key,
-              ),
-            ),
-          ),
-        ).spacing('sm'),
-      )}
+      <View style={{ gap: 8 }}>
+        {shortcuts.map((row) => (
+          <View key={row.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Kbd>{row.key}</Kbd>
+            <Text style={FILL}>{row.action}</Text>
+          </View>
+        ))}
+      </View>
     </Dialog>
   );
 }
+
+const FILL: TextStyle = { flex: 1 };

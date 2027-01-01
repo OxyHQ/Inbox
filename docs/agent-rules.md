@@ -78,7 +78,7 @@ included. Declared peers and the measured census: [dependencies.md](./dependenci
   auth.oxy.so.
 - Config comes from `@oxy.so/app-preset` (Metro, Babel, base CSS). Fix the
   preset upstream; never copy config back into the app.
-- Theming is Bloom tokens, through Bloom components, the Bloom language and
+- Use Bloom tokens through Bloom React components and
   React Native styles. There is no NativeWind and no `className`. Never hardcode
   brand colours, never redefine `--bloom-*`.
 - Realtime rides the SDK's socket via `useOxyEvent`. Never open a second `io()`:

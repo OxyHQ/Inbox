@@ -1,4 +1,5 @@
 import { EmptyState } from '@oxy.so/bloom/empty-state';
+import { Loading } from '@oxy.so/bloom/loading';
 /**
  * The full composer: a new message, a reply, a forward, or a saved draft
  * reopened to finish and send.
@@ -10,7 +11,7 @@ import { EmptyState } from '@oxy.so/bloom/empty-state';
  */
 
 import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
 import { MailComposer } from '@/components/MailComposer';
@@ -24,8 +25,6 @@ import type { Message } from '@/services/emailApi';
 import { forwardedAttachments, forwardedBody, textToEditorContent } from '@/utils/composeBody';
 import { formatQuoteDate } from '@/utils/quoteDate';
 import { draftReplyHeaders } from '@/utils/replyHeaders';
-
-import { Embed, Loading as LLoading, VStack, toElement } from '@oxy.so/bloom-language';
 
 const isWeb = Platform.OS === 'web';
 
@@ -59,7 +58,11 @@ export function ComposeForm({ draftId, forward, ...props }: ComposeFormProps) {
         />
       );
     }
-    return toElement(VStack(LLoading()).align('center').justify('center').grow());
+    return (
+      <View style={styles.centered}>
+        <Loading />
+      </View>
+    );
   }
 
   if (draftId && draftQuery.data && !draftQuery.data.flags.draft) {
@@ -87,20 +90,18 @@ function ComposeLoadError({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  return toElement(
-    VStack(
-      Embed(
-        <EmptyState
-          illustration={<EmptyStateIllustration name={onRetry ? 'loadError' : 'notFound'} />}
-          title={title}
-          action={
-            onRetry
-              ? { label: t('common.retry'), onPress: onRetry }
-              : { label: t('common.close'), onPress: onClose }
-          }
-        />,
-      ),
-    ).flex('1'),
+  return (
+    <View style={rootStyle}>
+      <EmptyState
+        illustration={<EmptyStateIllustration name={onRetry ? 'loadError' : 'notFound'} />}
+        title={title}
+        action={
+          onRetry
+            ? { label: t('common.retry'), onPress: onRetry }
+            : { label: t('common.close'), onPress: onClose }
+        }
+      />
+    </View>
   );
 }
 
@@ -209,5 +210,13 @@ function ComposeSessionForm({
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
 
 const rootStyle: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: '0%' };

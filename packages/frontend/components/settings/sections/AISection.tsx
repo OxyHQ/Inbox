@@ -1,8 +1,9 @@
 import { useInboxPrefs } from '@/contexts/inbox-prefs-context';
 import { useTranslation } from '@/lib/i18n';
-import { Text, toElement, VStack } from '@oxy.so/bloom-language';
-import { Admonition, GroupedSection, GroupedSectionItem } from '@oxy.so/bloom-language/containers';
-import { Toggle } from '@oxy.so/bloom-language/inputs';
+import { Admonition } from '@oxy.so/bloom/admonition';
+import { GroupedSection, GroupedSectionItem } from '@oxy.so/bloom/grouped-section';
+import { Switch } from '@oxy.so/bloom/switch';
+import { View } from 'react-native';
 
 type AIPref = 'aiBrief' | 'aiSmartReply' | 'aiThreadSummary' | 'aiCategorization';
 
@@ -37,20 +38,30 @@ const FEATURES: readonly { pref: AIPref; section: string; title: string; descrip
 export function AISection() {
   const { prefs, setPref } = useInboxPrefs();
   const { t } = useTranslation();
-  const row = ({ pref, section, title, description }: (typeof FEATURES)[number]) => {
-    const label = t(`ui.settings.ai.${title}`);
-    return GroupedSection(
-      GroupedSectionItem(label)
-        .lines(0)
-        .descriptionLines(0)
-        .wrapControl()
-        .description(t(`ui.settings.ai.${description}`))
-        .trailing(Toggle([prefs[pref], (v: boolean) => setPref(pref, v)]).label(label)),
-    ).title(t(`ui.settings.ai.${section}`));
-  };
-  return toElement(
-    VStack(...FEATURES.map(row), Admonition(Text(t('ui.settings.ai.tip'))).style('tip')).spacing(
-      '2xl',
-    ),
+  return (
+    <View style={{ gap: 24 }}>
+      {FEATURES.map(({ pref, section, title, description }) => {
+        const label = t(`ui.settings.ai.${title}`);
+        return (
+          <GroupedSection key={pref} title={t(`ui.settings.ai.${section}`)}>
+            <GroupedSectionItem
+              title={label}
+              titleNumberOfLines={0}
+              description={t(`ui.settings.ai.${description}`)}
+              descriptionLines={0}
+              wrapControl
+              rightElement={
+                <Switch
+                  accessibilityLabel={label}
+                  checked={prefs[pref]}
+                  onCheckedChange={(value) => setPref(pref, value)}
+                />
+              }
+            />
+          </GroupedSection>
+        );
+      })}
+      <Admonition type="tip">{t('ui.settings.ai.tip')}</Admonition>
+    </View>
   );
 }

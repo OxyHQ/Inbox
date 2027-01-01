@@ -133,16 +133,20 @@ public struct ComposeScreen: View {
       // Sent or moved out of Drafts since the link to it was made.
       failure(String(localized: "compose.draftGone"), retry: false)
     } else {
-      ComposeSessionScreen(
-        draft: draftId != none ? source.value : none,
-        forwarded: draftId == none && forward != none ? source.value : none,
-        replyTo: replyTo,
-        to: to,
-        cc: cc,
-        subject: subject,
-        initialBody: initialBody,
-      )
-      .id(draftId ?? replyTo ?? forward ?? "new")
+      let identity = draftId.map { d in "draft:\(d)" } ??
+        replyTo.map { r in "reply:\(r)" } ?? forward.map { f in "forward:\(f)" } ?? "new"
+      Keyed(identity: identity) {
+        ComposeSessionScreen(
+          identity: identity,
+          draft: draftId != none ? source.value : none,
+          forwarded: draftId == none && forward != none ? source.value : none,
+          replyTo: replyTo,
+          to: to,
+          cc: cc,
+          subject: subject,
+          initialBody: initialBody,
+        )
+      }
       .documentTitle(titled(subject ?? ""))
     }
   }
@@ -150,6 +154,7 @@ public struct ComposeScreen: View {
 
 /// The session's screen: seeded once from what was loaded.
 struct ComposeSessionScreen: View {
+  let identity: String
   let draft: Message?
   let forwarded: Message?
   let replyTo: String?
@@ -159,8 +164,7 @@ struct ComposeSessionScreen: View {
   let initialBody: String?
 
   @State private var session: ComposeSession = ComposeSession(
-    identity: draft.map { d in "draft:\(d.id)" } ??
-      replyTo.map { r in "reply:\(r)" } ?? forwarded.map { f in "forward:\(f.id)" } ?? "new",
+    identity: identity,
     draft: draft,
     initial: ComposeInitial(
       to: to ?? "",

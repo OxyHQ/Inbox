@@ -157,7 +157,9 @@ public struct MailListPanel: View {
           .action(Button(String.common(.retry)).onPress { Task { try? await mailboxes.refetch() } })
       }
     } else if let src = source {
-      MailListBody(source: src, title: title, mailboxes: mailboxes.value ?? [], labels: labels.value ?? []).id(sourceKey(src))
+      Keyed(identity: sourceKey(src)) {
+        MailListBody(source: src, title: title, mailboxes: mailboxes.value ?? [], labels: labels.value ?? [])
+      }
     } else if mailboxes.value != none {
       // The folders are read and none is the Inbox (`noInbox`).
       MailListFrame(title: title, subtitle: none) {
@@ -734,6 +736,7 @@ struct MailListBody: View {
               }
             },
           )
+          .testID("inbox-screen")
           .topToolbar(toolbar(groups, messages))
           .frame(width: .full, height: .full)
       }

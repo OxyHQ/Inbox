@@ -106,7 +106,7 @@ const ca: LocaleDict = {
     organize:
       'Ordena el correu amb carpetes i etiquetes, desa les cerques que repeteixes, posposa missatges, crea recordatoris, reutilitza plantilles, programa un missatge per enviar-lo més tard i revisa les subscripcions a llistes de correu en un sol lloc.',
     aiTitle: 'Quina ajuda d’IA ofereix Inbosh?',
-    ai: "Inbosh pot escriure un resum diari, resumir un fil llarg, suggerir respostes, ajudar-te a redactar un missatge i cercar a partir d'una pregunta en llenguatge natural. També pots preguntar a Alia sobre la safata d'entrada. Aquestes funcions envien contingut del correu a Oxy per generar la resposta.",
+    ai: "Inbosh pot escriure un resum diari, resumir un fil llarg, suggerir respostes, ajudar-te a redactar un missatge i cercar a partir d'una pregunta en llenguatge natural. També pots preguntar a Gemies sobre la safata d'entrada. Aquestes funcions envien contingut del correu a Oxy per generar la resposta.",
     trackersTitle: 'Inbosh bloqueja els rastrejadors del correu?',
     whatTitle: 'Què és Inbosh?',
     what: 'Inbosh és un client de correu creat per Oxy. És on llegeixes, escrius i organitzes el correu, i on intercanvies missatges amb qualsevol adreça, faci servir el proveïdor que faci servir l’altra persona. El servei de correu de la plataforma Oxy s’encarrega de lliurar-lo i desar-lo.',
@@ -288,8 +288,8 @@ const ca: LocaleDict = {
     flat: 'Llista',
     composeFab: 'Redacta un correu nou',
     composeFabLabel: 'Redacta',
-    askAlia: "Pregunta a l'Alia",
-    askAliaHint: "Obre l'assistent d'IA Alia per fer preguntes sobre la safata",
+    askAlia: 'Pregunta a Gemies',
+    askAliaHint: "Obre l'assistent d'IA Gemies per fer preguntes sobre la safata",
     sections: {
       reminders: 'Recordatoris',
       pinned: 'Fixats',
@@ -1134,7 +1134,7 @@ const ca: LocaleDict = {
         priorityTitle: 'Destaca el correu que sembli urgent',
         priorityDescription:
           "Marca els missatges com a Urgent, Requereix acció o Important amb heurístiques de paraules clau al dispositiu — no és un model d'IA complet.",
-        tip: "Els indicadors de prioritat es calculen al dispositiu amb heurístiques de paraules clau. El resum diari, la resposta intel·ligent i els resums de converses fan servir inferència limitada d'Oxy a través de Kaana; Pregunta a l'Alia continua sent un agent a part.",
+        tip: "Els indicadors de prioritat es calculen al dispositiu amb heurístiques de paraules clau. El resum diari, la resposta intel·ligent i els resums de converses fan servir inferència limitada d'Oxy a través de Kaana; Pregunta a Gemies continua sent un agent a part.",
       },
       storage: {
         usedOf: '{{used}} de {{limit}}',
@@ -1324,7 +1324,7 @@ const ca: LocaleDict = {
     gate: {
       title: 'El correu, per fi en calma.',
       subtitle:
-        "Inicia la sessió amb el teu compte d'Oxy per obrir la safata d'entrada. L'Alia resumeix el que importa i el teu correu es manté sincronitzat a tots els dispositius.",
+        "Inicia la sessió amb el teu compte d'Oxy per obrir la safata d'entrada. Gemies resumeix el que importa i el teu correu es manté sincronitzat a tots els dispositius.",
       footer:
         'En iniciar la sessió, acceptes els nostres Termes i reconeixes la nostra Política de privacitat.',
     },

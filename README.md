@@ -37,7 +37,7 @@ Inbox keeps product inference and agent conversation separate:
   power level (routing profile `power-instant`, the cheapest), which Oxy owns:
   this client never sends a model or routing profile. The concrete model that
   ran is recorded by Oxy, not returned to the app.
-- “Ask Alia” and voice remain Alia agent capabilities through
+- “Ask Gemies” and voice are Gemies agent capabilities through
   `@gemies/sdk` and `https://api.gemies.ai`; they do not use the removed
   Oxy-to-Alia completion proxy.
 

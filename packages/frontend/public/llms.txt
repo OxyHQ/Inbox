@@ -5,7 +5,7 @@
 Sign in with an Oxy account to read, write and organize mail, and to exchange messages with any email address.
 
 - Folders, labels, saved searches, snooze, reminders, templates, scheduled sending and a view of mailing-list subscriptions.
-- AI features: a daily brief, thread summaries, suggested replies, help drafting, plain-language search and questions to Alia. They send mail content to Oxy to produce an answer.
+- AI features: a daily brief, thread summaries, suggested replies, help drafting, plain-language search and questions to Gemies. They send mail content to Oxy to produce an answer.
 - Remote images and fonts in mail load through Oxy's proxy, and images from known tracking services are replaced with a blank image.
 
 ## Links

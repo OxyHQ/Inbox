@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from '@/lib/i18n';
 
-/** Alia's own conversation screen (the SDK's `GemieChatContent`), where no message is open. */
+/** The Gemies conversation screen (the SDK's `GemieChatContent`), where no message is open. */
 export default function InboxAliaPanel() {
   const { t } = useTranslation();
   const welcomeSuggestions = useMemo(

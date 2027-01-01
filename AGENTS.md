@@ -29,7 +29,7 @@ Also `bun run dev` (web: `web`, Android: `android`), `bun run build` (web export
 - One `OxyProvider`; sign-in is `OxyAccountDialog`, never a redirect.
 - Config from `@oxy.so/app-preset`; fix the preset upstream.
 - No new env vars, repo variables or `eas.json` env: only real secrets; the rest are constants (`docs/environment.md`).
-- Bloom tokens, the Bloom language and RN styles; no NativeWind, no hardcoded brand colours.
+- Use Bloom React components and tokens with React Native styles. Keep brand colours in tokens.
 - Realtime via `useOxyEvent`; never a second `io()`.
 
 ## Boundaries

@@ -3,32 +3,24 @@ module.exports = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
-  // The Bloom language compiler runs in front of ts-jest on the app's own
-  // TypeScript, so a test fails on the same chain the build would (an unknown
-  // modifier or token is a compile error) and renders the compiled module.
   transform: {
     '^.+\\.(ts|tsx)$': [
-      '@oxy.so/bloom-language-compiler/jest',
+      'ts-jest',
       {
-        upstream: [
-          'ts-jest',
-          {
-            diagnostics: false,
-            tsconfig: {
-              jsx: 'react-jsx',
-              module: 'commonjs',
-              moduleResolution: 'node',
-              esModuleInterop: true,
-              allowSyntheticDefaultImports: true,
-              strict: true,
-              skipLibCheck: true,
-              resolveJsonModule: true,
-              isolatedModules: true,
-              target: 'es2020',
-              lib: ['es2020', 'dom'],
-            },
-          },
-        ],
+        diagnostics: false,
+        tsconfig: {
+          jsx: 'react-jsx',
+          module: 'commonjs',
+          moduleResolution: 'node',
+          esModuleInterop: true,
+          allowSyntheticDefaultImports: true,
+          strict: true,
+          skipLibCheck: true,
+          resolveJsonModule: true,
+          isolatedModules: true,
+          target: 'es2020',
+          lib: ['es2020', 'dom'],
+        },
       },
     ],
     '^.+\\.js$': [
@@ -89,9 +81,6 @@ module.exports = {
     // `jest.mock('@oxy.so/services/ui/client', ...)` — keyed by the resolved
     // path — still replaces whichever entry the code used.
     '^@oxy.so/services/ui(/client)?$': '<rootDir>/__mocks__/oxyhq-services.ts',
-    // The Bloom language loads every Bloom family and Reanimated; the suites draw its
-    // chains as plain DOM (`__mocks__/bloom-language.tsx`), as they do Bloom's components.
-    '^@oxy\\.so/bloom-language(/(containers|inputs))?$': '<rootDir>/__mocks__/bloom-language.tsx',
     '^@oxy.so/bloom/icons/[^/]+$': '<rootDir>/__mocks__/bloom-icon.cjs',
     '^@oxy.so/bloom/tab-bar$': '<rootDir>/__mocks__/bloom-tab-bar.tsx',
     '^expo-image$': '<rootDir>/__mocks__/expo-image.tsx',

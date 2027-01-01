@@ -3,7 +3,37 @@
  */
 
 const mockPlatform = { OS: 'ios' };
-jest.mock('react-native', () => ({ Platform: mockPlatform }));
+jest.mock('react-native', () => ({
+  Platform: mockPlatform,
+  View: ({ children }: Children) => <div>{children}</div>,
+}));
+jest.mock('@oxy.so/bloom/admonition', () => ({
+  Admonition: ({ children }: Children) => <div>{children}</div>,
+}));
+jest.mock('@oxy.so/bloom/grouped-section', () => ({
+  GroupedSection: ({ children }: Children) => <section>{children}</section>,
+  GroupedSectionItem: ({ rightElement }: { rightElement: ReactNode }) => <div>{rightElement}</div>,
+}));
+jest.mock('@oxy.so/bloom/switch', () => ({
+  Switch: ({
+    checked,
+    accessibilityLabel,
+    onCheckedChange,
+  }: {
+    checked: boolean;
+    accessibilityLabel: string;
+    onCheckedChange: (value: boolean) => void;
+  }) => (
+    <input
+      type="checkbox"
+      role="switch"
+      aria-checked={checked}
+      checked={checked}
+      aria-label={accessibilityLabel}
+      onChange={(event) => onCheckedChange(event.target.checked)}
+    />
+  ),
+}));
 const mockSetPref = jest.fn();
 const mockPrefs = {
   aiBrief: true,
@@ -17,6 +47,8 @@ jest.mock('@/contexts/inbox-prefs-context', () => ({
 }));
 jest.mock('@/lib/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
+import type { ReactNode } from 'react';
+import type { Children } from '../fixtures/mockProps';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AISection } from '@/components/settings/sections/AISection';
@@ -59,7 +91,7 @@ describe('NotificationsSection', () => {
   it('explains instead of offering a switch on the web', () => {
     mockPlatform.OS = 'web';
     render(<NotificationsSection />);
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByText('ui.settings.notifications.webNotice')).toBeTruthy();
   });
 });

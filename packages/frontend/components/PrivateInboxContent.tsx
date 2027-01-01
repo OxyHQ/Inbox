@@ -2,10 +2,10 @@ import { RequireOxyAuth } from '@oxy.so/services/ui';
 import { OxySignInButton, useOxy } from '@oxy.so/services/ui/client';
 import { useAccountCacheReady } from '@/hooks/useAccountCacheReady';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
-import { Fragment, type ReactNode } from 'react';
-import { useTranslation } from '@/lib/i18n';
-import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
 import { EmptyStateIllustration } from './EmptyStateIllustration';
+import { Fragment, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { useTranslation } from '@/lib/i18n';
 
 /**
  * Private content resets with its account; surrounding page chrome stays mounted.
@@ -21,24 +21,20 @@ export function PrivateInboxContent({ children }: { children: ReactNode }) {
   const scope = canUsePrivateApi && isAccountCacheReady ? user?.id : null;
   return (
     <RequireOxyAuth
-      loadingFallback={toElement(VStack())}
-      signedOutFallback={toElement(
-        VStack(
-          Embed(
-            <EmptyState
-              illustration={<EmptyStateIllustration name="inbox" />}
-              title={t('auth.gate.title')}
-              description={t('auth.gate.subtitle')}
-              footer={<OxySignInButton variant="contained" />}
-            />,
-          ),
-        )
-          .flex('1')
-          .justify('center'),
-      )}
+      loadingFallback={<View />}
+      signedOutFallback={
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: '0%', justifyContent: 'center' }}>
+          <EmptyState
+            illustration={<EmptyStateIllustration name="inbox" />}
+            title={t('auth.gate.title')}
+            description={t('auth.gate.subtitle')}
+            footer={<OxySignInButton variant="contained" />}
+          />
+        </View>
+      }
     >
       {canUsePrivateApi && !isAccountCacheReady ? (
-        toElement(VStack())
+        <View />
       ) : (
         <Fragment key={scope}>{children}</Fragment>
       )}

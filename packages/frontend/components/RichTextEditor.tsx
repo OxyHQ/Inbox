@@ -27,8 +27,6 @@ import { useColors } from '@/constants/theme';
 import { useTranslation } from '@/lib/i18n';
 import { editorDomValue } from '@/utils/composeBody';
 
-import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
-
 export interface RichTextEditorProps {
   value: string;
   onChange: (content: string) => void;
@@ -334,36 +332,31 @@ function WebRichTextEditor(
           },
         ]}
       />
+
       {/* Editable area */}
-      {toElement(
-        VStack(
-          Embed(
-            isEmpty && placeholder && (
-              <Text style={[webStyles.placeholder, { color: colors.searchPlaceholder }]}>
-                {placeholder}
-              </Text>
-            ),
-          ),
-          Embed(
-            <div
-              ref={setEditorRef}
-              contentEditable
-              suppressContentEditableWarning
-              style={{
-                flex: 1,
-                minHeight: 200,
-                padding: 16,
-                fontSize: 15,
-                lineHeight: '24px',
-                color: colors.text,
-                outline: 'none',
-                overflowY: 'auto' as const,
-                wordBreak: 'break-word' as const,
-              }}
-            />,
-          ),
-        ).grow(),
-      )}
+      <View style={webStyles.editorWrapper}>
+        {isEmpty && placeholder && (
+          <Text style={[webStyles.placeholder, { color: colors.searchPlaceholder }]}>
+            {placeholder}
+          </Text>
+        )}
+        <div
+          ref={setEditorRef}
+          contentEditable
+          suppressContentEditableWarning
+          style={{
+            flex: 1,
+            minHeight: 200,
+            padding: 16,
+            fontSize: 15,
+            lineHeight: '24px',
+            color: colors.text,
+            outline: 'none',
+            overflowY: 'auto' as const,
+            wordBreak: 'break-word' as const,
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -427,11 +420,11 @@ const webStyles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
-  linkForm: {
-    gap: 12,
+  editorWrapper: {
+    flex: 1,
+    position: 'relative',
   },
-
+  linkForm: { gap: 12 },
   placeholder: {
     position: 'absolute',
     top: 16,

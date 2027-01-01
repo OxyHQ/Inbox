@@ -1,20 +1,16 @@
 import { useTranslation } from '@/lib/i18n';
 import { EmptyState } from '@oxy.so/bloom/empty-state';
 import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
-import { Embed, VStack, toElement } from '@oxy.so/bloom-language';
+import { View } from 'react-native';
 export function MessageDetailEmpty() {
   const { t } = useTranslation();
-  return toElement(
-    VStack(
-      Embed(
-        <EmptyState
-          illustration={<EmptyStateIllustration name="conversation" />}
-          title={t('empty.selectConversation')}
-          description={t('empty.selectConversationDescription')}
-        />,
-      ),
-    )
-      .flex('1')
-      .justify('center'),
+  return (
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: '0%', justifyContent: 'center' }}>
+      <EmptyState
+        illustration={<EmptyStateIllustration name="conversation" />}
+        title={t('empty.selectConversation')}
+        description={t('empty.selectConversationDescription')}
+      />
+    </View>
   );
 }

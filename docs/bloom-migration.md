@@ -180,26 +180,18 @@ chips, empty states, accordion, keyboard keys, avatars and buttons. The editor
 uses `NoteEditorToolbar`, a Bloom link dialog and native `Textarea`. Mail parsing,
 mutations, safe HTML rendering and the web editable-document engine stay in Inbox:
 Bloom explicitly exposes the compose body as a slot rather than a rich-text engine.
-Content grouping still uses ordinary flex containers (Bloom language stacks and
-React Native styles); it does not recalculate panel margins, surfaces or safe areas.
+React Native flex containers group content. Bloom owns panel margins, surfaces and safe areas.
 
 ## Shared library dependency
 
-Both manifests and the lockfile pin published Bloom **23.9.1**, Services **15.0.0**
-and Gemies SDK **10.0.0**, with the Bloom language (`@oxy.so/bloom-language` 1.7.0,
-its compiler 1.5.0, `@oxy.so/bloom-data` and `@oxy.so/bloom-lens`). There are no
-local Bloom copies, export shims or package patches. Services and the Gemies SDK
-resolve the same Bloom package as the application. The shared Doctor CLI checks
-dependency health; the repository retains its release-age policy, which exempts
-first-party packages.
+The Expo app imports the published React components from `@oxy.so/bloom`.
+The root overrides keep Services and the Gemies SDK on the same Bloom package as
+the app. Doctor checks the compatible Services release line and the native peers.
 
-Bloom 23 has no `className` (Bloom `docs/no-nativewind.mdx`), and neither does
-Inbox: its last classes moved to the Bloom language and React Native styles.
-Services 15 and Gemies SDK 10 pass no `className` either, so NativeWind,
-react-native-css, Tailwind and app-preset's `BloomNativeWindTheme` are gone
-(`docs/dependencies.md`). With no `nativewind` dependency, app-preset 6.9's Metro
-config applies no NativeWind wrapper. The web keeps a plain-CSS `global.css` for the
-document's font and element reset (`docs/agent-rules.md`).
+Metro uses the shared `@oxy.so/app-preset` transformer with the static hydration
+boundary. Jest runs TypeScript and JSX through `ts-jest`. The app uses React
+Native styles and a plain `global.css` for the web font and element reset.
+See [dependencies](dependencies.md) for the workspace and peer requirements.
 
 ### The account cache
 
@@ -238,10 +230,6 @@ offline, and a cold boot as B with A's blob on the device. Services 15 deletes
 the old `oxy_account_queries:*` and `oxy_query_cache_v3` keys once, so the first
 start on this version begins from the network
 ([legacy mutation quarantine](legacy-mutation-quarantine.md)).
-
-The Bloom language compiler runs in front of Metro's transformer on every platform
-(`metro.config.js`) and in front of ts-jest (`jest.config.js`), so a test fails on
-the chain the build would.
 
 ## Validation
 

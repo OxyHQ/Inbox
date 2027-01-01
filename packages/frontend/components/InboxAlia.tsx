@@ -7,7 +7,7 @@ export interface InboxAliaRequest {
   action?: InboxDailyBriefAction;
 }
 
-/** Loaded on first use; each request opens Alia after its context has committed. */
+/** Loaded on first use; each request opens Gemies after its context has committed. */
 export default function InboxAlia({ request }: { request: InboxAliaRequest }) {
   const { t } = useTranslation();
   const sheet = useRef<GemieChatSheetRef>(null);

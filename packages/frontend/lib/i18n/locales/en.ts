@@ -104,7 +104,7 @@ const en: LocaleDict = {
     organize:
       'Sort mail with folders and labels, save the searches you repeat, snooze messages, set reminders, reuse templates, schedule a message to send later and review your mailing-list subscriptions in one place.',
     aiTitle: 'What AI help does Inbosh give?',
-    ai: 'Inbosh can write a daily brief, summarize a long thread, suggest replies, help you draft a message and search with a question in plain language. You can also ask Alia about your inbox. These features send mail content to Oxy to produce an answer.',
+    ai: 'Inbosh can write a daily brief, summarize a long thread, suggest replies, help you draft a message and search with a question in plain language. You can also ask Gemies about your inbox. These features send mail content to Oxy to produce an answer.',
     trackersTitle: 'Does Inbosh block email trackers?',
     whatTitle: 'What is Inbosh?',
     what: 'Inbosh is an email client made by Oxy. It is where you read, write and organize your mail, and where you exchange messages with any email address, whichever provider the other person uses. Mail is delivered and stored by the email service of the Oxy platform.',
@@ -286,8 +286,8 @@ const en: LocaleDict = {
     composeFab: 'Compose new email',
     composeFabLabel: 'Compose',
     resizePanes: 'Resize mail panes',
-    askAlia: 'Ask Alia',
-    askAliaHint: 'Opens the Alia AI assistant to ask questions about your inbox',
+    askAlia: 'Ask Gemies',
+    askAliaHint: 'Opens the Gemies AI assistant to ask questions about your inbox',
     sections: {
       reminders: 'Reminders',
       pinned: 'Pinned',
@@ -907,7 +907,7 @@ const en: LocaleDict = {
     gate: {
       title: 'Email, finally calm.',
       subtitle:
-        'Sign in with your Oxy account to open your inbox. Alia sums up what matters, and your mail stays in sync on every device.',
+        'Sign in with your Oxy account to open your inbox. Gemies sums up what matters, and your mail stays in sync on every device.',
       footer: 'By signing in you agree to our Terms and acknowledge our Privacy Policy.',
     },
   },
@@ -1129,7 +1129,7 @@ const en: LocaleDict = {
         priorityTitle: 'Highlight likely-urgent mail',
         priorityDescription:
           'Flag messages as Urgent, Action needed, or Important using on-device keyword heuristics — not a full AI model.',
-        tip: 'Priority flags run on-device from keyword heuristics. Daily Brief, Smart Reply and conversation summaries use bounded Oxy inference through Kaana; Ask Alia remains the separate agent.',
+        tip: 'Priority flags run on-device from keyword heuristics. Daily Brief, Smart Reply and conversation summaries use bounded Oxy inference through Kaana; Ask Gemies remains the separate agent.',
       },
       storage: {
         usedOf: '{{used}} of {{limit}}',

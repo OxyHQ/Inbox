@@ -98,7 +98,7 @@ const es: LocaleDict = {
     organize:
       'Ordena el correo con carpetas y etiquetas, guarda las búsquedas que repites, pospón mensajes, crea recordatorios, reutiliza plantillas, programa un mensaje para enviarlo más tarde y revisa tus suscripciones a listas de correo en un solo lugar.',
     aiTitle: '¿Qué ayuda de IA ofrece Inbosh?',
-    ai: 'Inbosh puede escribir un resumen diario, resumir un hilo largo, sugerir respuestas, ayudarte a redactar un mensaje y buscar a partir de una pregunta en lenguaje natural. También puedes preguntar a Alia sobre tu bandeja de entrada. Estas funciones envían contenido del correo a Oxy para generar la respuesta.',
+    ai: 'Inbosh puede escribir un resumen diario, resumir un hilo largo, sugerir respuestas, ayudarte a redactar un mensaje y buscar a partir de una pregunta en lenguaje natural. También puedes preguntar a Gemies sobre tu bandeja de entrada. Estas funciones envían contenido del correo a Oxy para generar la respuesta.',
     trackersTitle: '¿Inbosh bloquea los rastreadores del correo?',
     whatTitle: '¿Qué es Inbosh?',
     what: 'Inbosh es un cliente de correo creado por Oxy. Es donde lees, escribes y organizas tu correo, y donde intercambias mensajes con cualquier dirección, use el proveedor que use la otra persona. El servicio de correo de la plataforma Oxy se encarga de entregarlo y guardarlo.',
@@ -281,8 +281,8 @@ const es: LocaleDict = {
     composeFab: 'Redactar correo nuevo',
     composeFabLabel: 'Redactar',
     resizePanes: 'Cambiar el tamaño de los paneles',
-    askAlia: 'Preguntar a Alia',
-    askAliaHint: 'Abre el asistente de IA Alia para hacer preguntas sobre tu bandeja',
+    askAlia: 'Preguntar a Gemies',
+    askAliaHint: 'Abre el asistente de IA Gemies para hacer preguntas sobre tu bandeja',
     sections: {
       reminders: 'Recordatorios',
       pinned: 'Fijados',
@@ -1122,7 +1122,7 @@ const es: LocaleDict = {
         priorityTitle: 'Resaltar el correo que parezca urgente',
         priorityDescription:
           'Marca los mensajes como Urgente, Requiere acción o Importante con heurísticas de palabras clave en el dispositivo — no es un modelo de IA completo.',
-        tip: 'Los indicadores de prioridad se calculan en el dispositivo con heurísticas de palabras clave. El resumen diario, la respuesta inteligente y los resúmenes de conversación usan inferencia limitada de Oxy a través de Kaana; Preguntar a Alia sigue siendo un agente aparte.',
+        tip: 'Los indicadores de prioridad se calculan en el dispositivo con heurísticas de palabras clave. El resumen diario, la respuesta inteligente y los resúmenes de conversación usan inferencia limitada de Oxy a través de Kaana; Preguntar a Gemies sigue siendo un agente aparte.',
       },
       storage: {
         usedOf: '{{used}} de {{limit}}',
@@ -1314,7 +1314,7 @@ const es: LocaleDict = {
     gate: {
       title: 'Tu correo, por fin en calma.',
       subtitle:
-        'Inicia sesión con tu cuenta de Oxy para abrir tu bandeja. Alia resume lo importante y tu correo se mantiene sincronizado en todos tus dispositivos.',
+        'Inicia sesión con tu cuenta de Oxy para abrir tu bandeja. Gemies resume lo importante y tu correo se mantiene sincronizado en todos tus dispositivos.',
       footer:
         'Al iniciar sesión aceptas nuestros Términos y reconoces nuestra Política de Privacidad.',
     },

@@ -103,7 +103,7 @@ const zh: LocaleDict = {
     organize:
       '用文件夹和标签分类邮件，保存常用搜索，暂缓处理邮件，设置提醒，重复使用模板，定时发送邮件，并在一个地方查看您的邮件列表订阅。',
     aiTitle: 'Inbosh 提供哪些 AI 帮助？',
-    ai: 'Inbosh 可以撰写每日简报、总结长邮件会话、建议回复、协助起草邮件，并根据自然语言提问进行搜索。您还可以向 Alia 询问收件箱中的内容。这些功能会将邮件内容发送给 Oxy 以生成回答。',
+    ai: 'Inbosh 可以撰写每日简报、总结长邮件会话、建议回复、协助起草邮件，并根据自然语言提问进行搜索。您还可以向 Gemies 询问收件箱中的内容。这些功能会将邮件内容发送给 Oxy 以生成回答。',
     trackersTitle: 'Inbosh 会拦截邮件中的追踪器吗？',
     whatTitle: '什么是 Inbosh？',
     what: 'Inbosh 是 Oxy 开发的邮件客户端。你可以在这里阅读、撰写和整理邮件，并与任何电子邮件地址收发信息，无论对方使用哪家服务商。邮件的投递和存储由 Oxy 平台的邮件服务完成。',
@@ -284,8 +284,8 @@ const zh: LocaleDict = {
     flat: '列表',
     composeFab: '撰写新邮件',
     composeFabLabel: '撰写',
-    askAlia: '问 Alia',
-    askAliaHint: '打开 AI 助手 Alia,询问关于收件箱的问题',
+    askAlia: '问 Gemies',
+    askAliaHint: '打开 AI 助手 Gemies,询问关于收件箱的问题',
     sections: {
       reminders: '提醒',
       pinned: '已固定',
@@ -1089,7 +1089,7 @@ const zh: LocaleDict = {
         priorityTitle: '突出显示可能紧急的邮件',
         priorityDescription:
           '使用设备端关键词规则将邮件标记为紧急、需要处理或重要 — 并非完整的 AI 模型。',
-        tip: '优先级标记基于关键词规则在设备端运行。每日摘要、智能回复和会话摘要通过 Kaana 使用有限的 Oxy 推理；问 Alia 仍是独立的智能体。',
+        tip: '优先级标记基于关键词规则在设备端运行。每日摘要、智能回复和会话摘要通过 Kaana 使用有限的 Oxy 推理；问 Gemies 仍是独立的智能体。',
       },
       storage: {
         usedOf: '已用 {{used}} / {{limit}}',
@@ -1265,7 +1265,8 @@ const zh: LocaleDict = {
   auth: {
     gate: {
       title: '邮件，终于清爽了。',
-      subtitle: '使用 Oxy 账户登录即可打开收件箱。Alia 会帮你梳理重点，邮件在所有设备上保持同步。',
+      subtitle:
+        '使用 Oxy 账户登录即可打开收件箱。Gemies 会帮你梳理重点，邮件在所有设备上保持同步。',
       footer: '登录即表示你同意我们的服务条款并确认我们的隐私政策。',
     },
   },

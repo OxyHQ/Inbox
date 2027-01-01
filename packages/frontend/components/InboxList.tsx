@@ -1196,7 +1196,7 @@ export function InboxList({ replaceNavigation }: InboxListProps) {
             }}
           />
 
-          {/* Alia remains available from the inline header action. */}
+          {/* Ask Gemies remains available from the inline header action. */}
           {isAuthenticated && aliaRequest && (
             <Suspense fallback={null}>
               <InboxAlia request={aliaRequest} />

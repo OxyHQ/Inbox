@@ -75,7 +75,7 @@ module.exports = {
       [
         'react-native-audio-api',
         {
-          iosMicrophonePermission: 'Allow Inbosh to hear what you dictate and say to Alia.',
+          iosMicrophonePermission: 'Allow Inbosh to hear what you dictate and say to Gemies.',
           iosBackgroundMode: false,
           androidForegroundService: false,
           androidPermissions: ['android.permission.RECORD_AUDIO'],

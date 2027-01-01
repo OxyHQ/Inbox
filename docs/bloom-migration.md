@@ -1,7 +1,7 @@
 # Inbox UI migration to Bloom
 
 Inbox uses one responsive Expo tree for web and Android. Mail is the primary
-workspace; the brief and Alia open on demand.
+workspace; the brief and Gemies open on demand.
 
 The root `BloomScope size="md"` sets the shared component scale. The sidebar,
 buttons and chips inherit it instead of declaring per-screen sizes. Change the root scope
@@ -251,7 +251,7 @@ desktop context menu, attachment opening without row navigation, disabled files
 while selecting, and message open/back. Header overflow retains conversation
 actions; a touch swipe reveals the configured Snooze action and opens its dialog
 without performing a mail write. Settings descriptions remain complete at 320px.
-Alia opens with the published SDK, accepts an unsent draft and dismisses back to
+Gemies opens with the published SDK, accepts an unsent draft and dismisses back to
 the mailbox. Scrolled message headers and draft footers resolve the same color
 as their Screen in both themes. These are browser checks, including touch-input
 emulation; they do not establish native gesture behavior or mail delivery.

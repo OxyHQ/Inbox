@@ -106,7 +106,7 @@ const de: LocaleDict = {
     organize:
       'Sortiere E-Mails mit Ordnern und Labels, speichere wiederkehrende Suchen, stelle Nachrichten zurück, setze Erinnerungen, verwende Vorlagen erneut, plane den späteren Versand einer Nachricht und prüfe deine Mailinglisten-Abos an einem Ort.',
     aiTitle: 'Welche KI-Hilfe bietet Inbosh?',
-    ai: 'Inbosh kann eine tägliche Übersicht schreiben, einen langen Verlauf zusammenfassen, Antworten vorschlagen, dir beim Verfassen einer Nachricht helfen und mit einer Frage in Alltagssprache suchen. Du kannst auch Alia zu deinem Posteingang fragen. Diese Funktionen senden E-Mail-Inhalte an Oxy, um eine Antwort zu erzeugen.',
+    ai: 'Inbosh kann eine tägliche Übersicht schreiben, einen langen Verlauf zusammenfassen, Antworten vorschlagen, dir beim Verfassen einer Nachricht helfen und mit einer Frage in Alltagssprache suchen. Du kannst auch Gemies zu deinem Posteingang fragen. Diese Funktionen senden E-Mail-Inhalte an Oxy, um eine Antwort zu erzeugen.',
     trackersTitle: 'Blockiert Inbosh Tracker in E-Mails?',
     whatTitle: 'Was ist Inbosh?',
     what: 'Inbosh ist ein E-Mail-Programm von Oxy. Hier liest, schreibst und ordnest du deine E-Mails und tauschst Nachrichten mit jeder E-Mail-Adresse aus, egal welchen Anbieter die andere Person nutzt. Zugestellt und gespeichert werden sie vom E-Mail-Dienst der Oxy-Plattform.',
@@ -292,8 +292,8 @@ const de: LocaleDict = {
     flat: 'Liste',
     composeFab: 'Neue E-Mail verfassen',
     composeFabLabel: 'Verfassen',
-    askAlia: 'Alia fragen',
-    askAliaHint: 'Öffnet den KI-Assistenten Alia, um Fragen zum Posteingang zu stellen',
+    askAlia: 'Gemies fragen',
+    askAliaHint: 'Öffnet den KI-Assistenten Gemies, um Fragen zum Posteingang zu stellen',
     sections: {
       reminders: 'Erinnerungen',
       pinned: 'Angeheftet',
@@ -1145,7 +1145,7 @@ const de: LocaleDict = {
         priorityTitle: 'Wahrscheinlich dringende E-Mails hervorheben',
         priorityDescription:
           'Markiert Nachrichten als Dringend, Aktion erforderlich oder Wichtig anhand von Stichwort-Heuristiken auf dem Gerät — kein vollständiges KI-Modell.',
-        tip: 'Prioritätsmarkierungen laufen auf dem Gerät anhand von Stichwort-Heuristiken. Tagesüberblick, Schnellantworten und Konversations-Zusammenfassungen nutzen begrenzte Oxy-Inferenz über Kaana; „Alia fragen“ bleibt der separate Agent.',
+        tip: 'Prioritätsmarkierungen laufen auf dem Gerät anhand von Stichwort-Heuristiken. Tagesüberblick, Schnellantworten und Konversations-Zusammenfassungen nutzen begrenzte Oxy-Inferenz über Kaana; „Gemies fragen“ bleibt der separate Agent.',
       },
       storage: {
         usedOf: '{{used}} von {{limit}}',
@@ -1341,7 +1341,7 @@ const de: LocaleDict = {
     gate: {
       title: 'E-Mail, endlich entspannt.',
       subtitle:
-        'Melde dich mit deinem Oxy-Konto an, um dein Postfach zu öffnen. Alia fasst das Wichtigste zusammen, und deine Mails bleiben auf allen Geräten synchron.',
+        'Melde dich mit deinem Oxy-Konto an, um dein Postfach zu öffnen. Gemies fasst das Wichtigste zusammen, und deine Mails bleiben auf allen Geräten synchron.',
       footer:
         'Mit der Anmeldung akzeptierst du unsere Nutzungsbedingungen und bestätigst unsere Datenschutzrichtlinie.',
     },

@@ -106,7 +106,7 @@ const fr: LocaleDict = {
     organize:
       'Triez vos e-mails avec des dossiers et des libellés, enregistrez vos recherches fréquentes, mettez des messages en attente, créez des rappels, réutilisez des modèles, programmez l’envoi d’un message et passez en revue vos abonnements aux listes de diffusion au même endroit.',
     aiTitle: 'Quelle aide par IA Inbosh apporte-t-il ?',
-    ai: 'Inbosh peut rédiger un point quotidien, résumer un long fil, suggérer des réponses, vous aider à écrire un message et lancer une recherche à partir d’une question en langage courant. Vous pouvez aussi interroger Alia sur votre boîte de réception. Ces fonctions envoient du contenu de vos e-mails à Oxy pour produire une réponse.',
+    ai: 'Inbosh peut rédiger un point quotidien, résumer un long fil, suggérer des réponses, vous aider à écrire un message et lancer une recherche à partir d’une question en langage courant. Vous pouvez aussi interroger Gemies sur votre boîte de réception. Ces fonctions envoient du contenu de vos e-mails à Oxy pour produire une réponse.',
     trackersTitle: 'Inbosh bloque-t-il les traqueurs des e-mails ?',
     whatTitle: 'Qu’est-ce qu’Inbosh ?',
     what: 'Inbosh est un client de messagerie créé par Oxy. C’est là que vous lisez, écrivez et organisez vos e-mails, et que vous échangez des messages avec n’importe quelle adresse, quel que soit le fournisseur de votre correspondant. Le service de messagerie de la plateforme Oxy les achemine et les conserve.',
@@ -292,8 +292,8 @@ const fr: LocaleDict = {
     flat: 'Liste',
     composeFab: 'Rédiger un nouveau courriel',
     composeFabLabel: 'Rédiger',
-    askAlia: 'Demander à Alia',
-    askAliaHint: "Ouvre l'assistant IA Alia pour poser des questions sur ta boîte",
+    askAlia: 'Demander à Gemies',
+    askAliaHint: "Ouvre l'assistant IA Gemies pour poser des questions sur ta boîte",
     sections: {
       reminders: 'Rappels',
       pinned: 'Épinglés',
@@ -1142,7 +1142,7 @@ const fr: LocaleDict = {
         priorityTitle: 'Mettre en avant les courriels probablement urgents',
         priorityDescription:
           "Signale les messages comme Urgent, Action requise ou Important grâce à des heuristiques de mots-clés sur l'appareil — pas un vrai modèle d'IA.",
-        tip: "Les indicateurs de priorité fonctionnent sur l'appareil à partir d'heuristiques de mots-clés. Le résumé quotidien, les réponses rapides et les résumés de conversation utilisent une inférence Oxy limitée via Kaana ; Demander à Alia reste l'agent distinct.",
+        tip: "Les indicateurs de priorité fonctionnent sur l'appareil à partir d'heuristiques de mots-clés. Le résumé quotidien, les réponses rapides et les résumés de conversation utilisent une inférence Oxy limitée via Kaana ; Demander à Gemies reste l'agent distinct.",
       },
       storage: {
         usedOf: '{{used}} sur {{limit}}',
@@ -1334,7 +1334,7 @@ const fr: LocaleDict = {
     gate: {
       title: 'Enfin un e-mail serein.',
       subtitle:
-        "Connectez-vous avec votre compte Oxy pour ouvrir votre boîte de réception. Alia résume l'essentiel et vos e-mails restent synchronisés sur tous vos appareils.",
+        "Connectez-vous avec votre compte Oxy pour ouvrir votre boîte de réception. Gemies résume l'essentiel et vos e-mails restent synchronisés sur tous vos appareils.",
       footer:
         'En te connectant, tu acceptes nos Conditions et reconnais notre Politique de confidentialité.',
     },

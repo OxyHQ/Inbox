@@ -20,7 +20,7 @@ import { INBOX_THEME_STORAGE } from '@/constants/theme-storage';
 import { BloomScope } from '@oxy.so/bloom/appearance';
 import { useNavigationTheme } from '@oxy.so/bloom/theme';
 import type { ThemeMode } from '@oxy.so/bloom/theme';
-import { PortalProvider, PortalOutlet } from '@oxy.so/bloom/portal';
+import { OverlayInertBoundary, PortalProvider, PortalOutlet } from '@oxy.so/bloom/portal';
 import { ConnectionStatusToasts } from '@oxy.so/bloom/connection-status';
 import { createStickersClient } from '@oxy.so/stickers';
 import { StickersProvider } from '@oxy.so/stickers/react';
@@ -94,29 +94,33 @@ function RootLayoutContent() {
   // inside it too. `InboxAccountCache` keeps it on the session's account.
   return (
     <QueryClientProvider client={queryClient}>
-      <OxyProvider
-        baseURL={OXY_API_URL}
-        clientId={OXY_CLIENT_ID}
-        authRedirectUri={OXY_AUTH_REDIRECT_URI}
-      >
-        <InboxAccountCache />
-        <ScopedInboxPrefsProvider>
-          <InboxMediaProvider>
-            <LocaleProvider>
-              <PortalProvider>
-                <ThemeProvider value={navTheme}>
-                  <ConnectionStatusToasts />
-                  <RootEffects />
-                  <InboxTermsNotice />
-                  <InboxNavigator />
-                  <StatusBar style="auto" />
-                </ThemeProvider>
+      {/* OxyProvider hosts the shared surface stack for Android sheets. It
+          must see the same portal as the screens and the outlet below. */}
+      <PortalProvider>
+        <OxyProvider
+          baseURL={OXY_API_URL}
+          clientId={OXY_CLIENT_ID}
+          authRedirectUri={OXY_AUTH_REDIRECT_URI}
+        >
+          <InboxAccountCache />
+          <ScopedInboxPrefsProvider>
+            <InboxMediaProvider>
+              <LocaleProvider>
+                <OverlayInertBoundary>
+                  <ThemeProvider value={navTheme}>
+                    <ConnectionStatusToasts />
+                    <RootEffects />
+                    <InboxTermsNotice />
+                    <InboxNavigator />
+                    <StatusBar style="auto" />
+                  </ThemeProvider>
+                </OverlayInertBoundary>
                 <PortalOutlet />
-              </PortalProvider>
-            </LocaleProvider>
-          </InboxMediaProvider>
-        </ScopedInboxPrefsProvider>
-      </OxyProvider>
+              </LocaleProvider>
+            </InboxMediaProvider>
+          </ScopedInboxPrefsProvider>
+        </OxyProvider>
+      </PortalProvider>
     </QueryClientProvider>
   );
 }

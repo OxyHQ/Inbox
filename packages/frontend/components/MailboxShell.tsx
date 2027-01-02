@@ -5,6 +5,7 @@ import { SearchList } from '@/components/SearchList';
 import { InboxBottomBar } from '@/components/InboxBottomBar';
 import { MailboxRouteOutlet } from '@/components/MailboxRouteOutlet';
 
+import { MailEditorContext, useMailEditorHeight } from '@/contexts/mail-editor-context';
 import { MailScrollProvider } from './MailScrollProvider';
 /** Mail navigation is data for Bloom's Sidebar; account/mail mutations remain owned by the SDK/app. */
 import { LogoIcon } from '@/assets/logo';
@@ -66,6 +67,8 @@ const MAILBOX_ICONS: Record<string, SidebarNavItem['icon']> = {
 const SPECIAL_USE_KEY: Record<string, string> = { Junk: 'Spam' };
 export function MailboxShell({ children }: { children: ReactNode }) {
   const openSettings = useInboxSettings();
+  const [editing, setEditing] = useState(false);
+  const editorHeight = useMailEditorHeight(editing);
   const colors = useColors();
   const { t } = useTranslation();
   const { user, canUsePrivateApi, openAccountDialog } = useOxy();
@@ -440,10 +443,11 @@ export function MailboxShell({ children }: { children: ReactNode }) {
       <AppShell
         {...MAIL_WORKSPACE}
         testID="mail-workspace"
+        style={editorHeight ? { maxHeight: editorHeight } : undefined}
         drawerOpen={drawerOpen}
         onDrawerOpenChange={setDrawerOpen}
         sidebar={sidebarProps}
-        bottomBar={<InboxBottomBar />}
+        bottomBar={editing ? null : <InboxBottomBar />}
         drawerOpenLabel={t('search.openMenu')}
         drawerCloseLabel={t('common.close')}
         panelLayout={{
@@ -491,7 +495,11 @@ export function MailboxShell({ children }: { children: ReactNode }) {
                   action: { label: t('common.retry') },
                 },
               },
-              content: <MailboxRouteOutlet>{children}</MailboxRouteOutlet>,
+              content: (
+                <MailEditorContext.Provider value={setEditing}>
+                  <MailboxRouteOutlet>{children}</MailboxRouteOutlet>
+                </MailEditorContext.Provider>
+              ),
             },
           ],
         }}

@@ -123,7 +123,9 @@ export function MailComposer({
     <>
       {lead}
 
-      <TextFieldInput label={t('compose.fields.from')} value={fromAddress} editable={false} />
+      <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+        <TextFieldInput label={t('compose.fields.from')} value={fromAddress} editable={false} />
+      </View>
 
       <MailAddressFields
         to={session.to}
@@ -296,7 +298,12 @@ export function MailComposer({
         </Dialog>
 
         {layout === 'screen' ? (
-          <ScrollArea viewportStyle={FILL} keyboardShouldPersistTaps="handled">
+          <ScrollArea
+            style={FILL}
+            viewportStyle={FILL}
+            contentContainerStyle={{ flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled"
+          >
             {content}
           </ScrollArea>
         ) : (

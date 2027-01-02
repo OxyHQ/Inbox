@@ -13,6 +13,7 @@ import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { useOxy } from '@oxy.so/services/ui/client';
 
+import { useMailEditorFocus } from '@/contexts/mail-editor-context';
 import { MailComposer } from '@/components/MailComposer';
 import { SmartReplyChips } from '@/components/SmartReplyChips';
 import { useComposeSession } from '@/hooks/useComposeSession';
@@ -32,6 +33,7 @@ interface InlineReplyProps {
 }
 
 export function InlineReply({ message, mode, onClose }: InlineReplyProps) {
+  useMailEditorFocus();
   const { t, locale } = useTranslation();
   const { user } = useOxy();
 

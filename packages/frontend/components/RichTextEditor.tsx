@@ -53,6 +53,9 @@ function isEditorContentEmpty(content: string): boolean {
   return !textContent && !/<img\b/i.test(content);
 }
 
+const EDITOR_INSET = 16;
+const EDITOR_LINE_HEIGHT = 24;
+
 // ─── Web Implementation ──────────────────────────────────────────────
 
 function WebRichTextEditor(
@@ -98,6 +101,35 @@ function WebRichTextEditor(
       el.innerHTML = value;
     }
   }, [value]);
+
+  // The browser reveals the caret on input, but an on-screen keyboard can
+  // shrink the form *after* focus. Reveal it in the same scrollport without
+  // moving the page, disturbing a selection or waiting for a second keystroke.
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || typeof ResizeObserver === 'undefined') return;
+    let parent = editor.parentElement;
+    while (parent && !/^(auto|scroll)$/.test(getComputedStyle(parent).overflowY)) {
+      parent = parent.parentElement;
+    }
+    if (!parent) return;
+    const scroller = parent;
+    const observer = new ResizeObserver(() => {
+      if (document.activeElement !== editor) return;
+      const selection = document.getSelection();
+      if (!selection?.isCollapsed || !editor.contains(selection.anchorNode)) return;
+      const caret = selection.getRangeAt(0).getBoundingClientRect();
+      const viewport = scroller.getBoundingClientRect();
+      // Empty contentEditables have no measurable text range yet.
+      const lineBottom = caret.height
+        ? caret.bottom
+        : editor.getBoundingClientRect().top + EDITOR_INSET + EDITOR_LINE_HEIGHT;
+      const covered = lineBottom + EDITOR_INSET - viewport.bottom;
+      if (covered > 0) scroller.scrollTop += covered;
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
 
   // Auto-focus
   useEffect(() => {
@@ -232,9 +264,11 @@ function WebRichTextEditor(
       }
       document.execCommand(command, false, argument);
       emitChange();
-      updateActiveFormats();
+      // A DOM edit can relocate both endpoints. Capture them before the next
+      // synchronous command (notably removeFormat followed by unlink).
+      handleSelectionChange();
     },
-    [emitChange, updateActiveFormats],
+    [emitChange, handleSelectionChange],
   );
 
   const handleLink = useCallback(() => {
@@ -340,20 +374,25 @@ function WebRichTextEditor(
             {placeholder}
           </Text>
         )}
+        {/* biome-ignore lint/a11y/useSemanticElements: Textareas cannot edit rich HTML. Chromium otherwise exposes this editable as a generic container. */}
         <div
           ref={setEditorRef}
           contentEditable
+          tabIndex={0}
+          role="textbox"
+          aria-multiline="true"
+          aria-label={placeholder}
           suppressContentEditableWarning
           style={{
-            flex: 1,
+            flexGrow: 1,
+            flexShrink: 0,
             minHeight: 200,
-            padding: 16,
+            padding: EDITOR_INSET,
             fontSize: 15,
-            lineHeight: '24px',
+            lineHeight: `${EDITOR_LINE_HEIGHT}px`,
             color: colors.text,
             outline: 'none',
-            overflowY: 'auto' as const,
-            wordBreak: 'break-word' as const,
+            overflowWrap: 'anywhere',
           }}
         />
       </View>
@@ -389,6 +428,7 @@ function NativeRichTextEditor(
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
+      accessibilityLabel={placeholder}
       textAlignVertical="top"
       autoFocus={autoFocus}
     />
@@ -417,18 +457,22 @@ RichTextEditor.displayName = 'RichTextEditor';
 // ─── Styles ──────────────────────────────────────────────────────────
 
 const webStyles = StyleSheet.create({
+  // Let the owning form or conversation scroll. A second, fixed editor
+  // viewport would trap wheel and touch input in long replies.
   container: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 0,
   },
   editorWrapper: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 0,
     position: 'relative',
   },
   linkForm: { gap: 12 },
   placeholder: {
     position: 'absolute',
-    top: 16,
-    left: 16,
+    top: EDITOR_INSET,
+    left: EDITOR_INSET,
     fontSize: 15,
     pointerEvents: 'none',
   },

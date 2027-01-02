@@ -1,8 +1,10 @@
 /** Who gets the public home page at `/`, and who goes straight to the mail. */
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
-import { SIGNED_IN_HINT_KEY } from '@/constants/home-landing';
+import { HOME_LANDING_TEST_ID, SIGNED_IN_HINT_KEY } from '@/constants/home-landing';
 import { useShowHomeLanding } from '@/hooks/useShowHomeLanding';
 
 let mockPathname = '/';
@@ -57,3 +59,44 @@ test('other screens and native apps never show it', () => {
   mockOS = 'android';
   expect(show()).toBe(false);
 });
+
+test.each([
+  ['/', '/search', false],
+  ['/', '/compose', false],
+  ['/search', '/', true],
+  ['/', '/', true],
+  ['/compose', '/search', false],
+] as const)(
+  'hydrates the cached %s document before opening %s offline',
+  async (cached, requested, landing) => {
+    function Page() {
+      return useShowHomeLanding() ? (
+        <main data-testid={HOME_LANDING_TEST_ID}>Welcome</main>
+      ) : (
+        <section>Mailbox</section>
+      );
+    }
+
+    mockPathname = cached;
+    const container = document.createElement('div');
+    container.id = 'root';
+    container.innerHTML = renderToString(<Page />);
+    document.body.appendChild(container);
+    const original = container.firstElementChild;
+    const onRecoverableError = jest.fn();
+    let root: Root | undefined;
+    try {
+      expect(container.textContent).toBe(cached === '/' ? 'Welcome' : 'Mailbox');
+      mockPathname = requested;
+      await act(async () => {
+        root = hydrateRoot(container, <Page />, { onRecoverableError });
+      });
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(container.textContent).toBe(landing ? 'Welcome' : 'Mailbox');
+      if ((cached === '/') === landing) expect(container.firstElementChild).toBe(original);
+    } finally {
+      await act(async () => root?.unmount());
+      container.remove();
+    }
+  },
+);

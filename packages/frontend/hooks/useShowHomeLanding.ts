@@ -1,11 +1,19 @@
-import { SIGNED_IN_HINT_KEY } from '@/constants/home-landing';
+import { HOME_LANDING_TEST_ID, SIGNED_IN_HINT_KEY } from '@/constants/home-landing';
 import { useOxy } from '@oxy.so/services/ui/client';
 import { usePathname } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 const subscribe = () => () => {};
-const getServerSnapshot = () => false;
+
+// The service worker keeps one public HTML document for offline navigation.
+// Hydrate whichever page it served before applying the current URL and session.
+function prerenderedLanding(signedOutHome: boolean): boolean {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return signedOutHome;
+  const root = document.getElementById('root');
+  if (!root?.firstElementChild) return signedOutHome;
+  return root.querySelector(`[data-testid="${HOME_LANDING_TEST_ID}"]`) !== null;
+}
 
 function readSignedInHint(): boolean {
   try {
@@ -24,7 +32,12 @@ function readSignedInHint(): boolean {
 export function useShowHomeLanding(): boolean {
   const pathname = usePathname();
   const { isAuthenticated, isAuthResolved } = useOxy();
-  const wasSignedIn = useSyncExternalStore(subscribe, readSignedInHint, getServerSnapshot);
+  const signedOutHome = Platform.OS === 'web' && pathname === '/' && !isAuthenticated;
+  const showLanding = useSyncExternalStore(
+    subscribe,
+    () => signedOutHome && (isAuthResolved || !readSignedInHint()),
+    () => prerenderedLanding(signedOutHome),
+  );
 
   useEffect(() => {
     if (Platform.OS !== 'web' || !isAuthResolved) return;
@@ -37,6 +50,5 @@ export function useShowHomeLanding(): boolean {
     }
   }, [isAuthenticated, isAuthResolved]);
 
-  if (Platform.OS !== 'web' || pathname !== '/' || isAuthenticated) return false;
-  return isAuthResolved || !wasSignedIn;
+  return showLanding;
 }

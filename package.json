@@ -28,7 +28,7 @@
   "overrides": {
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "@oxy.so/bloom": "24.5.0",
+    "@oxy.so/bloom": "24.9.0",
     "@oxy.so/services": "18.0.4",
     "@radix-ui/react-slot": "1.2.3",
     "lightningcss": "1.30.1",

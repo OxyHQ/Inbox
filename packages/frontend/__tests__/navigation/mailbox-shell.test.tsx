@@ -51,6 +51,7 @@ jest.mock('@/components/InboxBottomBar', () => {
     ),
   };
 });
+import { useMailEditorFocus } from '@/contexts/mail-editor-context';
 import { MailboxShell } from '@/components/MailboxShell';
 import { PrivateInboxContent } from '@/components/PrivateInboxContent';
 import { SPECIAL_USE } from '@/constants/mailbox';
@@ -128,6 +129,7 @@ jest.mock('react-native', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => mockPath,
+  useIsFocused: () => true,
 }));
 jest.mock('@oxy.so/bloom/content-panel', () => ({
   ContentPanel: ({ children, appearance = 'solid' }: Children & { appearance?: string }) => (
@@ -141,7 +143,9 @@ jest.mock('@oxy.so/bloom/app-shell', () => ({
     sidebar,
     bottomBar,
     panelLayout,
+    style,
   }: {
+    style?: { maxHeight: number };
     sidebar: SidebarProps;
     bottomBar?: ReactNode;
     panelLayout: {
@@ -151,7 +155,7 @@ jest.mock('@oxy.so/bloom/app-shell', () => ({
   }) => {
     mockSidebar = sidebar;
     return (
-      <div data-testid="workspace" data-active-panel={panelLayout.activePanel}>
+      <div data-testid="workspace" data-active-panel={panelLayout.activePanel} style={style}>
         {sidebar.footer?.({ collapsed: false })}
         {panelLayout.panels.map((panel) => (
           <div key={panel.id} data-panel-appearance={panel.appearance}>
@@ -275,6 +279,53 @@ beforeEach(() => {
     toggleMore: jest.fn(),
     toggleSidebar: mockToggle,
   };
+});
+
+it('reclaims the single editor viewport and restores navigation without losing the draft', () => {
+  function Editor() {
+    useMailEditorFocus();
+    return <input aria-label="Draft" defaultValue="" />;
+  }
+  const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, scale: 1 });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport });
+  try {
+    const view = render(
+      <MailboxShell>
+        <Editor />
+      </MailboxShell>,
+    );
+    const workspace = screen.getByTestId('workspace');
+    const draft = screen.getByLabelText('Draft');
+    fireEvent.change(draft, { target: { value: 'In progress' } });
+    expect(screen.queryByRole('navigation')).toBeNull();
+    viewport.height = 292;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(workspace.style.maxHeight).toBe('292px');
+    viewport.scale = 2;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(workspace.style.maxHeight).toBe('');
+    expect(screen.getByLabelText('Draft')).toBe(draft);
+    expect(screen.getByDisplayValue('In progress')).toBe(draft);
+    view.rerender(
+      <MailboxShell>
+        <span>Conversation</span>
+      </MailboxShell>,
+    );
+    expect(screen.getByRole('navigation', { name: 'Mail navigation' })).toBeTruthy();
+    viewport.scale = 1;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(workspace.style.maxHeight).toBe('');
+  } finally {
+    if (original) Object.defineProperty(window, 'visualViewport', original);
+    else Reflect.deleteProperty(window, 'visualViewport');
+  }
 });
 
 it('routes system mailboxes, custom folders, labels and compose without changing IDs', () => {

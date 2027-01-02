@@ -188,12 +188,34 @@ function wrapHtml(
           font-size: 15px;
           line-height: 1.5;
           word-wrap: break-word;
-          overflow-wrap: break-word;
+          overflow-wrap: anywhere;
         }
-        img { max-width: 100%; height: auto; }
+        /* A desktop newsletter often fixes both its table and an inner wrapper
+           at 600px. Constrain each to its parent, preserving narrower columns,
+           logos and branded backgrounds. A genuinely wide document can still
+           pan within the body without trapping vertical thread scroll. */
+        html { overflow-x: hidden; }
+        body { overflow-x: auto; }
+        html, body, table, center, div, section, img, pre {
+          min-width: 0 !important;
+          max-width: 100% !important;
+        }
+        th, td {
+          min-width: 0 !important;
+          overflow-wrap: anywhere;
+        }
+        @media (max-width: 720px) {
+          /* One fixed-width block inside a table's sole cell otherwise
+             becomes the minimum width of the entire table. Leave multi-column
+             tables and explicitly sized logos alone. */
+          td:only-child > div:only-child, td:only-child > center:only-child {
+            width: auto !important;
+          }
+          th[nowrap], td[nowrap] { white-space: normal; }
+        }
+        img { height: auto; }
         a { color: ${linkColor}; }
         pre, code { white-space: pre-wrap; word-wrap: break-word; }
-        table { max-width: 100%; }
         blockquote {
           margin: 0 0 0 8px;
           padding-left: 12px;
@@ -231,7 +253,7 @@ function HtmlBodyWeb({ html }: HtmlBodyProps) {
     const updateHeight = () => {
       const doc = iframe.contentDocument;
       if (!doc?.body) return;
-      const h = doc.body.scrollHeight;
+      const h = Math.max(doc.body.scrollHeight, Math.ceil(doc.body.getBoundingClientRect().height));
       if (h > 0) setHeight(h);
     };
 

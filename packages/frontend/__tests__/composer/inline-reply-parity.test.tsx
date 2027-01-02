@@ -9,10 +9,14 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { MailEditorContext } from '@/contexts/mail-editor-context';
 import { InlineReply } from '@/components/InlineReply';
 import type { Message } from '@/services/emailApi';
 import type { ReactNode } from 'react';
 import type { Children, DialogAction } from '../fixtures/mockProps';
+
+let mockFocused = true;
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 
 const mockSession = {
   to: 'ana@example.com',
@@ -161,7 +165,29 @@ const message = {
 } as unknown as Message;
 
 describe('InlineReply', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockFocused = true;
+  });
+
+  it('gives the editor the whole panel only while its conversation is focused', () => {
+    const setEditing = jest.fn();
+    const reply = () => (
+      <MailEditorContext.Provider value={setEditing}>
+        <InlineReply message={message} mode="reply" onClose={jest.fn()} />
+      </MailEditorContext.Provider>
+    );
+    const view = render(reply());
+    expect(setEditing).toHaveBeenLastCalledWith(true);
+    mockFocused = false;
+    view.rerender(reply());
+    expect(setEditing).toHaveBeenLastCalledWith(false);
+    mockFocused = true;
+    view.rerender(reply());
+    expect(setEditing).toHaveBeenLastCalledWith(true);
+    view.unmount();
+    expect(setEditing.mock.calls).toEqual([[true], [false], [true], [false]]);
+  });
 
   it('offers everything the full composer does', () => {
     render(<InlineReply message={message} mode="reply" onClose={jest.fn()} />);

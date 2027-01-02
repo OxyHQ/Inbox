@@ -11,9 +11,11 @@ import { Loading } from '@oxy.so/bloom/loading';
  */
 
 import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { EmptyStateIllustration } from '@/components/EmptyStateIllustration';
+import { useMailEditorFocus } from '@/contexts/mail-editor-context';
 import { MailComposer } from '@/components/MailComposer';
 import { ReplyParentNotice } from '@/components/ReplyParentNotice';
 import { useMessage } from '@/hooks/queries/useMessage';
@@ -119,6 +121,7 @@ function ComposeSessionForm({
   forwarded?: Message;
   closeCompose: () => void;
 }) {
+  useMailEditorFocus();
   const { t, locale } = useTranslation();
 
   // A reply's parent is loaded by its row id only to read its RFC headers. A
@@ -188,7 +191,9 @@ function ComposeSessionForm({
   return (
     <KeyboardAvoidingView
       style={rootStyle}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      enabled={!isWeb}
+      automaticOffset={!isWeb}
     >
       <MailComposer
         session={session}

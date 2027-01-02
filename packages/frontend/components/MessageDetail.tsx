@@ -593,7 +593,13 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
   const toThreadMessage = (msg: Message): MailThreadMessage => {
     const parts = messageParts.get(msg._id) ?? messagePartsOf(msg, resolvedHtmlMap);
     const renderBody = (content: string) =>
-      msg.html ? <HtmlBody html={content} /> : <Text selectable>{content}</Text>;
+      msg.html ? (
+        <HtmlBody html={content} />
+      ) : (
+        <Text variant="headline-regular" selectable>
+          {content}
+        </Text>
+      );
     return {
       id: msg._id,
       sender: {
@@ -705,6 +711,7 @@ function MessageDetailInner({ mode, messageId }: MessageDetailProps) {
       kind="document"
       active={focused}
       scroll="auto"
+      bottomBarKeyboardBehavior="follow"
       testID="message-screen"
       header={
         <PageHeader

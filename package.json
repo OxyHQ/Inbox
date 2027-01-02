@@ -36,10 +36,10 @@
     "@oxy.so/core": "7.95.3",
     "@oxy.so/contracts": "7.31.0",
     "@oxy.so/protocol": "1.11.2",
-    "expo-modules-core": "58.1.0",
+    "expo-modules-core": "58.2.4",
     "tslib": "2.9.1",
-    "@expo/cli": "58.1.19",
-    "@expo/router-server": "58.0.21"
+    "@expo/cli": "58.1.27",
+    "@expo/router-server": "58.0.28"
   },
   "engines": {
     "node": ">=20"
